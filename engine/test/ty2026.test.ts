@@ -32,6 +32,7 @@ describe('TY2026 single-filer ordinary tax', () => {
     const graph = buildGraph(dictionary, toPersister(fixture(name)));
     expectDollars(graph, '/taxableIncome', taxableIncome);
     expectDollars(graph, '/roundedTaxableIncome', scheduleIncome);
+    expectDollars(graph, '/tentativeTaxFromTaxableIncome', tax);
     expectDollars(graph, '/totalTax', tax);
   });
 

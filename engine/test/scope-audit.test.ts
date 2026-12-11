@@ -27,12 +27,51 @@ describe('scope audit of the synthetic $400,000 return', () => {
       const path = fileURLToPath(new URL(`../fixtures/synthetic/${fixture}`, import.meta.url));
       const stderr: string[] = [];
       runCli(['eval', path, '/totalTax'], () => {}, (line) => stderr.push(line));
-      const warning = stderr.find((line) => line.startsWith('Warning: DF knockouts fired:'));
-      expect(warning).toContain('/flowIncomplete');
-      expect(warning?.includes('/knockoutMedicareWages')).toBe(fixture === 'single-w2-400k.yaml');
-      expect(stderr.some((line) => /^Warning: [1-9]\d* knockout checks unresolved$/.test(line))).toBe(true);
+      const warning = stderr.find((line) => line.startsWith('Warning: DF tax-scope knockouts fired:'));
+      expect(warning).toBe(fixture === 'single-w2-400k.yaml'
+        ? 'Warning: DF tax-scope knockouts fired: /flowIsKnockedOut, /knockoutMedicareWages'
+        : undefined);
+      expect(stderr.filter((line) => line.startsWith('Warning:'))).toHaveLength(fixture.includes('400k') ? 1 : 0);
+      expect(stderr.some((line) => /^[1-9]\d* tax-scope knockout checks unresolved$/.test(line))).toBe(true);
+
+      const verbose: string[] = [];
+      runCli(['eval', path, '/totalTax', '--verbose'], () => {}, (line) => verbose.push(line));
+      expect(verbose.find((line) => line.startsWith('Unresolved tax-scope checks:')))
+        .toContain('/incomeSourcesSupported');
     }
   }, 10_000);
+
+  it('F3 warns that total tax is incomplete even when eval requests a different fact', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'engine-incomplete-tax-'));
+    try {
+      const inputPath = join(directory, 'input.yaml');
+      const input = readFileSync(new URL('../fixtures/synthetic/single-w2-60k.yaml', import.meta.url), 'utf8');
+      writeFileSync(inputPath, input + 'answers: { canBeClaimed: true }\n');
+      const stderr: string[] = [];
+      runCli(['eval', inputPath, '/agi'], () => {}, (line) => stderr.push(line));
+      expect(stderr).toContain('Warning: /totalTax is incomplete (/totalTaxIsIncomplete)');
+    } finally {
+      rmSync(directory, { recursive: true });
+    }
+  });
+
+  it('F7 warns about the deferred Section 199A deduction for YAML and persisted returns', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'engine-section-199a-'));
+    try {
+      const yamlPath = join(directory, 'input.yaml');
+      const jsonPath = join(directory, 'input.json');
+      const input = readFileSync(new URL('../fixtures/synthetic/single-w2-60k.yaml', import.meta.url), 'utf8');
+      writeFileSync(yamlPath, input + 'form1099Divs: [{ payer: Example Fund, ordinaryDividends: 100, section199ADividends: 0.01 }]\n');
+      runCli(['persist', yamlPath], (line) => writeFileSync(jsonPath, line), () => {});
+      for (const path of [yamlPath, jsonPath]) {
+        const stderr: string[] = [];
+        runCli(['eval', path, '/totalTax'], () => {}, (line) => stderr.push(line));
+        expect(stderr).toContain('Warning: Section 199A dividends present; QBI deduction not computed until M5');
+      }
+    } finally {
+      rmSync(directory, { recursive: true });
+    }
+  });
 
   it('F4 Derives dead stubs, secondary filer references and precision sites from the fact graph', () => {
     const directory = mkdtempSync(join(tmpdir(), 'engine-audit-'));
@@ -63,6 +102,7 @@ describe('scope audit of the synthetic $400,000 return', () => {
       const dead = audit.split('## Dead stubs\n')[1].split('\n## ')[0];
       const secondary = audit.split('## Secondary filer references in the total-tax closure\n')[1].split('\n## ')[0];
       const precision = audit.split('## Add and Subtract mixing Rational and Dollar\n')[1].split('\n## ')[0];
+      expect(reachable + dead).not.toContain('yearConstants.xml');
       expect(reachable).toContain('`/auditUsedLiteral`');
       expect(dead).toContain('`/auditUnusedLiteral`');
       expect(dead).not.toContain('`/auditUsedLiteral`');
@@ -81,7 +121,9 @@ describe('scope audit of the synthetic $400,000 return', () => {
     }
     expect(results).toContain('`/totalTax` = 105265.00 (complete)');
     const [, products] = report.split('## Rational multiplied into Dollar\n');
-    expect(products.split('\n## ')[0]).toContain('`/tentativeTaxFromTaxableIncome`');
+    const scheduleProducts = products.split('\n## ')[0];
+    expect(scheduleProducts).toContain('`/ordinaryRateScheduleOnTaxableIncome`');
+    expect(scheduleProducts).toContain('`/ordinaryRateScheduleOnQdcgLine5`');
     expect(report.trimEnd().split('\n').length).toBeLessThan(400);
   });
 });

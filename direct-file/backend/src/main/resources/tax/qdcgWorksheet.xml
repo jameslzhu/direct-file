@@ -1,0 +1,342 @@
+<?xml-model href="./FactDictionaryModule.rng"?>
+<FactDictionaryModule>
+  <!-- 2026 Form 1040 draft instructions, Qualified Dividends and Capital Gain Tax Worksheet.
+    https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf
+    This worksheet covers returns without Schedule D or Form 2555. -->
+  <Facts>
+    <Fact path="/qdcgLine1">
+      <Description>Enter the amount from Form 1040 or 1040-SR, line 15.</Description>
+      <Derived>
+        <Dependency module="taxCalculations" path="/taxableIncome" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine2">
+      <Description>Enter the amount from Form 1040 or 1040-SR, line 3a.</Description>
+      <Derived>
+        <Dependency module="income" path="/qualifiedDividends" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine3">
+      <Description>Are you filing Schedule D? No. Enter the amount from Form 1040 or 1040-SR, line 7a.</Description>
+      <Derived>
+        <Dependency module="income" path="/capitalGainsOrLosses" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine4">
+      <Description>Add lines 2 and 3.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Add>
+          <Dependency path="/qdcgLine2" />
+          <Dependency path="/qdcgLine3" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine5">
+      <Description>Subtract line 4 from line 1. If zero or less, enter -0-.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/qdcgLine1" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/qdcgLine4" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine6">
+      <Description>Enter: $49,450 if single or married filing separately,
+        $98,900 if married filing jointly or qualifying surviving spouse,
+        $66,200 if head of household. (Amounts shown are for 2026.)</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusSingle" />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/qdcgZeroRateMaxSingle" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <Any>
+                <Dependency module="filingStatus" path="/isFilingStatusMFJ" />
+                <Dependency module="filingStatus" path="/isFilingStatusQSS" />
+              </Any>
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/qdcgZeroRateMaxMfj" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusMFS" />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/qdcgZeroRateMaxMfs" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusHOH" />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/qdcgZeroRateMaxHoh" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine7">
+      <Description>Enter the smaller of line 1 or line 6.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/qdcgLine1" />
+          <Dependency path="/qdcgLine6" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine8">
+      <Description>Enter the smaller of line 5 or line 7.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/qdcgLine5" />
+          <Dependency path="/qdcgLine7" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine9">
+      <Description>Subtract line 8 from line 7. This amount is taxed at 0%.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/qdcgLine7" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/qdcgLine8" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine10">
+      <Description>Enter the smaller of line 1 or line 4.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/qdcgLine1" />
+          <Dependency path="/qdcgLine4" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine11">
+      <Description>Enter the amount from line 9.</Description>
+      <Derived>
+        <Dependency path="/qdcgLine9" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine12">
+      <Description>Subtract line 11 from line 10.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/qdcgLine10" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/qdcgLine11" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine13">
+      <Description>Enter: $545,500 if single,
+        $306,850 if married filing separately,
+        $613,700 if married filing jointly or qualifying surviving spouse,
+        $579,600 if head of household. (Amounts shown are for 2026.)</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusSingle" />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/qdcgFifteenRateMaxSingle" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <Any>
+                <Dependency module="filingStatus" path="/isFilingStatusMFJ" />
+                <Dependency module="filingStatus" path="/isFilingStatusQSS" />
+              </Any>
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/qdcgFifteenRateMaxMfj" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusMFS" />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/qdcgFifteenRateMaxMfs" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusHOH" />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/qdcgFifteenRateMaxHoh" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine14">
+      <Description>Enter the smaller of line 1 or line 13.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/qdcgLine1" />
+          <Dependency path="/qdcgLine13" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine15">
+      <Description>Add lines 5 and 9.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/qdcgLine5" />
+          <Dependency path="/qdcgLine9" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine16">
+      <Description>Subtract line 15 from line 14. If zero or less, enter -0-.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/qdcgLine14" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/qdcgLine15" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine17">
+      <Description>Enter the smaller of line 12 or line 16.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/qdcgLine12" />
+          <Dependency path="/qdcgLine16" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine18">
+      <Description>Multiply line 17 by 15% (0.15).</Description>
+      <Derived>
+        <Multiply>
+          <Rational>15/100</Rational>
+          <Dependency path="/qdcgLine17" />
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine19">
+      <Description>Add lines 9 and 17.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/qdcgLine9" />
+          <Dependency path="/qdcgLine17" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine20">
+      <Description>Subtract line 19 from line 10.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/qdcgLine10" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/qdcgLine19" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine21">
+      <Description>Multiply line 20 by 20% (0.20).</Description>
+      <Derived>
+        <Multiply>
+          <Rational>20/100</Rational>
+          <Dependency path="/qdcgLine20" />
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine22">
+      <Description>Figure the tax on the amount on line 5. If the amount on line 5 is less than $100,000, use the Tax Table
+        to figure the tax. If the amount on line 5 is $100,000 or more, use the Tax Computation Worksheet.</Description>
+      <Derived>
+        <Dependency module="taxCalculations" path="/ordinaryTaxOnQdcgLine5" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine23">
+      <Description>Add lines 18, 21, and 22.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/qdcgLine18" />
+          <Dependency path="/qdcgLine21" />
+          <Dependency path="/qdcgLine22" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine24">
+      <Description>Figure the tax on the amount on line 1. If the amount on line 1 is less than $100,000, use the Tax Table
+        to figure the tax. If the amount on line 1 is $100,000 or more, use the Tax Computation Worksheet.</Description>
+      <Derived>
+        <Dependency module="taxCalculations" path="/ordinaryTaxOnTaxableIncome" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgLine25">
+      <Description>Tax on all taxable income. Enter the smaller of line 23 or line 24.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <LesserOf>
+          <Dependency path="/qdcgLine23" />
+          <Dependency path="/qdcgLine24" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

@@ -147,7 +147,7 @@
     <Fact path="/taxableIncome">
       <Name>Taxable income</Name>
       <Description>Taxable income as reported on line 15 of Form 1040.</Description>
-      <Export mef="true" />
+      <Export mef="true" downstreamFacts="true" />
       <ExportZero />
 
       <Derived>
@@ -421,877 +421,1986 @@
       </Derived>
     </Fact>
 
+    <Fact path="/roundedQdcgLine5">
+      <Name>Tax table midpoint for worksheet line 5</Name>
+      <Description>Income less than $100,000 uses the tax tables from the Instructions for Form
+        1040. This fact selects
+        the "midpoint" that corresponds to each entry in the tax tables, for use in calculating
+        tentative tax.</Description>
+      <Derived>
+        <Switch>
+          <!-- No tax if you've got no taxable income -->
+          <Case>
+            <When>
+              <LessThanOrEqual>
+                <Left>
+                  <Dependency module="qdcgWorksheet" path="/qdcgLine5" />
+                </Left>
+                <Right>
+                  <Dollar>0</Dollar>
+                </Right>
+              </LessThanOrEqual>
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+          <!-- There are three hardcoded midpoints for income less than $25 -->
+          <Case>
+            <When>
+              <LessThan>
+                <Left>
+                  <Dependency module="qdcgWorksheet" path="/qdcgLine5" />
+                </Left>
+                <Right>
+                  <Dollar>5</Dollar>
+                </Right>
+              </LessThan>
+            </When>
+            <Then>
+              <Dollar>2.50</Dollar>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <LessThan>
+                <Left>
+                  <Dependency module="qdcgWorksheet" path="/qdcgLine5" />
+                </Left>
+                <Right>
+                  <Dollar>15</Dollar>
+                </Right>
+              </LessThan>
+            </When>
+            <Then>
+              <Dollar>10</Dollar>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <LessThan>
+                <Left>
+                  <Dependency module="qdcgWorksheet" path="/qdcgLine5" />
+                </Left>
+                <Right>
+                  <Dollar>25</Dollar>
+                </Right>
+              </LessThan>
+            </When>
+            <Then>
+              <Dollar>20</Dollar>
+            </Then>
+          </Case>
+          <!-- The tax tables use increments of $25 for income between $25 and $3,000 -->
+          <Case>
+            <When>
+              <LessThan>
+                <Left>
+                  <Dependency module="qdcgWorksheet" path="/qdcgLine5" />
+                </Left>
+                <Right>
+                  <Dollar>3000</Dollar>
+                </Right>
+              </LessThan>
+            </When>
+            <Then>
+              <Add>
+                <StepwiseMultiply>
+                  <Multiplicand>
+                    <Dependency module="qdcgWorksheet" path="/qdcgLine5" />
+                  </Multiplicand>
+                  <Rate>
+                    <Rational>25/25</Rational> <!-- $25 for every whole $25 of income -->
+                  </Rate>
+                </StepwiseMultiply>
+                <Dollar>12.50</Dollar> <!-- Add $12.50 to find the midpoint of the row -->
+              </Add>
+            </Then>
+          </Case>
+          <!-- The tax tables use increments of $50 for income between $3,000 and $100,000 -->
+          <Case>
+            <When>
+              <LessThan>
+                <Left>
+                  <Dependency module="qdcgWorksheet" path="/qdcgLine5" />
+                </Left>
+                <Right>
+                  <Dollar>100000</Dollar>
+                </Right>
+              </LessThan>
+            </When>
+            <Then>
+              <Add>
+                <StepwiseMultiply>
+                  <Multiplicand>
+                    <Dependency module="qdcgWorksheet" path="/qdcgLine5" />
+                  </Multiplicand>
+                  <Rate>
+                    <Rational>50/50</Rational> <!-- $50 for every whole $50 of income -->
+                  </Rate>
+                </StepwiseMultiply>
+                <Dollar>25</Dollar> <!-- Add $25 to find the midpoint of the row -->
+              </Add>
+            </Then>
+          </Case>
+          <!-- Income of $100,000 and over uses the tax computation worksheet -->
+          <Case>
+            <When>
+              <GreaterThanOrEqual>
+                <Left>
+                  <Dependency module="qdcgWorksheet" path="/qdcgLine5" />
+                </Left>
+                <Right>
+                  <Dollar>100000</Dollar>
+                </Right>
+              </GreaterThanOrEqual>
+            </When>
+            <Then>
+              <Dependency module="qdcgWorksheet" path="/qdcgLine5" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateScheduleOnTaxableIncome">
+      <Description>Ordinary rate schedule applied to taxable income or its tax table midpoint. See IRC §1(j)(2).</Description>
+      <Derived>
+        <Switch>
+          <!-- MARRIED FILING JOINTLY AND QUALIFIED SURVIVING SPOUSE -->
+          <Case>
+            <When>
+              <Any>
+                <Dependency module="filingStatus" path="/isFilingStatusMFJ" />
+                <Dependency module="filingStatus" path="/isFilingStatusQSS" />
+              </Any>
+            </When>
+            <Then>
+              <Switch>
+                <!-- Through bracket 1 ceiling, apply 10% to the rate schedule input. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket1Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Multiply>
+                      <Rational>10/100</Rational>
+                      <Dependency path="/roundedTaxableIncome" />
+                    </Multiply>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
+                     plus 12% of the excess over bracket 1 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket2Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfjBracket2BaseTax" />
+                      <Multiply>
+                        <Rational>12/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfjBracket1Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
+                     plus 22% of the excess over bracket 2 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket3Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfjBracket3BaseTax" />
+                      <Multiply>
+                        <Rational>22/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfjBracket2Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
+                     plus 24% of the excess over bracket 3 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4BaseTax" />
+                      <Multiply>
+                        <Rational>24/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfjBracket3Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
+                     plus 32% of the excess over bracket 4 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket5Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfjBracket5BaseTax" />
+                      <Multiply>
+                        <Rational>32/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
+                     plus 35% of the excess over bracket 5 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6BaseTax" />
+                      <Multiply>
+                        <Rational>35/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfjBracket5Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
+                <Case>
+                  <When>
+                    <GreaterThan>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6Ceiling" />
+                      </Right>
+                    </GreaterThan>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfjBracket7BaseTax" />
+                      <Multiply>
+                        <Rational>37/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+              </Switch>
+            </Then>
+          </Case>
+
+          <!-- HEAD OF HOUSEHOLD -->
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusHOH" />
+            </When>
+            <Then>
+              <Switch>
+                <!-- Through bracket 1 ceiling, apply 10% to the rate schedule input. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket1Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Multiply>
+                      <Rational>10/100</Rational>
+                      <Dependency path="/roundedTaxableIncome" />
+                    </Multiply>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
+                     plus 12% of the excess over bracket 1 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket2Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateHohBracket2BaseTax" />
+                      <Multiply>
+                        <Rational>12/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateHohBracket1Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
+                     plus 22% of the excess over bracket 2 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket3Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateHohBracket3BaseTax" />
+                      <Multiply>
+                        <Rational>22/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateHohBracket2Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
+                     plus 24% of the excess over bracket 3 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket4Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateHohBracket4BaseTax" />
+                      <Multiply>
+                        <Rational>24/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateHohBracket3Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
+                     plus 32% of the excess over bracket 4 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket5Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateHohBracket5BaseTax" />
+                      <Multiply>
+                        <Rational>32/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateHohBracket4Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
+                     plus 35% of the excess over bracket 5 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket6Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateHohBracket6BaseTax" />
+                      <Multiply>
+                        <Rational>35/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateHohBracket5Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
+                <Case>
+                  <When>
+                    <GreaterThan>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket6Ceiling" />
+                      </Right>
+                    </GreaterThan>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateHohBracket7BaseTax" />
+                      <Multiply>
+                        <Rational>37/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateHohBracket6Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+              </Switch>
+            </Then>
+          </Case>
+
+          <!-- SINGLE -->
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusSingle" />
+            </When>
+            <Then>
+              <Switch>
+                <!-- Through bracket 1 ceiling, apply 10% to the rate schedule input. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket1Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Multiply>
+                      <Rational>10/100</Rational>
+                      <Dependency path="/roundedTaxableIncome" />
+                    </Multiply>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
+                     plus 12% of the excess over bracket 1 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket2Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateSingleBracket2BaseTax" />
+                      <Multiply>
+                        <Rational>12/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateSingleBracket1Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
+                     plus 22% of the excess over bracket 2 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket3Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateSingleBracket3BaseTax" />
+                      <Multiply>
+                        <Rational>22/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateSingleBracket2Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
+                     plus 24% of the excess over bracket 3 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4BaseTax" />
+                      <Multiply>
+                        <Rational>24/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateSingleBracket3Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
+                     plus 32% of the excess over bracket 4 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket5Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateSingleBracket5BaseTax" />
+                      <Multiply>
+                        <Rational>32/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
+                     plus 35% of the excess over bracket 5 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6BaseTax" />
+                      <Multiply>
+                        <Rational>35/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateSingleBracket5Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
+                <Case>
+                  <When>
+                    <GreaterThan>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6Ceiling" />
+                      </Right>
+                    </GreaterThan>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateSingleBracket7BaseTax" />
+                      <Multiply>
+                        <Rational>37/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+              </Switch>
+            </Then>
+          </Case>
+
+          <!-- MARRIED FILING SEPARATELY -->
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusMFS" />
+            </When>
+            <Then>
+              <Switch>
+                <!-- Through bracket 1 ceiling, apply 10% to the rate schedule input. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket1Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Multiply>
+                      <Rational>10/100</Rational>
+                      <Dependency path="/roundedTaxableIncome" />
+                    </Multiply>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
+                     plus 12% of the excess over bracket 1 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket2Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfsBracket2BaseTax" />
+                      <Multiply>
+                        <Rational>12/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfsBracket1Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
+                     plus 22% of the excess over bracket 2 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket3Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfsBracket3BaseTax" />
+                      <Multiply>
+                        <Rational>22/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfsBracket2Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
+                     plus 24% of the excess over bracket 3 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4BaseTax" />
+                      <Multiply>
+                        <Rational>24/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfsBracket3Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
+                     plus 32% of the excess over bracket 4 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket5Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfsBracket5BaseTax" />
+                      <Multiply>
+                        <Rational>32/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
+                     plus 35% of the excess over bracket 5 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6BaseTax" />
+                      <Multiply>
+                        <Rational>35/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfsBracket5Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
+                <Case>
+                  <When>
+                    <GreaterThan>
+                      <Left>
+                        <Dependency path="/roundedTaxableIncome" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6Ceiling" />
+                      </Right>
+                    </GreaterThan>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfsBracket7BaseTax" />
+                      <Multiply>
+                        <Rational>37/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedTaxableIncome" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+              </Switch>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateScheduleOnQdcgLine5">
+      <Description>Ordinary rate schedule applied to worksheet line 5 or its tax table midpoint. See IRC §1(j)(2).</Description>
+      <Derived>
+        <Switch>
+          <!-- MARRIED FILING JOINTLY AND QUALIFIED SURVIVING SPOUSE -->
+          <Case>
+            <When>
+              <Any>
+                <Dependency module="filingStatus" path="/isFilingStatusMFJ" />
+                <Dependency module="filingStatus" path="/isFilingStatusQSS" />
+              </Any>
+            </When>
+            <Then>
+              <Switch>
+                <!-- Through bracket 1 ceiling, apply 10% to the rate schedule input. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket1Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Multiply>
+                      <Rational>10/100</Rational>
+                      <Dependency path="/roundedQdcgLine5" />
+                    </Multiply>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
+                     plus 12% of the excess over bracket 1 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket2Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfjBracket2BaseTax" />
+                      <Multiply>
+                        <Rational>12/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfjBracket1Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
+                     plus 22% of the excess over bracket 2 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket3Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfjBracket3BaseTax" />
+                      <Multiply>
+                        <Rational>22/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfjBracket2Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
+                     plus 24% of the excess over bracket 3 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4BaseTax" />
+                      <Multiply>
+                        <Rational>24/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfjBracket3Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
+                     plus 32% of the excess over bracket 4 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket5Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfjBracket5BaseTax" />
+                      <Multiply>
+                        <Rational>32/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
+                     plus 35% of the excess over bracket 5 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6BaseTax" />
+                      <Multiply>
+                        <Rational>35/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfjBracket5Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
+                <Case>
+                  <When>
+                    <GreaterThan>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6Ceiling" />
+                      </Right>
+                    </GreaterThan>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfjBracket7BaseTax" />
+                      <Multiply>
+                        <Rational>37/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+              </Switch>
+            </Then>
+          </Case>
+
+          <!-- HEAD OF HOUSEHOLD -->
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusHOH" />
+            </When>
+            <Then>
+              <Switch>
+                <!-- Through bracket 1 ceiling, apply 10% to the rate schedule input. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket1Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Multiply>
+                      <Rational>10/100</Rational>
+                      <Dependency path="/roundedQdcgLine5" />
+                    </Multiply>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
+                     plus 12% of the excess over bracket 1 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket2Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateHohBracket2BaseTax" />
+                      <Multiply>
+                        <Rational>12/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateHohBracket1Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
+                     plus 22% of the excess over bracket 2 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket3Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateHohBracket3BaseTax" />
+                      <Multiply>
+                        <Rational>22/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateHohBracket2Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
+                     plus 24% of the excess over bracket 3 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket4Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateHohBracket4BaseTax" />
+                      <Multiply>
+                        <Rational>24/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateHohBracket3Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
+                     plus 32% of the excess over bracket 4 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket5Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateHohBracket5BaseTax" />
+                      <Multiply>
+                        <Rational>32/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateHohBracket4Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
+                     plus 35% of the excess over bracket 5 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket6Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateHohBracket6BaseTax" />
+                      <Multiply>
+                        <Rational>35/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateHohBracket5Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
+                <Case>
+                  <When>
+                    <GreaterThan>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket6Ceiling" />
+                      </Right>
+                    </GreaterThan>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateHohBracket7BaseTax" />
+                      <Multiply>
+                        <Rational>37/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateHohBracket6Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+              </Switch>
+            </Then>
+          </Case>
+
+          <!-- SINGLE -->
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusSingle" />
+            </When>
+            <Then>
+              <Switch>
+                <!-- Through bracket 1 ceiling, apply 10% to the rate schedule input. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket1Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Multiply>
+                      <Rational>10/100</Rational>
+                      <Dependency path="/roundedQdcgLine5" />
+                    </Multiply>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
+                     plus 12% of the excess over bracket 1 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket2Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateSingleBracket2BaseTax" />
+                      <Multiply>
+                        <Rational>12/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateSingleBracket1Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
+                     plus 22% of the excess over bracket 2 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket3Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateSingleBracket3BaseTax" />
+                      <Multiply>
+                        <Rational>22/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateSingleBracket2Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
+                     plus 24% of the excess over bracket 3 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4BaseTax" />
+                      <Multiply>
+                        <Rational>24/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateSingleBracket3Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
+                     plus 32% of the excess over bracket 4 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket5Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateSingleBracket5BaseTax" />
+                      <Multiply>
+                        <Rational>32/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
+                     plus 35% of the excess over bracket 5 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6BaseTax" />
+                      <Multiply>
+                        <Rational>35/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateSingleBracket5Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
+                <Case>
+                  <When>
+                    <GreaterThan>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6Ceiling" />
+                      </Right>
+                    </GreaterThan>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateSingleBracket7BaseTax" />
+                      <Multiply>
+                        <Rational>37/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+              </Switch>
+            </Then>
+          </Case>
+
+          <!-- MARRIED FILING SEPARATELY -->
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusMFS" />
+            </When>
+            <Then>
+              <Switch>
+                <!-- Through bracket 1 ceiling, apply 10% to the rate schedule input. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket1Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Multiply>
+                      <Rational>10/100</Rational>
+                      <Dependency path="/roundedQdcgLine5" />
+                    </Multiply>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
+                     plus 12% of the excess over bracket 1 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket2Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfsBracket2BaseTax" />
+                      <Multiply>
+                        <Rational>12/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfsBracket1Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
+                     plus 22% of the excess over bracket 2 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket3Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfsBracket3BaseTax" />
+                      <Multiply>
+                        <Rational>22/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfsBracket2Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
+                     plus 24% of the excess over bracket 3 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4BaseTax" />
+                      <Multiply>
+                        <Rational>24/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfsBracket3Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
+                     plus 32% of the excess over bracket 4 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket5Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfsBracket5BaseTax" />
+                      <Multiply>
+                        <Rational>32/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
+                     plus 35% of the excess over bracket 5 ceiling. -->
+                <Case>
+                  <When>
+                    <LessThanOrEqual>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6Ceiling" />
+                      </Right>
+                    </LessThanOrEqual>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6BaseTax" />
+                      <Multiply>
+                        <Rational>35/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfsBracket5Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+
+                <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
+                <Case>
+                  <When>
+                    <GreaterThan>
+                      <Left>
+                        <Dependency path="/roundedQdcgLine5" />
+                      </Left>
+                      <Right>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6Ceiling" />
+                      </Right>
+                    </GreaterThan>
+                  </When>
+                  <Then>
+                    <Add>
+                      <Dependency module="yearConstants" path="/ordinaryRateMfsBracket7BaseTax" />
+                      <Multiply>
+                        <Rational>37/100</Rational>
+                        <Subtract>
+                          <Minuend>
+                            <Dependency path="/roundedQdcgLine5" />
+                          </Minuend>
+                          <Subtrahends>
+                            <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6Ceiling" />
+                          </Subtrahends>
+                        </Subtract>
+                      </Multiply>
+                    </Add>
+                  </Then>
+                </Case>
+              </Switch>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryTaxOnTaxableIncome">
+      <Description>Ordinary tax on Form 1040 line 15, using whole-dollar Tax Table values or the Tax Computation Worksheet.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <LessThan>
+                <Left>
+                  <Dependency path="/roundedTaxableIncome" />
+                </Left>
+                <Right>
+                  <Dollar>100000</Dollar>
+                </Right>
+              </LessThan>
+            </When>
+            <Then>
+              <Round>
+                <Dependency path="/ordinaryRateScheduleOnTaxableIncome" />
+              </Round>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency path="/ordinaryRateScheduleOnTaxableIncome" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryTaxOnQdcgLine5">
+      <Description>Ordinary tax on QDCG worksheet line 5, using whole-dollar Tax Table values or the Tax Computation Worksheet.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <LessThan>
+                <Left>
+                  <Dependency path="/roundedQdcgLine5" />
+                </Left>
+                <Right>
+                  <Dollar>100000</Dollar>
+                </Right>
+              </LessThan>
+            </When>
+            <Then>
+              <Round>
+                <Dependency path="/ordinaryRateScheduleOnQdcgLine5" />
+              </Round>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency path="/ordinaryRateScheduleOnQdcgLine5" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
     <Fact path="/tentativeTaxFromTaxableIncome">
       <Name>Tentative tax from taxable income</Name>
-      <Description>Tentative tax as reported on line 16 of Form 1040.
-        Rev Proc .01 Tax Rate Tables §1(j)(2)(A|B|C|D)
-        TODO: Replace Any/Equal with Include</Description>
+      <Description>Tentative tax as reported on line 16 of Form 1040.</Description>
       <Export mef="true" />
       <ExportZero />
 
       <Derived>
         <Round>
           <Switch>
-            <!-- MARRIED FILING JOINTLY AND QUALIFIED SURVIVING SPOUSE -->
             <Case>
               <When>
-                <Any>
-                  <Dependency module="filingStatus" path="/isFilingStatusMFJ" />
-                  <Dependency module="filingStatus" path="/isFilingStatusQSS" />
-                </Any>
+                <GreaterThan>
+                  <Left>
+                    <Dependency module="qdcgWorksheet" path="/qdcgLine4" />
+                  </Left>
+                  <Right>
+                    <Dollar>0</Dollar>
+                  </Right>
+                </GreaterThan>
               </When>
               <Then>
-                <Switch>
-                  <!-- Through bracket 1 ceiling, apply 10% to taxable income. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket1Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Multiply>
-                        <Rational>10/100</Rational>
-                        <Dependency path="/roundedTaxableIncome" />
-                      </Multiply>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
-                       plus 12% of the excess over bracket 1 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket2Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket2BaseTax" />
-                        <Multiply>
-                          <Rational>12/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateMfjBracket1Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
-                       plus 22% of the excess over bracket 2 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket3Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket3BaseTax" />
-                        <Multiply>
-                          <Rational>22/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateMfjBracket2Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
-                       plus 24% of the excess over bracket 3 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4BaseTax" />
-                        <Multiply>
-                          <Rational>24/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateMfjBracket3Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
-                       plus 32% of the excess over bracket 4 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket5Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket5BaseTax" />
-                        <Multiply>
-                          <Rational>32/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
-                       plus 35% of the excess over bracket 5 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6BaseTax" />
-                        <Multiply>
-                          <Rational>35/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateMfjBracket5Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
-                  <Case>
-                    <When>
-                      <GreaterThan>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6Ceiling" />
-                        </Right>
-                      </GreaterThan>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket7BaseTax" />
-                        <Multiply>
-                          <Rational>37/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-                </Switch>
+                <Dependency module="qdcgWorksheet" path="/qdcgLine25" />
               </Then>
             </Case>
-
-            <!-- HEAD OF HOUSEHOLD -->
             <Case>
               <When>
-                <Dependency module="filingStatus" path="/isFilingStatusHOH" />
+                <True />
               </When>
               <Then>
-                <Switch>
-                  <!-- Through bracket 1 ceiling, apply 10% to taxable income. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket1Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Multiply>
-                        <Rational>10/100</Rational>
-                        <Dependency path="/roundedTaxableIncome" />
-                      </Multiply>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
-                       plus 12% of the excess over bracket 1 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket2Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket2BaseTax" />
-                        <Multiply>
-                          <Rational>12/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateHohBracket1Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
-                       plus 22% of the excess over bracket 2 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket3Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket3BaseTax" />
-                        <Multiply>
-                          <Rational>22/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateHohBracket2Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
-                       plus 24% of the excess over bracket 3 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket4Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket4BaseTax" />
-                        <Multiply>
-                          <Rational>24/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateHohBracket3Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
-                       plus 32% of the excess over bracket 4 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket5Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket5BaseTax" />
-                        <Multiply>
-                          <Rational>32/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateHohBracket4Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
-                       plus 35% of the excess over bracket 5 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket6Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket6BaseTax" />
-                        <Multiply>
-                          <Rational>35/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateHohBracket5Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
-                  <Case>
-                    <When>
-                      <GreaterThan>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket6Ceiling" />
-                        </Right>
-                      </GreaterThan>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket7BaseTax" />
-                        <Multiply>
-                          <Rational>37/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateHohBracket6Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-                </Switch>
-              </Then>
-            </Case>
-
-            <!-- SINGLE -->
-            <Case>
-              <When>
-                <Dependency module="filingStatus" path="/isFilingStatusSingle" />
-              </When>
-              <Then>
-                <Switch>
-                  <!-- Through bracket 1 ceiling, apply 10% to taxable income. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket1Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Multiply>
-                        <Rational>10/100</Rational>
-                        <Dependency path="/roundedTaxableIncome" />
-                      </Multiply>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
-                       plus 12% of the excess over bracket 1 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket2Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket2BaseTax" />
-                        <Multiply>
-                          <Rational>12/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateSingleBracket1Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
-                       plus 22% of the excess over bracket 2 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket3Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket3BaseTax" />
-                        <Multiply>
-                          <Rational>22/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateSingleBracket2Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
-                       plus 24% of the excess over bracket 3 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4BaseTax" />
-                        <Multiply>
-                          <Rational>24/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateSingleBracket3Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
-                       plus 32% of the excess over bracket 4 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket5Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket5BaseTax" />
-                        <Multiply>
-                          <Rational>32/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
-                       plus 35% of the excess over bracket 5 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6BaseTax" />
-                        <Multiply>
-                          <Rational>35/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateSingleBracket5Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
-                  <Case>
-                    <When>
-                      <GreaterThan>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6Ceiling" />
-                        </Right>
-                      </GreaterThan>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket7BaseTax" />
-                        <Multiply>
-                          <Rational>37/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-                </Switch>
-              </Then>
-            </Case>
-
-            <!-- MARRIED FILING SEPARATELY -->
-            <Case>
-              <When>
-                <Dependency module="filingStatus" path="/isFilingStatusMFS" />
-              </When>
-              <Then>
-                <Switch>
-                  <!-- Through bracket 1 ceiling, apply 10% to taxable income. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket1Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Multiply>
-                        <Rational>10/100</Rational>
-                        <Dependency path="/roundedTaxableIncome" />
-                      </Multiply>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
-                       plus 12% of the excess over bracket 1 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket2Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket2BaseTax" />
-                        <Multiply>
-                          <Rational>12/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateMfsBracket1Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
-                       plus 22% of the excess over bracket 2 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket3Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket3BaseTax" />
-                        <Multiply>
-                          <Rational>22/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateMfsBracket2Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
-                       plus 24% of the excess over bracket 3 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4BaseTax" />
-                        <Multiply>
-                          <Rational>24/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateMfsBracket3Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
-                       plus 32% of the excess over bracket 4 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket5Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket5BaseTax" />
-                        <Multiply>
-                          <Rational>32/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
-                       plus 35% of the excess over bracket 5 ceiling. -->
-                  <Case>
-                    <When>
-                      <LessThanOrEqual>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6Ceiling" />
-                        </Right>
-                      </LessThanOrEqual>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6BaseTax" />
-                        <Multiply>
-                          <Rational>35/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateMfsBracket5Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-
-                  <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
-                  <Case>
-                    <When>
-                      <GreaterThan>
-                        <Left>
-                          <Dependency path="/roundedTaxableIncome" />
-                        </Left>
-                        <Right>
-                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6Ceiling" />
-                        </Right>
-                      </GreaterThan>
-                    </When>
-                    <Then>
-                      <Add>
-                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket7BaseTax" />
-                        <Multiply>
-                          <Rational>37/100</Rational>
-                          <Subtract>
-                            <Minuend>
-                              <Dependency path="/roundedTaxableIncome" />
-                            </Minuend>
-                            <Subtrahends>
-                              <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6Ceiling" />
-                            </Subtrahends>
-                          </Subtract>
-                        </Multiply>
-                      </Add>
-                    </Then>
-                  </Case>
-                </Switch>
+                <Dependency path="/ordinaryTaxOnTaxableIncome" />
               </Then>
             </Case>
           </Switch>
@@ -1420,7 +2529,7 @@
 
     <Fact path="/form1099Withholding">
       <Name>Form 1099 withholding</Name>
-      <Description>Federal income tax withheld from wages, as reported on line 25b of Form 1040.</Description>
+      <Description>Federal income tax withheld on Forms 1099, as reported on line 25b of Form 1040.</Description>
       <Export mef="true" />
 
       <Derived>
@@ -1428,6 +2537,28 @@
           <CollectionSum>
             <Dependency module="interest" path="/interestReports/*/taxWithheld" />
           </CollectionSum>
+          <Switch>
+            <Case>
+              <When>
+                <IsComplete>
+                  <Dependency module="dividends" path="/form1099Divs" />
+                </IsComplete>
+              </When>
+              <Then>
+                <CollectionSum>
+                  <Dependency module="dividends" path="/form1099Divs/*/federalWithholding" />
+                </CollectionSum>
+              </Then>
+            </Case>
+            <Case>
+              <When>
+                <True />
+              </When>
+              <Then>
+                <Dollar>0</Dollar>
+              </Then>
+            </Case>
+          </Switch>
           <CollectionSum>
             <Dependency module="socialSecurity" path="/socialSecurityReports/*/federalTaxWithheld" />
           </CollectionSum>

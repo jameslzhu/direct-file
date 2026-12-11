@@ -187,9 +187,10 @@ export function renderScopeAudit(yamlText: string, sourceDir?: string): string {
   const { fired, unresolved, clear } = evaluateKnockouts(graph);
   function knockoutEntry(check: (typeof fired)[number]): string {
     const fact = facts.get(check.path)!;
-    return `\`${check.instancePath}\`${check.firesWhen ? '' : ' (fires when false)'}. ${location(fact)}`;
+    return `\`${check.instancePath}\`${check.firesWhen ? '' : ' (fires when false)'} [${check.category}]. ${location(fact)}`;
   }
   const stubs = [...facts.values()].flatMap((fact) => {
+    if (basename(fact.file) === 'yearConstants.xml') return [];
     const value = literalValue(fact.xml.Derived);
     return value === undefined ? [] : [{ path: fact.path, entry: `\`${fact.path}\` = \`${value}\`. ${location(fact)}` }];
   });

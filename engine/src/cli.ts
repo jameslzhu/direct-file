@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { loadDictionary } from './dictionary.js';
 import { explain, maxExplainDepth } from './explain.js';
 import type { ExplainNode } from './explain.js';
-import { buildGraph, evaluateKnockouts, readFact } from './graph.js';
+import { buildGraph, concretePaths, evaluateKnockouts, readFact } from './graph.js';
 import { answerDefaults, parseReturn } from './input/schema.js';
 import type { AnswerName } from './input/schema.js';
-import { toPersisterReturn } from './input/toPersister.js';
+import { headlessScopeFacts, toPersisterReturn } from './input/toPersister.js';
 import type { PersisterReturn } from './input/toPersister.js';
 import { DEFAULT_TAX_YEAR, requireSupportedTaxYear } from './taxYear.js';
 
@@ -47,7 +47,7 @@ function loadPersisterReturn(file: string, writeError: (line: string) => void): 
 
 function loadGraph(file: string, writeError: (line: string) => void) {
   const { taxYear, facts } = loadPersisterReturn(file, writeError);
-  return buildGraph(loadDictionary({ taxYear }), facts);
+  return buildGraph(loadDictionary({ taxYear }), { ...facts, ...headlessScopeFacts });
 }
 
 export function runCli([command, file, ...paths]: string[], writeLine = console.log, writeError = console.error): void {
@@ -80,17 +80,36 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
     return;
   }
 
-  if (command !== 'eval' || !file || paths.length === 0) {
-    throw new Error('Usage: tsx src/cli.ts eval <persister.json|return.yaml> <factPath>...');
+  const factPaths = paths.filter((path) => path !== '--verbose');
+  if (command !== 'eval' || !file || factPaths.length === 0 || factPaths.some((path) => path.startsWith('--'))) {
+    throw new Error('Usage: tsx src/cli.ts eval <persister.json|return.yaml> <factPath>... [--verbose]');
   }
 
   const graph = loadGraph(file, writeError);
   const { fired, unresolved } = evaluateKnockouts(graph);
-  if (fired.length > 0) {
-    writeError(`Warning: DF knockouts fired: ${fired.map(({ instancePath }) => instancePath).join(', ')}`);
+  if (!readFact(graph, '/totalTax').complete) {
+    const blocker = fired.find(({ path }) => path === '/totalTaxIsIncomplete');
+    writeError(`Warning: /totalTax is incomplete${blocker ? ` (${blocker.instancePath})` : ''}`);
   }
-  if (unresolved.length > 0) writeError(`Warning: ${unresolved.length} knockout checks unresolved`);
-  for (const path of paths) {
+  const section199APaths = concretePaths(graph, '/form1099Divs/*/writableSection199ADividends') ?? [];
+  if (section199APaths.some((path) => {
+    const box = readFact(graph, path);
+    return box.complete && Number(box.value) > 0;
+  })) {
+    writeError('Warning: Section 199A dividends present; QBI deduction not computed until M5');
+  }
+  const firedScope = fired.filter(({ category }) => category === 'tax-scope');
+  const unresolvedScope = unresolved.filter(({ category }) => category === 'tax-scope');
+  if (firedScope.length > 0) {
+    writeError(`Warning: DF tax-scope knockouts fired: ${firedScope.map(({ instancePath }) => instancePath).join(', ')}`);
+  }
+  if (unresolvedScope.length > 0) {
+    writeError(`${unresolvedScope.length} tax-scope knockout checks unresolved`);
+    if (paths.includes('--verbose')) {
+      writeError(`Unresolved tax-scope checks: ${unresolvedScope.map(({ instancePath }) => instancePath).join(', ')}`);
+    }
+  }
+  for (const path of factPaths) {
     const result = readFact(graph, path);
     writeLine(`${path}\t${result.complete ? result.value : 'incomplete'}`);
   }

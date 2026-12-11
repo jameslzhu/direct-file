@@ -159,6 +159,21 @@ Each ★ step's tests stay in place, so the owner can delete the
 implementation and redo it against the same tests. The ★ steps are listed
 in the closeout.
 
+### J11. "Tax on an amount" is duplicated per amount, with a structure test
+
+The fact graph has no functions, so the tax-table-and-schedule
+computation can't be called with different inputs. The QDCG worksheet
+needs it for taxable income (line 24) and the ordinary part (line 22). The
+Schedule D Tax Worksheet will need it again.
+
+Each use gets its own copy of the formula. A test asserts the copies are
+identical except for their input fact, so they can't drift apart.
+
+Rejected alternatives:
+
+- A new engine node (`TaxOnAmount`): needs the JVM toolchain (D1).
+- Generating the XML from a template: an extra build step to learn.
+
 ### J12. Codex can search the web; figures still go through the Coordinator
 
 Codex's shell sandbox has no network, but its hosted `web_search` tool is
@@ -170,14 +185,55 @@ before it is accepted.
 
 ## Tax treatment decisions
 
-### T2. Add amounts with cents and round once (review: pending; fix in M3)
+### T2. Add amounts with cents and round once (review: pending; fixed in M3a)
 
 DF rounds each W-2's box 1 to whole dollars before summing them
 (`formW2s.xml:1142-1149`). The Form 1040 instructions say that when
 several amounts go on one line, add them with cents and round only the
 total. With two W-2s of $50,000.50 each, DF gives $100,002 while the
-instructions give $100,001. The fix is planned with M3's income changes,
-because 1099 totals need the same rule. Found by the M1 review.
+instructions give $100,001. Fixed in M3a for W-2 boxes 1 and 2.
+Found by the M1 review.
+
+### T3. Schedule B totals add the rounded payer rows (review: pending)
+
+When Schedule B is required, DF adds each payer's interest rounded to
+whole dollars (`interest.xml`, citing its issue 8375). The instructions
+allow rounding every amount on the return and its schedules, as long as
+all of them are rounded. Schedule B prints one row per payer, so adding
+the rounded rows keeps the printed line 2 equal to Form 1040 line 2b.
+Ordinary dividends (Schedule B Part II) follow the same rule. Qualified
+dividends (line 3a) don't appear on Schedule B, but they also use
+per-payer rounding when Schedule B is required. That keeps line 3a from
+exceeding line 3b by a rounding dollar. Flagged by the M3a review.
+
+This is the exception to T2's round-once rule: T2 applies where no
+schedule lists the individual amounts, as with W-2 wages. Either way the
+difference is under $1 per payer.
+
+### T4. Foreign tax credit by election: which conditions are assumed (review: pending)
+
+Foreign tax up to $300 ($600 MFJ) from 1099s goes directly to Schedule 3
+line 1, limited to line 16 tax, with no Form 1116 (IRC §904(j); 2026
+draft 1040 instructions, Schedule 3 line 1). The engine enforces only
+the dollar limit. It **assumes** the election's other conditions, which
+hold for typical fund holdings:
+
+- all foreign-source income is passive
+- all of it is reported on 1099 payee statements
+- the holding-period rules are met
+- the tax was legally owed
+- no Form 4563 is filed
+
+Above the limit the engine stops ("Form 1116 not supported").
+
+### T5. Form 8615 (kiddie tax) is guarded, not modeled
+
+A filer under 24 at year end, with interest, dividends and capital gain
+distributions over the Form 8615 threshold, gets an input error. The
+threshold is $2,700 for 2026 (draft 1040 instructions) and $2,600 for
+2024. The guard ignores the student and support tests, so it is
+conservative: it can refuse a return that doesn't need Form 8615, but it
+never silently computes one that does. This filer is past the age limit.
 
 ### T1. OBBBA's Schedule 1-A deductions are not modeled (review: pending)
 

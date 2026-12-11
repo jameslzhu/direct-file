@@ -10,6 +10,14 @@
           <Case>
             <When>
               <Any>
+                <GreaterThan>
+                  <Left>
+                    <Dependency path="/sched3Line1" />
+                  </Left>
+                  <Right>
+                    <Dollar>0</Dollar>
+                  </Right>
+                </GreaterThan>
                 <Dependency module="saversCredits" path="/qualifiedForSaverCredit" />
                 <Dependency module="elderlyAndDisabled" path="/qualifiedForCreditForElderlyAndDisabled" />
                 <Dependency module="cdcc" path="/cdccQualified" />
@@ -44,11 +52,91 @@
       </Derived>
     </Fact>
 
-    <Fact path="/sched3Line1">
-      <Description>Schedule 3 Line 1: PLACEHOLDER</Description>
+    <Fact path="/foreignTaxPaidOn1099s">
+      <Description>Total foreign tax paid on Form 1099-INT box 6 and Form 1099-DIV box 7, before rounding.</Description>
+      <Derived>
+        <Add>
+          <Dependency module="interest" path="/form1099IntForeignTaxPaid" />
+          <Dependency module="dividends" path="/form1099DivForeignTaxPaid" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/foreignTaxCreditRequiresForm1116">
+      <Description>Whether the reported foreign taxes exceed the IRC §904(j) election limit.</Description>
       <Export downstreamFacts="true" />
       <Derived>
-        <Dollar>0</Dollar>
+        <GreaterThan>
+          <Left>
+            <Dependency path="/foreignTaxPaidOn1099s" />
+          </Left>
+          <Right>
+            <Switch>
+              <Case>
+                <When>
+                  <Dependency module="filingStatus" path="/isFilingStatusMFJ" />
+                </When>
+                <Then>
+                  <Multiply>
+                    <Rational>2/1</Rational>
+                    <Dependency module="yearConstants" path="/foreignTaxCreditDeMinimisSingle" />
+                  </Multiply>
+                </Then>
+              </Case>
+              <Case>
+                <When>
+                  <True />
+                </When>
+                <Then>
+                  <Dependency module="yearConstants" path="/foreignTaxCreditDeMinimisSingle" />
+                </Then>
+              </Case>
+            </Switch>
+          </Right>
+        </GreaterThan>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sched3Line1">
+      <Description>Schedule 3 line 1: foreign tax credit under the IRC §904(j) election. The 2026 draft Form 1040 instructions limit the credit to Form 1040 line 16 plus Schedule 2 line 1a, which is zero in scope.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <All>
+                <GreaterThan>
+                  <Left>
+                    <Dependency path="/foreignTaxPaidOn1099s" />
+                  </Left>
+                  <Right>
+                    <Dollar>0</Dollar>
+                  </Right>
+                </GreaterThan>
+                <Not>
+                  <Dependency path="/foreignTaxCreditRequiresForm1116" />
+                </Not>
+              </All>
+            </When>
+            <Then>
+              <LesserOf>
+                <Round>
+                  <Dependency path="/foreignTaxPaidOn1099s" />
+                </Round>
+                <!-- Form 1040 line 18 currently adds only the Schedule 2 line 1a repayment to line 16. -->
+                <Dependency module="taxCalculations" path="/totalTentativeTax" />
+              </LesserOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 
@@ -112,7 +200,7 @@
       <Export mef="true" downstreamFacts="true" />
       <Derived>
         <Add>
-          <Dependency path="/sched3Line1" /> <!-- PLACEHOLDER -->
+          <Dependency path="/sched3Line1" />
           <Dependency module="cdcc" path="/cdccTotalCredit" />
           <Dependency path="/sched3Line3" /> <!-- PLACEHOLDER -->
           <Dependency module="saversCredits" path="/qualifiedSaverCreditAmount" />

@@ -43,7 +43,7 @@ function category({ file, path, tag }: Literal): Category {
   if (/Hsa/i.test(path) || file === 'hsa.xml') return 'hsa';
   if (/Oasdi|Medicare|Fica/i.test(path)) return 'payroll';
   if (/credit/i.test(path) || /^(cdcc|ctcOdc|eitc|ptc|saversCredits|elderlyAndDisabled)\.xml$/.test(file)) return 'credit';
-  if (/ordinaryRate|roundedTaxableIncome|tentativeTaxFromTaxableIncome/i.test(path)) return 'rate-schedule';
+  if (/ordinaryRate|ordinaryTaxOn|roundedTaxableIncome|qdcg|tentativeTaxFromTaxableIncome/i.test(path)) return 'rate-schedule';
   return 'other';
 }
 

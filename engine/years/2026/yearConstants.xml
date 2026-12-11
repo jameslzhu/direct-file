@@ -824,5 +824,93 @@
         <Dollar>450</Dollar>
       </Derived>
     </Fact>
+
+    <Fact path="/qdcgZeroRateMaxSingle">
+      <Description>Maximum taxable income for the 0% capital gains rate, single. Rev. Proc. 2025-32 §4.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>49450</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgZeroRateMaxMfj">
+      <Description>Maximum taxable income for the 0% capital gains rate, married filing jointly or qualifying surviving spouse. Rev. Proc. 2025-32 §4.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>98900</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgZeroRateMaxMfs">
+      <Description>Maximum taxable income for the 0% capital gains rate, married filing separately. Rev. Proc. 2025-32 §4.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>49450</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgZeroRateMaxHoh">
+      <Description>Maximum taxable income for the 0% capital gains rate, head of household. Rev. Proc. 2025-32 §4.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>66200</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgFifteenRateMaxSingle">
+      <Description>Maximum taxable income for the 15% capital gains rate, single. Rev. Proc. 2025-32 §4.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>545500</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgFifteenRateMaxMfj">
+      <Description>Maximum taxable income for the 15% capital gains rate, married filing jointly or qualifying surviving spouse. Rev. Proc. 2025-32 §4.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>613700</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgFifteenRateMaxMfs">
+      <Description>Maximum taxable income for the 15% capital gains rate, married filing separately. Rev. Proc. 2025-32 §4.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>306850</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgFifteenRateMaxHoh">
+      <Description>Maximum taxable income for the 15% capital gains rate, head of household. Rev. Proc. 2025-32 §4.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>579600</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8615UnearnedIncomeThreshold">
+      <Description>Unearned income threshold for Form 8615. 2026 draft Form 1040 instructions, line 16, Form 8615 (https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=40).</Description>
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>2700</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/foreignTaxCreditDeMinimisSingle">
+      <Description>De minimis foreign tax credit election limit for an individual under IRC §904(j), statutory, not indexed.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Dollar>300</Dollar>
+      </Derived>
+    </Fact>
   </Facts>
 </FactDictionaryModule>
