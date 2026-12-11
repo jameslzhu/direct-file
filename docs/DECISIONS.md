@@ -420,6 +420,23 @@ computes the carryover and warns.
 - **DF PDFs.** DF's 2024 Schedule 2 PDF mapping would show AMT on line
   1z. This fork doesn't use DF's PDF output.
 
+### T14. Taxable 529 earnings are not NIIT investment income (review: pending)
+
+The M10 reviewer read the 2026 draft Form 8960 line 7 instructions
+("other items of NII ... Schedule 1 lines 8j and 8z") as making taxable
+529 earnings net investment income. Codex disagreed. Checking the
+source settled it: the preamble to the proposed §1411 regulations,
+77 FR 72612 (Dec. 5, 2012), at 72622–23, "Income Inclusion From
+Tax-Exempt Trusts", says that for distributions from "a qualified
+tuition program under section 529, a Coverdell education savings
+account, an Archer medical savings account ... or a health savings
+account", "a recipient of a distribution from a tax-exempt trust will
+not be subject to tax under section 1411 on the distribution". The line
+7 instruction covers 8z items that are themselves investment income;
+529 earnings are not. The engine keeps them off Form 8960, and a test
+pins NIIT at 0 for the 529 example. The same rule covers HSA and
+Archer MSA distributions.
+
 ### T1. OBBBA's Schedule 1-A deductions are not modeled (owner confirmed 2026-12-11: under 65, no tips or overtime)
 
 OBBBA added deductions for 2025–2028 on the new Schedule 1-A: qualified

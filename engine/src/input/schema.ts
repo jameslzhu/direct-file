@@ -68,6 +68,20 @@ type DividendBoxes = Exclude<keyof typeof dividendBoxFacts, 'fatcaFilingRequired
 type Statement<Box extends string> = { payer: string } & Record<Box, number>;
 type Form1099Int = Statement<InterestBoxes>;
 type Form1099Div = Statement<DividendBoxes> & { fatcaFilingRequired: boolean };
+type Form1099Q = Statement<'gross' | 'earnings' | 'basis'>;
+export const rolloverDestinations = ['directTraditional', 'directRoth', 'sixtyDayTraditional', 'sixtyDayRoth'] as const;
+type RolloverDestination = typeof rolloverDestinations[number];
+type RetirementDistribution = {
+  payer: string;
+  date: string;
+  code: 'G' | '1' | '7';
+  gross: number;
+  pretax: number;
+  taxableAmount?: number;
+  federalWithholding?: number;
+  directPlan: number;
+  sixtyDayPlan: number;
+} & Record<RolloverDestination, number>;
 
 export interface SaleLot {
   description: string;
@@ -132,6 +146,9 @@ export interface ReturnInput {
   form1099Ints?: Form1099Int[];
   form1099Divs?: Form1099Div[];
   form1099Bs?: Form1099B[];
+  retirementDistributions?: RetirementDistribution[];
+  form1099Qs?: Form1099Q[];
+  qualifiedEducationExpenses?: number;
   otherSales?: SaleLot[];
   carryoverIn?: CapitalLosses & Partial<PriorYearTax>;
   stateEstimatedPayments?: EstimatedPayment[];
@@ -187,6 +204,113 @@ function optionalAmount(entry: ReturnType<typeof mapping>, field: string, path: 
 function sequence<T>(node: unknown, path: string, parseItem: (item: unknown, path: string) => T): T[] {
   if (!isSeq(node)) throw new Error(`${path} must be a sequence`);
   return node.items.map((item, index) => parseItem(item, `${path}[${index}]`));
+}
+
+function parseRetirementDistribution(item: unknown, path: string): RetirementDistribution {
+  const entry = mapping(item, path, [
+    'payer', 'gross', 'pretax', 'afterTaxBasis', 'taxableAmount', 'code', 'destinations', 'age', 'date', 'federalWithholding',
+    'iraBasis', 'iraSepSimple', 'designatedRoth',
+  ]);
+  if (entry.has('age')) throw new Error(`${path}.age: use filer.dateOfBirth and distribution date`);
+  const payer = entry.get('payer');
+  if (typeof payer !== 'string' || payer.trim() === '') throw new Error(`${path}.payer must be a nonempty string`);
+  if (entry.has('iraBasis') || entry.get('iraSepSimple') === true) {
+    throw new Error(`${path}: IRA distributions and Form 8606 basis are not supported`);
+  }
+  const code = String(entry.get('code'));
+  if (entry.get('designatedRoth') === true || code === 'H' || code.includes('B')) {
+    throw new Error(`${path}: designated Roth account distributions are not supported`);
+  }
+  for (const flag of ['iraSepSimple', 'designatedRoth']) {
+    if (entry.has(flag) && typeof entry.get(flag) !== 'boolean') throw new Error(`${path}.${flag} must be a boolean`);
+  }
+  if (code !== 'G' && code !== '1' && code !== '7') throw new Error(`${path}.code must be G, 1, or 7`);
+  const cents = (field: string) => Math.round(amount(entry.get(field, true), `${path}.${field}`) * 100);
+  const gross = cents('gross');
+  const date = calendarDate(entry.get('date'), `${path}.date`);
+  const destinations = sequence(entry.get('destinations', true), `${path}.destinations`, (item, destinationPath) => {
+    const destination = mapping(item, destinationPath, ['kind', 'account', 'amount', 'roth']);
+    const kind = destination.get('kind');
+    const account = destination.get('account');
+    const roth = destination.has('roth');
+    if (roth && (account !== 'plan' || kind !== 'direct' || destination.get('roth') !== true)) {
+      throw new Error(`${destinationPath}.roth must be true and is only supported for a direct in-plan Roth rollover`);
+    }
+    const value = Math.round(amount(destination.get('amount', true), `${destinationPath}.amount`) * 100);
+    if (account === 'cash') {
+      if (destination.has('kind')) throw new Error(`${destinationPath}.kind is only allowed for rollovers`);
+      return { group: 'cash' as const, account, value };
+    }
+    if (account !== 'traditionalIra' && account !== 'rothIra' && account !== 'plan') {
+      throw new Error(`${destinationPath}.account must be traditionalIra, rothIra, plan, or cash`);
+    }
+    if (kind !== 'direct' && kind !== 'sixtyDay') {
+      throw new Error(`${destinationPath}.kind must be direct or sixtyDay`);
+    }
+    const group = `${kind}${account === 'rothIra' || roth ? 'Roth' : 'Traditional'}` as const;
+    return { group, account, value };
+  });
+  if (gross === 0 || destinations.length === 0) {
+    throw new Error(`${path} requires a positive gross distribution and at least one destination`);
+  }
+  const totals = { directTraditional: 0, directRoth: 0, sixtyDayTraditional: 0, sixtyDayRoth: 0, cash: 0 };
+  let directPlan = 0;
+  let sixtyDayPlan = 0;
+  for (const { group, account, value } of destinations) {
+    totals[group] += value;
+    if (account === 'plan' && group === 'directTraditional') directPlan += value;
+    if (account === 'plan' && group === 'sixtyDayTraditional') sixtyDayPlan += value;
+  }
+  const rolledOver = rolloverDestinations.reduce((sum, group) => sum + totals[group], 0);
+  if (rolledOver > gross || (destinations.some(({ group }) => group === 'cash') && rolledOver + totals.cash !== gross)) {
+    throw new Error(`${path}.destinations must reconcile with the gross distribution`);
+  }
+  if (code === 'G' && totals.directTraditional + totals.directRoth === 0) {
+    throw new Error(`${path}.code G requires a direct rollover destination`);
+  }
+
+  const basis = entry.has('afterTaxBasis') ? cents('afterTaxBasis') : undefined;
+  const box2a = entry.has('taxableAmount') ? cents('taxableAmount') : undefined;
+  if ((basis !== undefined && basis > gross) || (box2a !== undefined && box2a > gross)) {
+    throw new Error(`${path}: box 2a and box 5 must each be at most gross`);
+  }
+  const soleRothConversion = destinations.length === 1 && totals.directRoth === gross;
+  const pretax = entry.has('pretax') ? cents('pretax')
+    : basis !== undefined ? gross - basis
+    : soleRothConversion ? box2a : undefined;
+  if (pretax === undefined) throw new Error(`${path}: pretax or afterTaxBasis is required`);
+  if (pretax > gross || (basis !== undefined && pretax + basis !== gross)) {
+    throw new Error(`${path}: pretax and afterTaxBasis must reconcile with gross`);
+  }
+
+  return {
+    payer, date, code, gross: gross / 100, pretax: pretax / 100,
+    ...(box2a !== undefined && { taxableAmount: box2a / 100 }),
+    ...(entry.has('federalWithholding') && { federalWithholding: cents('federalWithholding') / 100 }),
+    directPlan: directPlan / 100,
+    sixtyDayPlan: sixtyDayPlan / 100,
+    directTraditional: totals.directTraditional / 100,
+    directRoth: totals.directRoth / 100,
+    sixtyDayTraditional: totals.sixtyDayTraditional / 100,
+    sixtyDayRoth: totals.sixtyDayRoth / 100,
+  };
+}
+
+function parse1099Q(item: unknown, path: string): Form1099Q {
+  const entry = mapping(item, path, ['payer', 'gross', 'earnings', 'basis', 'qualifiedExpenses', 'exception', 'rollover']);
+  if (entry.has('qualifiedExpenses')) throw new Error(`${path}.qualifiedExpenses: use top-level qualifiedEducationExpenses`);
+  const payer = entry.get('payer');
+  if (typeof payer !== 'string' || payer.trim() === '') throw new Error(`${path}.payer must be a nonempty string`);
+  for (const field of ['exception', 'rollover']) {
+    if (entry.has(field) && entry.get(field) !== false) throw new Error(`${path}.${field}: 529 exceptions and rollovers are not supported`);
+  }
+  const gross = amount(entry.get('gross', true), `${path}.gross`);
+  const earnings = amount(entry.get('earnings', true), `${path}.earnings`);
+  const basis = amount(entry.get('basis', true), `${path}.basis`);
+  if (Math.round(earnings * 100) + Math.round(basis * 100) !== Math.round(gross * 100)) {
+    throw new Error(`${path}: gross must equal earnings plus basis`);
+  }
+  return { payer, gross, earnings, basis };
 }
 
 function calendarDate(value: unknown, path: string): string {
@@ -377,7 +501,7 @@ export function parseReturn(yamlText: string): ReturnInput {
     'taxYear', 'filingStatus', 'electToItemize', 'filer', 'w2s', 'form1099Ints', 'form1099Divs',
     'form1099Bs', 'otherSales', 'carryoverIn', 'answers', ...scheduleATaxInputs,
     'stateEstimatedPayments', 'federalEstimatedPayments', 'returnFiledAndPaidDate', 'mortgages', 'charitableCash', 'charitableNoncash',
-    'charitableCarryoverIn', 'hsa',
+    'charitableCarryoverIn', 'hsa', 'retirementDistributions', 'form1099Qs', 'qualifiedEducationExpenses',
     ...schedule1AInputs, 'form8960Line9bOverride',
   ]);
   if (input.has('charitableCarryoverIn')) {
@@ -440,6 +564,15 @@ export function parseReturn(yamlText: string): ReturnInput {
   });
 
   const hsa = input.has('hsa') ? parseHsa(input.get('hsa', true)) : undefined;
+  const retirementDistributions = input.has('retirementDistributions')
+    ? sequence(input.get('retirementDistributions', true), 'retirementDistributions', parseRetirementDistribution)
+    : [];
+  const form1099Qs = input.has('form1099Qs')
+    ? sequence(input.get('form1099Qs', true), 'form1099Qs', parse1099Q)
+    : [];
+  const qualifiedEducationExpenses = form1099Qs.length || input.has('qualifiedEducationExpenses')
+    ? amount(input.get('qualifiedEducationExpenses', true), 'qualifiedEducationExpenses')
+    : undefined;
   if (!hsa && w2s.some((w2) => (w2.box12W ?? 0) > 0)) {
     throw new Error('hsa coverage is required when W-2 Box 12 code W contributions are reported');
   }
@@ -612,7 +745,8 @@ export function parseReturn(yamlText: string): ReturnInput {
   const result: ReturnInput = {
     taxYear, filingStatus, filer: { dateOfBirth, tin }, w2s, form1099Ints, form1099Divs,
     form1099Bs, otherSales, carryoverIn: { ...capitalLosses, ...priorYearTax }, answers,
-    stateEstimatedPayments, mortgages, charitableCash, charitableNoncash,
+    stateEstimatedPayments, mortgages, charitableCash, charitableNoncash, retirementDistributions, form1099Qs,
+    ...(qualifiedEducationExpenses !== undefined && { qualifiedEducationExpenses }),
     ...(input.has('federalEstimatedPayments') && { federalEstimatedPayments }),
     ...(input.has('electToItemize') && { electToItemize }),
     ...(hsa && { hsa }),
@@ -632,7 +766,7 @@ export function parseReturn(yamlText: string): ReturnInput {
     graph = inputGraph();
     validateScheduleAScope(graph);
   }
-  if (hsa || result.form8960Line9bOverride) {
+  if (hsa || result.form8960Line9bOverride || retirementDistributions.length) {
     graph ??= inputGraph();
     if (hsa) validateHsaScope(graph);
   }
@@ -642,11 +776,15 @@ export function parseReturn(yamlText: string): ReturnInput {
     const ordinaryDividends = form1099Divs.reduce((sum, form) => sum + Math.round(form.ordinaryDividends * 100), 0);
     const hasCapitalIncome = form1099Bs.some(({ lots }) => lots.length > 0) || otherSales.length > 0 ||
       form1099Divs.some(({ capitalGainDistributions }) => capitalGainDistributions > 0);
-    if (hasCapitalIncome || taxableInterest + ordinaryDividends > 0) {
+    if (hasCapitalIncome || taxableInterest + ordinaryDividends > 0 ||
+        retirementDistributions.length > 0 || form1099Qs.length > 0) {
       graph ??= inputGraph();
-      const capitalIncome = readFact(graph, '/netCapitalGainOrLossBeforeRounding');
-      if (!capitalIncome.complete) throw new Error('Incomplete capital income for Form 8615 check');
-      const unearnedIncomeCents = taxableInterest + ordinaryDividends + Math.max(0, Math.round(Number(capitalIncome.value) * 100));
+      let unearnedIncomeCents = taxableInterest + ordinaryDividends;
+      for (const path of ['/netCapitalGainOrLossBeforeRounding', '/retirementDistributionsTaxable', '/form1099QTaxableEarnings']) {
+        const income = readFact(graph, path);
+        if (!income.complete) throw new Error(`Incomplete income for Form 8615 check: ${path}`);
+        unearnedIncomeCents += Math.max(0, Math.round(Number(income.value) * 100));
+      }
       const threshold = readFact(graph, '/form8615UnearnedIncomeThreshold');
       if (!threshold.complete) throw new Error(`Missing Form 8615 unearned income threshold for ${taxYear}`);
       if (unearnedIncomeCents > Math.round(Number(threshold.value) * 100)) {

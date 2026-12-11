@@ -676,6 +676,7 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [filers.xml:4709](../../direct-file/backend/src/main/resources/tax/filers.xml#L4709) | `/mefEmail` | Int | `75` | No |
 | [filers.xml:5305](../../direct-file/backend/src/main/resources/tax/filers.xml#L5305) | `/filers/*/isUnder18` | Int | `18` | Yes |
 | [filingStatus.xml:754](../../direct-file/backend/src/main/resources/tax/filingStatus.xml#L754) | `/hasMultipleEligibleFilingStatuses` | Int | `1` | No |
+| [form1099Q.xml:171](../../direct-file/backend/src/main/resources/tax/form1099Q.xml#L171) | `/form5329Line8` | Rational | `1/10` | Yes |
 | [form1099Rs.xml:256](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L256) | `/form1099Rs/*/payer` | Int | `75` | No |
 | [form1099Rs.xml:268](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L268) | `/form1099Rs/*/writablePayerNameLine2` | Int | `75` | No |
 | [form1099Rs.xml:289](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L289) | `/form1099Rs/*/hasUnsupportedDistributionCode` | Int | `2` | Yes |
@@ -764,10 +765,10 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [imported.xml:452](../../direct-file/backend/src/main/resources/tax/imported.xml#L452) | `/hasOneImportedW2` | Int | `1` | No |
 | [imported.xml:465](../../direct-file/backend/src/main/resources/tax/imported.xml#L465) | `/hasMultipleImportedW2s` | Int | `1` | No |
 | [imported.xml:571](../../direct-file/backend/src/main/resources/tax/imported.xml#L571) | `/interestReports/*/importedPayer` | Int | `75` | No |
-| [income.xml:1776](../../direct-file/backend/src/main/resources/tax/income.xml#L1776) | `/cdccDisabledOrInSchoolIncomePerMonthWithMultipleQps` | Dollar | `500` | No |
-| [income.xml:1785](../../direct-file/backend/src/main/resources/tax/income.xml#L1785) | `/cdccDisabledOrInSchoolIncomePerMonthWithOneQp` | Dollar | `250` | No |
-| [income.xml:1802](../../direct-file/backend/src/main/resources/tax/income.xml#L1802) | `/monthlyIncomeIfDisabledOrInSchool` | Int | `1` | No |
-| [income.xml:1817](../../direct-file/backend/src/main/resources/tax/income.xml#L1817) | `/monthlyIncomeIfDisabledOrInSchool` | Int | `1` | No |
+| [income.xml:1798](../../direct-file/backend/src/main/resources/tax/income.xml#L1798) | `/cdccDisabledOrInSchoolIncomePerMonthWithMultipleQps` | Dollar | `500` | No |
+| [income.xml:1807](../../direct-file/backend/src/main/resources/tax/income.xml#L1807) | `/cdccDisabledOrInSchoolIncomePerMonthWithOneQp` | Dollar | `250` | No |
+| [income.xml:1824](../../direct-file/backend/src/main/resources/tax/income.xml#L1824) | `/monthlyIncomeIfDisabledOrInSchool` | Int | `1` | No |
+| [income.xml:1839](../../direct-file/backend/src/main/resources/tax/income.xml#L1839) | `/monthlyIncomeIfDisabledOrInSchool` | Int | `1` | No |
 | [interest.xml:102](../../direct-file/backend/src/main/resources/tax/interest.xml#L102) | `/minimumInterestIncome` | Dollar | `10` | No |
 | [interest.xml:111](../../direct-file/backend/src/main/resources/tax/interest.xml#L111) | `/maximumTaxableInterestIncomeBeforeScheduleB` | Dollar | `1500` | Yes |
 | [interest.xml:400](../../direct-file/backend/src/main/resources/tax/interest.xml#L400) | `/interestReports/*/payer` | Int | `75` | No |
@@ -778,6 +779,7 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [paymentMethod.xml:361](../../direct-file/backend/src/main/resources/tax/paymentMethod.xml#L361) | `/xmlHasUltimateBankAccount` | Int | `4` | No |
 | [refundPrefs.xml:108](../../direct-file/backend/src/main/resources/tax/refundPrefs.xml#L108) | `/thirdPartyDesigneeFullName` | Int | `35` | Yes |
 | [refundPrefs.xml:328](../../direct-file/backend/src/main/resources/tax/refundPrefs.xml#L328) | `/presidentalCampaignDesignationAmount` | Dollar | `3` | Yes |
+| [schedule2.xml:70](../../direct-file/backend/src/main/resources/tax/schedule2.xml#L70) | `/educationDistributionTaxUsesLine5` | Int | `2026` | Yes |
 | [scheduleA.xml:307](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L307) | `/scheduleASaltFloor` | Int | `2` | Yes |
 | [scheduleA.xml:347](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L347) | `/scheduleASaltEffectiveCap` | Int | `2` | Yes |
 | [scheduleA.xml:589](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L589) | `/scheduleAMortgageLimitExceeded` | Dollar | `1000000` | No |

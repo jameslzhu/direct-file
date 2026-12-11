@@ -1,0 +1,336 @@
+<?xml-model href="./FactDictionaryModule.rng"?>
+<FactDictionaryModule>
+  <Facts>
+    <Fact path="/retirementDistributions">
+      <Description>Employer-plan disbursements grouped into distributions under Notice 2014-54 section III. Each item represents one distribution.</Description>
+      <Writable>
+        <Collection />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/payer">
+      <Description>Name of the distributing plan.</Description>
+      <Writable>
+        <String />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/gross">
+      <Description>Gross distribution, Form 1099-R box 1 summed across associated disbursements.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/pretax">
+      <Description>Pretax amount for this distribution determined by the plan under section 72(e)(8).</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/directTraditional">
+      <Description>Amount directly rolled over to traditional accounts or plans.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/directRoth">
+      <Description>Amount directly rolled over to Roth accounts, including in-plan Roth rollovers.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/sixtyDayTraditional">
+      <Description>Amount rolled over within 60 days to traditional accounts or plans.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/sixtyDayRoth">
+      <Description>Amount rolled over within 60 days to Roth accounts.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/date">
+      <Description>Date the recipient received the distribution.</Description>
+      <Writable>
+        <Day />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/directPlan">
+      <Description>Traditional employer plan amount within the direct traditional destination group.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/sixtyDayPlan">
+      <Description>Traditional employer plan amount within the 60-day traditional destination group.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/code">
+      <Description>Form 1099-R distribution code.</Description>
+      <Writable>
+        <String />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/taxableAmount">
+      <Description>Taxable amount reported by the employer plan in Form 1099-R box 2a, when supplied.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/writableFederalWithholding">
+      <Description>Federal income tax withheld in Form 1099-R box 4, when supplied.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/federalWithholding">
+      <Description>Form 1099-R box 4, defaulting to zero when withholding is not reported.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="../writableFederalWithholding" /></IsComplete></When>
+            <Then><Dependency path="../writableFederalWithholding" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/pretaxToDirectTraditional">
+      <Description>Pretax allocated to this destination group under Notice 2014-54 section III.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="../pretax" />
+          <Dependency path="../directTraditional" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/pretaxAfterDirectTraditional">
+      <Description>Pretax remaining after this allocation.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend><Dependency path="../pretax" /></Minuend>
+          <Subtrahends><Dependency path="../pretaxToDirectTraditional" /></Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/pretaxToDirectRoth">
+      <Description>Pretax allocated to this destination group under Notice 2014-54 section III.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="../pretaxAfterDirectTraditional" />
+          <Dependency path="../directRoth" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/pretaxAfterDirectRoth">
+      <Description>Pretax remaining after this allocation.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend><Dependency path="../pretaxAfterDirectTraditional" /></Minuend>
+          <Subtrahends><Dependency path="../pretaxToDirectRoth" /></Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/pretaxToSixtyDayTraditional">
+      <Description>Pretax allocated to this destination group under Notice 2014-54 section III.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="../pretaxAfterDirectRoth" />
+          <Dependency path="../sixtyDayTraditional" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/pretaxAfterSixtyDayTraditional">
+      <Description>Pretax remaining after this allocation.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend><Dependency path="../pretaxAfterDirectRoth" /></Minuend>
+          <Subtrahends><Dependency path="../pretaxToSixtyDayTraditional" /></Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/pretaxToSixtyDayRoth">
+      <Description>Pretax allocated to this destination group under Notice 2014-54 section III.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="../pretaxAfterSixtyDayTraditional" />
+          <Dependency path="../sixtyDayRoth" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/pretaxCash">
+      <Description>Pretax remaining after this allocation.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend><Dependency path="../pretaxAfterSixtyDayTraditional" /></Minuend>
+          <Subtrahends><Dependency path="../pretaxToSixtyDayRoth" /></Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/taxable">
+      <Description>Pretax rolled to Roth plus pretax remaining in cash.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="../pretaxToDirectRoth" />
+          <Dependency path="../pretaxToSixtyDayRoth" />
+          <Dependency path="../pretaxCash" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/directTraditionalIraAfterTax">
+      <Description>After-tax amount rolled to a traditional IRA once pretax fills employer plan destinations first.</Description>
+      <Derived>
+        <LesserOf>
+          <Subtract>
+            <Minuend><Dependency path="../directTraditional" /></Minuend>
+            <Subtrahends><Dependency path="../pretaxToDirectTraditional" /></Subtrahends>
+          </Subtract>
+          <Subtract>
+            <Minuend><Dependency path="../directTraditional" /></Minuend>
+            <Subtrahends><Dependency path="../directPlan" /></Subtrahends>
+          </Subtract>
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/sixtyDayTraditionalIraAfterTax">
+      <Description>After-tax amount rolled to a traditional IRA once pretax fills employer plan destinations first.</Description>
+      <Derived>
+        <LesserOf>
+          <Subtract>
+            <Minuend><Dependency path="../sixtyDayTraditional" /></Minuend>
+            <Subtrahends><Dependency path="../pretaxToSixtyDayTraditional" /></Subtrahends>
+          </Subtract>
+          <Subtract>
+            <Minuend><Dependency path="../sixtyDayTraditional" /></Minuend>
+            <Subtrahends><Dependency path="../sixtyDayPlan" /></Subtrahends>
+          </Subtract>
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/traditionalIraAfterTax">
+      <Description>After-tax amount rolled into traditional IRAs, which creates IRA basis.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="../directTraditionalIraAfterTax" />
+          <Dependency path="../sixtyDayTraditionalIraAfterTax" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributions/*/rolledOver">
+      <Description>Total rolled over to an IRA or employer plan.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="../directTraditional" />
+          <Dependency path="../directRoth" />
+          <Dependency path="../sixtyDayTraditional" />
+          <Dependency path="../sixtyDayRoth" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributionsHaveRollover">
+      <Description>Whether a retirement distribution includes an amount rolled over to an IRA or employer plan.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/retirementDistributions" /></IsComplete></When>
+            <Then>
+              <GreaterThan>
+                <Left><CollectionSum><Dependency path="/retirementDistributions/*/rolledOver" /></CollectionSum></Left>
+                <Right><Dollar>0</Dollar></Right>
+              </GreaterThan>
+            </Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><False /></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributionsFederalWithholding">
+      <Description>Total Form 1099-R box 4 withholding from retirement distributions for Form 1040 line 25b.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/retirementDistributions" /></IsComplete></When>
+            <Then><CollectionSum><Dependency path="/retirementDistributions/*/federalWithholding" /></CollectionSum></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributionsGross">
+      <Description>Unrounded gross retirement distributions for Form 1040 line 5a.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/retirementDistributions" /></IsComplete></When>
+            <Then><CollectionSum><Dependency path="/retirementDistributions/*/gross" /></CollectionSum></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/retirementDistributionsTaxable">
+      <Description>Unrounded taxable retirement distributions for Form 1040 line 5b.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/retirementDistributions" /></IsComplete></When>
+            <Then><CollectionSum><Dependency path="/retirementDistributions/*/taxable" /></CollectionSum></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

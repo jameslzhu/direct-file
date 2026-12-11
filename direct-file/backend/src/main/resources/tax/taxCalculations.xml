@@ -3740,6 +3740,7 @@
           </CollectionSum>
           <Dependency module="form1099Misc" path="/form1099MiscFederalIncomeTaxWithheld" />
           <Dependency module="form1099Rs" path="/form1099RsFederalIncomeTaxWithheld" />
+          <Dependency module="rollovers" path="/retirementDistributionsFederalWithholding" />
         </Add>
       </Derived>
     </Fact>

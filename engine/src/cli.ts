@@ -131,6 +131,15 @@ function warnAboutDonatedLossProperty(graph: FactGraph, writeError: (line: strin
   }
 }
 
+function warnAboutTraditionalIraBasis(graph: FactGraph, writeError: (line: string) => void): void {
+  for (const path of concretePaths(graph, '/retirementDistributions/*') ?? []) {
+    const basis = readFact(graph, `${path}/traditionalIraAfterTax`);
+    if (basis.complete && Number(basis.value) > 0) {
+      writeError(`Warning: ${path}: after-tax amount rolled to a traditional IRA creates IRA basis — track it for Form 8606 in later years ($${basis.value})`);
+    }
+  }
+}
+
 function warnAboutStandardDeductionCarryover(graph: FactGraph, writeError: (line: string) => void): void {
   const standard = readFact(graph, '/wantsStandardDeduction');
   if (!standard.complete || standard.value !== 'true') return;
@@ -193,6 +202,7 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
   reportLine9b(graph, writeError);
   warnAboutLotTerms(graph, writeError);
   warnAboutDonatedLossProperty(graph, writeError);
+  warnAboutTraditionalIraBasis(graph, writeError);
   warnAboutStandardDeductionCarryover(graph, writeError);
   const { fired, unresolved } = evaluateKnockouts(graph);
   const amt = readFact(graph, '/form6251Line11');
