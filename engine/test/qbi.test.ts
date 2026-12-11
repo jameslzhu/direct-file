@@ -85,7 +85,7 @@ describe('Form 8995 REIT deduction', () => {
   it('subtracts net long-term gain after short-term losses from the income limit', () => {
     const yaml = returnWithDividends(16_100, 5_000, 4_000, 1_000) +
       '  - payer: Example REIT\n    ordinaryDividends: 9000\n    section199ADividends: 9000\n' +
-      '    capitalGainDistributions: 3000\ncarryoverIn: { shortTermCapitalLoss: 1000 }\n';
+      '    capitalGainDistributions: 3000\ncarryoverIn: { schemaVersion: 1, fromTaxYear: 2025, capitalLoss: { shortTerm: 1000 } }\n';
     expectFacts(yaml, {
       taxableIncomeBeforeQbiDeduction: 16_000, form8995Line12: 6_000,
       form8995Line14: 2_000, qualifiedBusinessIncomeDeduction: 2_000,

@@ -90,7 +90,6 @@ const itemizingProbe = returnWithWages(150_000,
   '    stateWithholding: 5000\nmortgages: [{ interest: 10000, outstandingPrincipal: 300000, originationDate: 2020-01-01 }]\n' +
   bondDividends(50_000));
 const electionWarning = 'Warning: AMT is due; electing to itemize (electToItemize: true) may lower total tax — compare both';
-const lowIncomeWarning = "low-income AMT case needs saver's credit/CTC answers not supported by the headless input";
 
 it.each([
   {
@@ -112,10 +111,10 @@ it.each([
     warnings: [],
   },
   {
-    name: 'reports unsupported credit answers for incomplete total tax with AMT',
+    name: 'completes total tax with AMT when the Saver’s Credit is zero',
     yaml: returnWithWages(5_000, bondDividends(100_000)),
-    outputs: { form6251Line11: '3874.00', totalTax: 'incomplete' },
-    warnings: [lowIncomeWarning],
+    outputs: { form6251Line11: '3874.00', totalTax: '3874.00' },
+    warnings: [],
   },
 ])('eval $name', ({ yaml, outputs, warnings }) => {
   const directory = mkdtempSync(join(tmpdir(), 'engine-amt-'));
@@ -129,7 +128,8 @@ it.each([
       (line) => actual.push(line), (line) => stderr.push(line));
 
     expect(actual).toEqual(facts.map(([fact, value]) => `${fact}\t${value}`));
-    expect(stderr.filter((line) => line === electionWarning || line === lowIncomeWarning)).toEqual(warnings);
+    expect(stderr.filter((line) => line === electionWarning || line.startsWith('Warning: /totalTax is incomplete')))
+      .toEqual(warnings);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

@@ -13,7 +13,7 @@ import { toPersister } from '../src/input/toPersister.js';
 
 const fixture = new URL('../fixtures/synthetic/single-w2-400k-ty2026.yaml', import.meta.url);
 const wages = readFileSync(fixture, 'utf8');
-const carryover = 'carryoverIn: { priorYearTax: 100000, priorYearAgi: 380000, priorYearReturn: filedFullYear }\n';
+const carryover = 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { tax: 100000, agi: 380000, returnStatus: filedFullYear } }\n';
 const baseline = wages + carryover;
 let dictionary: FactDictionary;
 
@@ -63,7 +63,7 @@ describe('Form 2210 regular method', () => {
   });
 
   it('S3: uses the lower prior-year safe harbor when withholding alone covers it', () => {
-    const graph = graphFor(baseline.replace('priorYearTax: 100000', 'priorYearTax: 80000'));
+    const graph = graphFor(baseline.replace('tax: 100000', 'tax: 80000'));
     expect(annualLines(graph, 8, 9)).toEqual(['88000.00', '88000.00']);
     expect(installments(graph, 10)).toEqual(Array(4).fill('22000.00'));
     expect(installments(graph, 17)).toEqual(Array(4).fill('0.00'));
@@ -74,7 +74,7 @@ describe('Form 2210 regular method', () => {
     ['150000', '100000.00'],
     ['150000.01', '110000.00'],
   ])('S4: applies the AGI threshold at %s', (agi, annualPayment) => {
-    const graph = graphFor(baseline.replace('priorYearAgi: 380000', `priorYearAgi: ${agi}`));
+    const graph = graphFor(baseline.replace('agi: 380000', `agi: ${agi}`));
     expect(annualLines(graph, 8)).toEqual([annualPayment]);
   });
 
@@ -86,24 +86,24 @@ describe('Form 2210 regular method', () => {
   });
 
   it('uses the no-prior-year-tax exception even when current tax exceeds withholding', () => {
-    const graph = graphFor(wages + 'carryoverIn: { priorYearTax: 0, priorYearAgi: -1000, priorYearReturn: filedFullYear, citizenOrResidentAllPriorYear: true }\n');
+    const graph = graphFor(wages + 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { tax: 0, agi: -1000, returnStatus: filedFullYear, citizenOrResidentAllPriorYear: true } }\n');
     expect(annualLines(graph, 8, 9)).toEqual(['0.00', '0.00']);
     expect(value(graph, '/form2210PenaltyApplies')).toBe('false');
   });
 
   it.each([
-    'priorYearReturn: notFiledOrShortYear',
-    'priorYearReturn: notFiledOrShortYear, priorYearTax: 0, citizenOrResidentAllPriorYear: true',
-    'priorYearReturn: notFiledOrShortYear, priorYearTax: 1000, priorYearAgi: 1000',
+    'returnStatus: notFiledOrShortYear',
+    'returnStatus: notFiledOrShortYear, tax: 0, citizenOrResidentAllPriorYear: true',
+    'returnStatus: notFiledOrShortYear, tax: 1000, agi: 1000',
   ])('skips line 8 and uses line 5 on line 9 with %s', (inputs) => {
-    const graph = graphFor(wages + `carryoverIn: { ${inputs} }\n`);
+    const graph = graphFor(wages + `carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { ${inputs} } }\n`);
     expect(readFact(graph, '/form2210Line8').complete).toBe(false);
     expect(annualLines(graph, 5, 9)).toEqual(['94440.60', '94440.60']);
     expect(value(graph, '/form2210PenaltyApplies')).toBe('true');
   });
 
   it('requires full-year citizenship or residency for the zero-liability exception', () => {
-    const graph = graphFor(wages + 'carryoverIn: { priorYearTax: 0, priorYearAgi: -1000, priorYearReturn: filedFullYear, citizenOrResidentAllPriorYear: false }\n');
+    const graph = graphFor(wages + 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { tax: 0, agi: -1000, returnStatus: filedFullYear, citizenOrResidentAllPriorYear: false } }\n');
     expect(annualLines(graph, 8, 9)).toEqual(['0.00', '94440.60']);
     expect(value(graph, '/form2210PenaltyApplies')).toBe('true');
   });
@@ -152,7 +152,7 @@ describe('Form 2210 regular method', () => {
   ])('carries only reported cents through the installment worksheet with estimates %j', (payments) => {
     const graph = graphFor(wages.replace('federalWithholding: 90000', 'federalWithholding: 1000')
       .replace('medicareWithheld: 7600', 'medicareWithheld: 5800') +
-      'carryoverIn: { priorYearTax: 1000.01, priorYearAgi: 1000, priorYearReturn: filedFullYear }\n' + payments);
+      'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { tax: 1000.01, agi: 1000, returnStatus: filedFullYear } }\n' + payments);
     expect(annualLines(graph, 6, 9)).toEqual(['1000.00', '1000.01']);
     expect(installments(graph, 10)).toEqual(Array(4).fill('250.00'));
     const underpayments = installments(graph, 17);
@@ -161,7 +161,7 @@ describe('Form 2210 regular method', () => {
   });
 
   it('rounds line 9 before splitting it and rounds half-cent ties up', () => {
-    const graph = graphFor(baseline.replace('priorYearTax: 100000', 'priorYearTax: 1000.05'));
+    const graph = graphFor(baseline.replace('tax: 100000', 'tax: 1000.05'));
     expect(annualLines(graph, 8, 9)).toEqual(['1100.06', '1100.06']);
     expect(installments(graph, 10)).toEqual(Array(4).fill('275.02'));
   });
@@ -208,15 +208,15 @@ federalEstimatedPayments:
     const discard = () => {};
     expect(() => runCli(['eval', file, '/totalTax'], discard, discard)).not.toThrow();
     expect(() => runCli(['eval', file, '/form2210PenaltyApplies'], discard, discard))
-      .toThrow('carryoverIn.priorYearReturn is required for Form 2210');
+      .toThrow('carryoverIn.priorYear is required for Form 2210');
     expect(() => runCli(['explain', file, '/form2210PriorYearAgiThreshold'], discard, discard))
-      .toThrow('carryoverIn.priorYearReturn is required for Form 2210');
-    expect(() => parseReturn(wages + 'carryoverIn: { priorYearTax: 0 }\n'))
-      .toThrow('carryoverIn.priorYearReturn is required for Form 2210');
-    expect(() => parseReturn(wages + 'carryoverIn: { priorYearTax: 0, priorYearReturn: filedFullYear }\n'))
+      .toThrow('carryoverIn.priorYear is required for Form 2210');
+    expect(() => parseReturn(wages + 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { tax: 0 } }\n'))
+      .toThrow('carryoverIn.priorYear.returnStatus must be filedFullYear or notFiledOrShortYear');
+    expect(() => parseReturn(wages + 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { tax: 0, returnStatus: filedFullYear } }\n'))
       .toThrow('prior-year tax and AGI required for Form 2210');
-    expect(() => parseReturn(wages + 'carryoverIn: { priorYearTax: 0, priorYearAgi: 0, priorYearReturn: filedFullYear }\n'))
-      .toThrow('carryoverIn.citizenOrResidentAllPriorYear is required when priorYearTax is zero');
+    expect(() => parseReturn(wages + 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { tax: 0, agi: 0, returnStatus: filedFullYear } }\n'))
+      .toThrow('carryoverIn.priorYear.citizenOrResidentAllPriorYear is required when tax is zero');
   });
 
   it('requires installment dates when a persister return has legacy estimates', () => {

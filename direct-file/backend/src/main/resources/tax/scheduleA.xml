@@ -968,6 +968,139 @@
       </Derived>
     </Fact>
 
+    <Fact path="/charitableCarryovers">
+      <Description>Unexpired charitable contributions carried in from earlier tax years.</Description>
+      <Writable><Collection /></Writable>
+    </Fact>
+
+    <Fact path="/charitableCarryovers/*/contributionYear">
+      <Description>Original contribution year of the carryover.</Description>
+      <Writable><Int /></Writable>
+    </Fact>
+
+    <Fact path="/charitableCarryovers/*/cash60">
+      <Description>Carryover amount in the cash60 category, zero for other categories.</Description>
+      <Writable><Dollar /></Writable>
+    </Fact>
+
+    <Fact path="/charityCarryoverInCash60">
+      <Description>Total eligible carryover in the cash60 category.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/charitableCarryovers" /></IsComplete></When>
+            <Then><CollectionSum><Dependency path="/charitableCarryovers/*/cash60" /></CollectionSum></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityCurrentAllowedCash60">
+      <Description>Current-year cash60 contributions have priority within the category.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/charityWorksheet2Line10" />
+          <Dependency path="/charityWorksheet2Line13" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityCarryoverAllowedCash60">
+      <Description>Deductible cash60 carryover after current-year contributions in the category.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend><Dependency path="/charityWorksheet2Line13" /></Minuend>
+          <Subtrahends><Dependency path="/charityCurrentAllowedCash60" /></Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charitableCarryovers/*/other50">
+      <Description>Carryover amount in the other50 category, zero for other categories.</Description>
+      <Writable><Dollar /></Writable>
+    </Fact>
+
+    <Fact path="/charityCarryoverInOther50">
+      <Description>Total eligible carryover in the other50 category.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/charitableCarryovers" /></IsComplete></When>
+            <Then><CollectionSum><Dependency path="/charitableCarryovers/*/other50" /></CollectionSum></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityCurrentAllowedOther50">
+      <Description>Current-year other50 contributions have priority within the category.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/charityWorksheet2Line9" />
+          <Dependency path="/charityWorksheet2Line17" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityCarryoverAllowedOther50">
+      <Description>Deductible other50 carryover after current-year contributions in the category.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend><Dependency path="/charityWorksheet2Line17" /></Minuend>
+          <Subtrahends><Dependency path="/charityCurrentAllowedOther50" /></Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charitableCarryovers/*/capitalGain30">
+      <Description>Carryover amount in the capitalGain30 category, zero for other categories.</Description>
+      <Writable><Dollar /></Writable>
+    </Fact>
+
+    <Fact path="/charityCarryoverInCapitalGain30">
+      <Description>Total eligible carryover in the capitalGain30 category.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/charitableCarryovers" /></IsComplete></When>
+            <Then><CollectionSum><Dependency path="/charitableCarryovers/*/capitalGain30" /></CollectionSum></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityCurrentAllowedCapitalGain30">
+      <Description>Current-year capitalGain30 contributions have priority within the category.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/charityWorksheet2Line8" />
+          <Dependency path="/charityWorksheet2Line30" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityCarryoverAllowedCapitalGain30">
+      <Description>Deductible capitalGain30 carryover after current-year contributions in the category.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend><Dependency path="/charityWorksheet2Line30" /></Minuend>
+          <Subtrahends><Dependency path="/charityCurrentAllowedCapitalGain30" /></Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
     <!-- Worksheet 2 for current-year gifts to 50% limit organizations. Out-of-scope categories are zero. -->
     <Fact path="/charityWorksheet2Line8">
       <Description>Publication 526 Worksheet 2 line 8. Capital gain property given to 50% limit organizations.</Description>
@@ -1061,36 +1194,15 @@
     </Fact>
 
     <Fact path="/charityWorksheet2Line13">
-      <Description>Publication 526 Worksheet 2 line 13. Cash allowed by the 60% limit.</Description>
+      <Description>cash60 allowed by the AGI limits, including eligible carryovers under Publication 526.</Description>
       <Derived>
-        <Switch>
-          <Case>
-            <When>
-              <GreaterThan>
-                <Left>
-                  <Dependency path="/charityWorksheet2Line10" />
-                </Left>
-                <Right>
-                  <Dollar>0</Dollar>
-                </Right>
-              </GreaterThan>
-            </When>
-            <Then>
-              <LesserOf>
-                <Dependency path="/charityWorksheet2Line10" />
-                <Dependency path="/charityWorksheet2Line12" />
-              </LesserOf>
-            </Then>
-          </Case>
-          <Case>
-            <When>
-              <True />
-            </When>
-            <Then>
-              <Dollar>0</Dollar>
-            </Then>
-          </Case>
-        </Switch>
+        <LesserOf>
+          <Add>
+            <Dependency path="/charityWorksheet2Line10" />
+            <Dependency path="/charityCarryoverInCash60" />
+          </Add>
+          <Dependency path="/charityWorksheet2Line12" />
+        </LesserOf>
       </Derived>
     </Fact>
 
@@ -1102,7 +1214,7 @@
             <Dependency path="/charityWorksheet2Line10" />
           </Minuend>
           <Subtrahends>
-            <Dependency path="/charityWorksheet2Line13" />
+            <Dependency path="/charityCurrentAllowedCash60" />
           </Subtrahends>
         </Subtract>
       </Derived>
@@ -1138,36 +1250,15 @@
     </Fact>
 
     <Fact path="/charityWorksheet2Line17">
-      <Description>Publication 526 Worksheet 2 line 17. Other noncash allowed by the 50% limit.</Description>
+      <Description>other50 allowed by the AGI limits, including eligible carryovers under Publication 526.</Description>
       <Derived>
-        <Switch>
-          <Case>
-            <When>
-              <GreaterThan>
-                <Left>
-                  <Dependency path="/charityWorksheet2Line9" />
-                </Left>
-                <Right>
-                  <Dollar>0</Dollar>
-                </Right>
-              </GreaterThan>
-            </When>
-            <Then>
-              <LesserOf>
-                <Dependency path="/charityWorksheet2Line9" />
-                <Dependency path="/charityWorksheet2Line16" />
-              </LesserOf>
-            </Then>
-          </Case>
-          <Case>
-            <When>
-              <True />
-            </When>
-            <Then>
-              <Dollar>0</Dollar>
-            </Then>
-          </Case>
-        </Switch>
+        <LesserOf>
+          <Add>
+            <Dependency path="/charityWorksheet2Line9" />
+            <Dependency path="/charityCarryoverInOther50" />
+          </Add>
+          <Dependency path="/charityWorksheet2Line16" />
+        </LesserOf>
       </Derived>
     </Fact>
 
@@ -1179,7 +1270,7 @@
             <Dependency path="/charityWorksheet2Line9" />
           </Minuend>
           <Subtrahends>
-            <Dependency path="/charityWorksheet2Line17" />
+            <Dependency path="/charityCurrentAllowedOther50" />
           </Subtrahends>
         </Subtract>
       </Derived>
@@ -1193,11 +1284,13 @@
     </Fact>
 
     <Fact path="/charityWorksheet2Line27">
-      <Description>Publication 526 Worksheet 2 line 27. Total other noncash and cash gifts.</Description>
+      <Description>Publication 526 Worksheet 2 line 27. Gross current other noncash and cash gifts, plus deductible carryovers in those categories.</Description>
       <Derived>
         <Add>
           <Dependency path="/charityWorksheet2Line9" />
           <Dependency path="/charityWorksheet2Line10" />
+          <Dependency path="/charityCarryoverAllowedOther50" />
+          <Dependency path="/charityCarryoverAllowedCash60" />
         </Add>
       </Derived>
     </Fact>
@@ -1232,37 +1325,16 @@
     </Fact>
 
     <Fact path="/charityWorksheet2Line30">
-      <Description>Publication 526 Worksheet 2 line 30. Capital gain property allowed under both limits.</Description>
+      <Description>capitalGain30 allowed by the AGI limits, including eligible carryovers under Publication 526.</Description>
       <Derived>
-        <Switch>
-          <Case>
-            <When>
-              <GreaterThan>
-                <Left>
-                  <Dependency path="/charityWorksheet2Line8" />
-                </Left>
-                <Right>
-                  <Dollar>0</Dollar>
-                </Right>
-              </GreaterThan>
-            </When>
-            <Then>
-              <LesserOf>
-                <Dependency path="/charityWorksheet2Line8" />
-                <Dependency path="/charityWorksheet2Line28" />
-                <Dependency path="/charityWorksheet2Line29" />
-              </LesserOf>
-            </Then>
-          </Case>
-          <Case>
-            <When>
-              <True />
-            </When>
-            <Then>
-              <Dollar>0</Dollar>
-            </Then>
-          </Case>
-        </Switch>
+        <LesserOf>
+          <Add>
+            <Dependency path="/charityWorksheet2Line8" />
+            <Dependency path="/charityCarryoverInCapitalGain30" />
+          </Add>
+          <Dependency path="/charityWorksheet2Line28" />
+          <Dependency path="/charityWorksheet2Line29" />
+        </LesserOf>
       </Derived>
     </Fact>
 
@@ -1274,7 +1346,7 @@
             <Dependency path="/charityWorksheet2Line8" />
           </Minuend>
           <Subtrahends>
-            <Dependency path="/charityWorksheet2Line30" />
+            <Dependency path="/charityCurrentAllowedCapitalGain30" />
           </Subtrahends>
         </Subtract>
       </Derived>
@@ -1442,9 +1514,13 @@
 
     <!-- Apply the worksheet floor once and allocate the same reduction in statutory order. -->
     <Fact path="/scheduleALine14">
-      <Description>Charitable carryover from prior years, zero in scope.</Description>
+      <Description>Deductible charitable carryover from prior years in a year without the floor.</Description>
       <Derived>
-        <Dollar>0</Dollar>
+        <Add>
+          <Dependency path="/charityCarryoverAllowedCash60" />
+          <Dependency path="/charityCarryoverAllowedOther50" />
+          <Dependency path="/charityCarryoverAllowedCapitalGain30" />
+        </Add>
       </Derived>
     </Fact>
 
@@ -1552,7 +1628,7 @@
     <Fact path="/scheduleALine11">
       <Description>Cash gifts allowed after the AGI limit, before the floor.</Description>
       <Derived>
-        <Dependency path="/charityWorksheet2Line13" />
+        <Dependency path="/charityCurrentAllowedCash60" />
       </Derived>
     </Fact>
 
@@ -1560,8 +1636,8 @@
       <Description>Noncash gifts allowed after the AGI limits, before the floor.</Description>
       <Derived>
         <Add>
-          <Dependency path="/charityWorksheet2Line30" />
-          <Dependency path="/charityWorksheet2Line17" />
+          <Dependency path="/charityCurrentAllowedCapitalGain30" />
+          <Dependency path="/charityCurrentAllowedOther50" />
         </Add>
       </Derived>
     </Fact>

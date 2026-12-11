@@ -142,7 +142,7 @@ it('subtracts long-term carryover and collectible loss from box 2d gains', () =>
   const graph = graphWith(brokerSales(
     'proceeds: 0, reportedBasis: 1000, term: long, basisReportedToIrs: true, collectible: true',
   ) + 'form1099Divs: [{ payer: Example Fund, capitalGainDistributions: 6000, collectiblesGain: 6000 }]\n' +
-    'carryoverIn: { longTermCapitalLoss: 2000 }\n');
+    'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, capitalLoss: { longTerm: 2000 } }\n');
   expectFacts(graph, { rateGain28Line1: -1_000, rateGain28Line5: -2_000, scheduleDLine18: 3_000 });
 });
 
@@ -205,7 +205,7 @@ it('caps a Schedule D loss and computes its short-term carryover', () => {
 
 it('applies input carryovers and calculates the split of the remaining loss', () => {
   const graph = graphWith(brokerSales('proceeds: 1000, reportedBasis: 0, term: short, basisReportedToIrs: true') +
-    'carryoverIn: { shortTermCapitalLoss: 4000, longTermCapitalLoss: 6000 }\n');
+    'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, capitalLoss: { shortTerm: 4000, longTerm: 6000 } }\n');
   expectFacts(graph, {
     scheduleDLine6: 4_000,
     scheduleDLine7: -3_000,
@@ -277,7 +277,7 @@ it('includes box 2b in the unrecaptured section 1250 worksheet', () => {
   expect(readFact(graph, '/capitalGainsScheduleDNotRequired')).toEqual({ complete: true, value: 'false' });
   const withLosses = graphWith(distributions + brokerSales(
     'proceeds: 5000, reportedBasis: 6000, term: long, basisReportedToIrs: true, collectible: true',
-  ) + 'carryoverIn: {shortTermCapitalLoss: 1500, longTermCapitalLoss: 500}\n');
+  ) + 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, capitalLoss: { shortTerm: 1500, longTerm: 500 } }\n');
   expectFacts(withLosses, { unrecaptured1250Line17: 3_000, scheduleDLine19: 1_000 });
 });
 

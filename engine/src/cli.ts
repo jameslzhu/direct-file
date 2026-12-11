@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stringify } from 'yaml';
+import {
+  createCarryoverFile, describeExpiredCharity, expiredCharitableCarryovers, standardDeductionCarryoverWarning,
+} from './carryover.js';
 import { loadDictionary } from './dictionary.js';
 import { explain, maxExplainDepth } from './explain.js';
 import type { ExplainNode } from './explain.js';
@@ -16,7 +20,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function loadYamlReturn(text: string, writeError: (line: string) => void): PersisterReturn {
+function loadYamlInput(text: string, writeError: (line: string) => void) {
   const input = parseReturn(text);
   const assumed = (Object.keys(answerDefaults) as AnswerName[]).filter((name) =>
     !Object.hasOwn(input.answers ?? {}, name)
@@ -32,14 +36,16 @@ function loadYamlReturn(text: string, writeError: (line: string) => void): Persi
       for (const [name, value] of Object.entries(estimatedPaymentsAssumedAnswers)) writeError(`  ${name}: ${value}`);
     }
   }
-  return toPersisterReturn(input);
+  for (const note of input.carryoverIn?.notes ?? []) writeError(`Prior-year carryover note: ${note}`);
+  for (const entry of expiredCharitableCarryovers(input)) writeError(describeExpiredCharity(entry));
+  return input;
 }
 
 function loadPersisterReturn(file: string, writeError: (line: string) => void): PersisterReturn {
   const text = readFileSync(file, 'utf8');
   const extension = extname(file).toLowerCase();
   if (extension === '.yaml' || extension === '.yml') {
-    return loadYamlReturn(text, writeError);
+    return toPersisterReturn(loadYamlInput(text, writeError));
   }
   const input: unknown = JSON.parse(text);
   const envelope = isRecord(input) && Object.hasOwn(input, 'facts') ? input : undefined;
@@ -53,8 +59,7 @@ function loadPersisterReturn(file: string, writeError: (line: string) => void): 
   return { taxYear, facts };
 }
 
-function loadGraph(file: string, writeError: (line: string) => void) {
-  const { taxYear, facts } = loadPersisterReturn(file, writeError);
+function graphForReturn({ taxYear, facts }: PersisterReturn) {
   const graph = buildGraph(loadDictionary({ taxYear }), { ...facts, ...headlessScopeFacts });
   if (taxYear === 2026) {
     const senior = readFact(graph, '/primaryFiler/age65OrOlder');
@@ -140,61 +145,7 @@ function warnAboutTraditionalIraBasis(graph: FactGraph, writeError: (line: strin
   }
 }
 
-function warnAboutStandardDeductionCarryover(graph: FactGraph, writeError: (line: string) => void): void {
-  const standard = readFact(graph, '/wantsStandardDeduction');
-  if (!standard.complete || standard.value !== 'true') return;
-
-  const hasCarryover = [
-    '/charityCarryoverOutCapitalGain30',
-    '/charityCarryoverOutOther50',
-    '/charityCarryoverOutCash60',
-  ].some((path) => {
-    const carryover = readFact(graph, path);
-    return carryover.complete && Number(carryover.value) > 0;
-  });
-  if (hasCarryover) {
-    writeError('Warning: charitable carryover computed in a standard-deduction year; Pub 526 special rules may change it');
-  }
-}
-
-export function runCli([command, file, ...paths]: string[], writeLine = console.log, writeError = console.error): void {
-  if (command === 'persist') {
-    if (!file || paths.length !== 0) throw new Error('Usage: tsx src/cli.ts persist <return.yaml>');
-    const input = loadYamlReturn(readFileSync(file, 'utf8'), writeError);
-    const document = input.taxYear === DEFAULT_TAX_YEAR ? { facts: input.facts } : input;
-    writeLine(JSON.stringify(document, null, 2));
-    return;
-  }
-
-  if (command === 'explain') {
-    const [path, option, depthText] = paths;
-    if (!file || !path || (paths.length !== 1 &&
-        (paths.length !== 3 || option !== '--depth' || !/^\d+$/.test(depthText)))) {
-      throw new Error('Usage: tsx src/cli.ts explain <persister.json|return.yaml> <factPath> [--depth N]');
-    }
-    const depth = depthText === undefined ? undefined : Number(depthText);
-    if (depth !== undefined && depth > maxExplainDepth) {
-      throw new Error(`Maximum explain depth is ${maxExplainDepth}`);
-    }
-    writeError('Note: shows all static dependencies, including formula branches not taken.');
-    const { graph } = loadGraph(file, writeError);
-    requireForm2210Inputs(graph, [path]);
-    function print(node: ExplainNode, indent: string): void {
-      const value = node.complete ? node.value : 'incomplete';
-      writeLine(`${indent}${node.path}\t${value}${node.repeated ? ' (see above)' : ''}`);
-      for (const child of node.children) print(child, `${indent}  `);
-    }
-    print(explain(graph, path, depth), '');
-    return;
-  }
-
-  const factPaths = paths.filter((path) => path !== '--verbose');
-  if (command !== 'eval' || !file || factPaths.length === 0 || factPaths.some((path) => path.startsWith('--'))) {
-    throw new Error('Usage: tsx src/cli.ts eval <persister.json|return.yaml> <factPath>... [--verbose]');
-  }
-
-  const { graph, taxYear } = loadGraph(file, writeError);
-  requireForm2210Inputs(graph, factPaths);
+function reportScopeWarnings(graph: FactGraph, taxYear: number, writeError: (line: string) => void, verbose = false) {
   const lastMonthRule = readFact(graph, '/primaryFiler/hsaLastMonthRuleUsed');
   if (lastMonthRule.complete && lastMonthRule.value === 'true') {
     writeError(`HSA last-month rule used: you must stay HSA-eligible through December 31, ${taxYear + 1} (testing period) or the extra contribution becomes income plus 10% tax in that year`);
@@ -203,7 +154,8 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
   warnAboutLotTerms(graph, writeError);
   warnAboutDonatedLossProperty(graph, writeError);
   warnAboutTraditionalIraBasis(graph, writeError);
-  warnAboutStandardDeductionCarryover(graph, writeError);
+  const standardWarning = standardDeductionCarryoverWarning(graph);
+  if (standardWarning) writeError(standardWarning);
   const { fired, unresolved } = evaluateKnockouts(graph);
   const amt = readFact(graph, '/form6251Line11');
   const owesAmt = amt.complete && Number(amt.value) > 0;
@@ -228,10 +180,63 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
   }
   if (unresolvedScope.length > 0) {
     writeError(`${unresolvedScope.length} tax-scope knockout checks unresolved`);
-    if (paths.includes('--verbose')) {
+    if (verbose) {
       writeError(`Unresolved tax-scope checks: ${unresolvedScope.map(({ instancePath }) => instancePath).join(', ')}`);
     }
   }
+  return firedScope.length > 0;
+}
+
+export function runCli([command, file, ...paths]: string[], writeLine = console.log, writeError = console.error): void {
+  if (command === 'carryover') {
+    if (!file || paths.length !== 0) throw new Error('Usage: tsx src/cli.ts carryover <return.yaml>');
+    const input = loadYamlInput(readFileSync(file, 'utf8'), writeError);
+    const { graph, taxYear } = graphForReturn(toPersisterReturn(input));
+    if (reportScopeWarnings(graph, taxYear, writeError)) {
+      throw new Error('Cannot export carryover when DF tax-scope knockouts fire');
+    }
+    writeLine(stringify(createCarryoverFile(input, graph)).trimEnd());
+    return;
+  }
+
+  if (command === 'persist') {
+    if (!file || paths.length !== 0) throw new Error('Usage: tsx src/cli.ts persist <return.yaml>');
+    const input = toPersisterReturn(loadYamlInput(readFileSync(file, 'utf8'), writeError));
+    const document = input.taxYear === DEFAULT_TAX_YEAR ? { facts: input.facts } : input;
+    writeLine(JSON.stringify(document, null, 2));
+    return;
+  }
+
+  if (command === 'explain') {
+    const [path, option, depthText] = paths;
+    if (!file || !path || (paths.length !== 1 &&
+        (paths.length !== 3 || option !== '--depth' || !/^\d+$/.test(depthText)))) {
+      throw new Error('Usage: tsx src/cli.ts explain <persister.json|return.yaml> <factPath> [--depth N]');
+    }
+    const depth = depthText === undefined ? undefined : Number(depthText);
+    if (depth !== undefined && depth > maxExplainDepth) {
+      throw new Error(`Maximum explain depth is ${maxExplainDepth}`);
+    }
+    writeError('Note: shows all static dependencies, including formula branches not taken.');
+    const { graph } = graphForReturn(loadPersisterReturn(file, writeError));
+    requireForm2210Inputs(graph, [path]);
+    function print(node: ExplainNode, indent: string): void {
+      const value = node.complete ? node.value : 'incomplete';
+      writeLine(`${indent}${node.path}\t${value}${node.repeated ? ' (see above)' : ''}`);
+      for (const child of node.children) print(child, `${indent}  `);
+    }
+    print(explain(graph, path, depth), '');
+    return;
+  }
+
+  const factPaths = paths.filter((path) => path !== '--verbose');
+  if (command !== 'eval' || !file || factPaths.length === 0 || factPaths.some((path) => path.startsWith('--'))) {
+    throw new Error('Usage: tsx src/cli.ts eval <persister.json|return.yaml> <factPath>... [--verbose]');
+  }
+
+  const { graph, taxYear } = graphForReturn(loadPersisterReturn(file, writeError));
+  requireForm2210Inputs(graph, factPaths);
+  reportScopeWarnings(graph, taxYear, writeError, paths.includes('--verbose'));
   for (const path of factPaths) {
     const result = readFact(graph, path);
     writeLine(`${path}\t${result.complete ? result.value : 'incomplete'}`);
