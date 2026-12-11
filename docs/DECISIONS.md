@@ -396,6 +396,30 @@ year in which you took the standard deduction. Pub 526 defers its
 standard-deduction carryover rules to a tax practitioner. The engine
 computes the carryover and warns.
 
+### T12. AMT scope choices in M8 (review: pending)
+
+- **Follow the draft form.** Where the plan's transcription differed from
+  the 2026 draft Form 6251, the draft wins: line 10 subtracts Schedule 3
+  line 1, and the line 7a trigger is the capital-gain-distributions box.
+- **§68 and AMT, unresolved.** The draft takes line 1a after the 5.4%
+  itemized limit (§68) and line 2a as Schedule A line 7. Historically
+  §56(b)(1)(F) switched §68 off for AMT, and pre-2018 forms added the
+  reduction back. Neither the 2026 draft form nor its instructions
+  mention it. The engine follows the draft; check the final 2026
+  instructions. It affects only taxable income above about $640,600,
+  and only when AMT binds.
+- **Elect to itemize.** When AMT is due, itemizing can lower total tax
+  even with itemized deductions below the standard deduction (i6251
+  tip). `electToItemize: true` forces it, and `eval` warns when this
+  might help.
+- **Not modeled.** Very low-income AMT cases (regular tax $0) stay
+  incomplete, because DF's saver's credit and CTC limits need answers
+  the headless input doesn't collect; `eval` explains this. The MFS line
+  4 add-back waits for non-single filers. The foreign tax credit stays
+  capped by regular tax, as the form directs, even when AMT is due.
+- **DF PDFs.** DF's 2024 Schedule 2 PDF mapping would show AMT on line
+  1z. This fork doesn't use DF's PDF output.
+
 ### T1. OBBBA's Schedule 1-A deductions are not modeled (owner confirmed 2026-12-11: under 65, no tips or overtime)
 
 OBBBA added deductions for 2025–2028 on the new Schedule 1-A: qualified

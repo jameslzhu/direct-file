@@ -130,7 +130,7 @@ form1099Divs:
     }
   });
 
-  it('retains knockouts for early withdrawal penalties and private activity bonds', () => {
+  it('retains the early withdrawal penalty knockout and accepts private activity bonds', () => {
     const graph = buildGraph(dictionary, toPersister(parseReturn(fixture + `
 form1099Ints:
   - payer: Example Bank
@@ -142,8 +142,9 @@ form1099Ints:
     const fired = evaluateKnockouts(graph).fired.filter(({ category }) => category === 'tax-scope')
       .map(({ path }) => path);
     expect(fired).toEqual([
-      '/flowIsKnockedOut', '/flowKnockoutHasBonds', '/flowKnockoutHasEarlyWithdrawlPenalty',
+      '/flowIsKnockedOut', '/flowKnockoutHasEarlyWithdrawlPenalty',
     ]);
+    expect(readFact(graph, '/form6251Line2g')).toEqual({ complete: true, value: '100.00' });
     expect(readFact(graph, '/sched3Line1')).toEqual({ complete: true, value: '10.00' });
   });
 
@@ -195,7 +196,6 @@ form1099Divs:
     ['section1202Gain', '2c'],
     ['cashLiquidation', '9'],
     ['noncashLiquidation', '10'],
-    ['privateActivityBondInterestDividends', '13'],
   ])('F4 rejects positive 1099-DIV %s in box %s', (field, box) => {
     const input = fixture + `form1099Divs: [{ payer: Example Fund, ${field}: 1 }]\n`;
     expect(() => parseReturn(input)).toThrow(`box ${box} not supported`);

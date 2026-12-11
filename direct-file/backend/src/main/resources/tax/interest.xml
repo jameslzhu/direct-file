@@ -88,6 +88,7 @@
     <Fact path="/interestReports">
       <Name>Interest income</Name>
       <Description>Interest income, with or without a Form 1099-INT.</Description>
+      <Export downstreamFacts="true" />
 
       <Writable>
         <Collection />
@@ -580,6 +581,7 @@
       <Description>
         Box 9 on the 1099-INT.
       </Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Switch>
           <Case>
@@ -813,9 +815,7 @@
 
     <Fact path="/flowKnockoutHasBonds">
       <Name>Knockout Has Bonds</Name>
-      <Description>Whether user is knocked out for having a bonds. Happens if the user has more than
-        $0 in bonds (boxes 9
-        - 13) across all their 1099-INTs.</Description>
+      <Description>Whether market discount or bond premiums (1099-INT boxes 10 through 13) are positive.</Description>
       <Export downstreamFacts="true" />
 
       <Derived>
@@ -823,7 +823,6 @@
           <Left>
             <CollectionSum>
               <Add>
-                <Dependency path="/interestReports/*/specifiedPrivateActivityBondInterest" />
                 <Dependency path="/interestReports/*/marketDiscount" />
                 <Dependency path="/interestReports/*/bondPremium" />
                 <Dependency path="/interestReports/*/bondPremiumOnTreasuryObligations" />

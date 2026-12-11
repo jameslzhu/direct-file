@@ -148,6 +148,9 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
       hasWithdrawnExcessContributions: wrap('Boolean', false),
     }));
   }
+  if (input.electToItemize !== undefined) {
+    facts['/electToItemize'] = wrap('Boolean', input.electToItemize);
+  }
   if (input.form8960Line9bOverride !== undefined) {
     facts['/form8960Line9bOverride'] = wrap('Dollar', input.form8960Line9bOverride.toFixed(2));
   }

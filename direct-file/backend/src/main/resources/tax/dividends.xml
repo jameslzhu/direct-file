@@ -188,6 +188,30 @@
       </Writable>
     </Fact>
 
+    <Fact path="/form1099Divs/*/writablePrivateActivityBondInterestDividends">
+      <Description>Form 1099-DIV box 13: Specified private activity bond interest dividends included in box 12.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/privateActivityBondInterestDividends">
+      <Description>Form 1099-DIV box 13, zero if omitted.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="../writablePrivateActivityBondInterestDividends" /></IsComplete></When>
+            <Then><Dependency path="../writablePrivateActivityBondInterestDividends" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
     <Fact path="/form1099DivSection199ADividends">
       <Description>Section 199A dividends summed across all Forms 1099-DIV before rounding.</Description>
       <Export downstreamFacts="true" />

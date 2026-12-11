@@ -1077,5 +1077,78 @@
         <Dollar>2000</Dollar>
       </Derived>
     </Fact>
+
+    <!-- Rev. Proc. 2025-32 §4.10: https://www.irs.gov/pub/irs-drop/rp-25-32.pdf -->
+    <Fact path="/amtExemptionSingleOrHoh">
+      <Description>AMT exemption for single or head of household. Rev. Proc. 2025-32 §4.10.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>90100</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionJoint">
+      <Description>AMT exemption for married filing jointly or qualifying surviving spouse. Rev. Proc. 2025-32 §4.10.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>140200</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionMfs">
+      <Description>AMT exemption for married filing separately. Rev. Proc. 2025-32 §4.10.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>70100</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionPhaseoutJoint">
+      <Description>AMT exemption phaseout threshold for married filing jointly or qualifying surviving spouse. Rev. Proc. 2025-32 §4.10.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>1000000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionPhaseoutOther">
+      <Description>AMT exemption phaseout threshold for other filing statuses. Rev. Proc. 2025-32 §4.10.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>500000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionPhaseoutRate">
+      <Description>Fraction of AMTI above the threshold that reduces the exemption under IRC §55(d)(3). Rev. Proc. 2025-32 §4.10.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Rational>1/2</Rational>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtRateBreakpointMfs">
+      <Description>Amount where the AMT rate changes from 26 to 28 percent for married filing separately. Rev. Proc. 2025-32 §4.10.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>122250</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtRateBreakpointOther">
+      <Description>Amount where the AMT rate changes from 26 to 28 percent for other filing statuses. Rev. Proc. 2025-32 §4.10.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>244500</Dollar>
+      </Derived>
+    </Fact>
   </Facts>
 </FactDictionaryModule>

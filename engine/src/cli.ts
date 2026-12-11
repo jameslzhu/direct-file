@@ -172,9 +172,21 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
   warnAboutDonatedLossProperty(graph, writeError);
   warnAboutStandardDeductionCarryover(graph, writeError);
   const { fired, unresolved } = evaluateKnockouts(graph);
+  const amt = readFact(graph, '/form6251Line11');
+  const owesAmt = amt.complete && Number(amt.value) > 0;
+  if (owesAmt) {
+    const standard = readFact(graph, '/wantsStandardDeduction');
+    const itemized = readFact(graph, '/scheduleALine18');
+    if (standard.complete && standard.value === 'true' && itemized.complete && Number(itemized.value) > 0) {
+      writeError('Warning: AMT is due; electing to itemize (electToItemize: true) may lower total tax — compare both');
+    }
+  }
   if (!readFact(graph, '/totalTax').complete) {
     const blocker = fired.find(({ path }) => path === '/totalTaxIsIncomplete');
     writeError(`Warning: /totalTax is incomplete${blocker ? ` (${blocker.instancePath})` : ''}`);
+    if (owesAmt) {
+      writeError("low-income AMT case needs saver's credit/CTC answers not supported by the headless input");
+    }
   }
   const firedScope = fired.filter(({ category }) => category === 'tax-scope');
   const unresolvedScope = unresolved.filter(({ category }) => category === 'tax-scope');

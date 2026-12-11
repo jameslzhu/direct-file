@@ -229,21 +229,44 @@
 
     <Fact path="/wantsStandardDeduction">
       <Name>Wants standard deduction</Name>
-      <Description>Whether the standard deduction plus the non-itemizer charitable deduction (Form 1040 line 12f) is at least as large as Schedule A line 18. The 2026 draft Schedule A instructions (line 19 tip) say to consider line 12f when deciding whether to itemize. Ties take the standard deduction.</Description>
+      <Description>Use the standard deduction when the taxpayer has not elected to itemize and the standard deduction plus Form 1040 line 12f is at least as large as Schedule A line 18. The 2026 draft Schedule A instructions (line 19 tip) say to consider line 12f when deciding whether to itemize.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
-        <GreaterThanOrEqual>
-          <Left>
-            <Add>
-              <Round>
-                <Dependency module="standardDeduction" path="/standardDeduction" />
-              </Round>
-              <Dependency module="scheduleA" path="/scheduleANonItemizerCharity" />
-            </Add>
-          </Left>
-          <Right>
-            <Dependency module="scheduleA" path="/scheduleALine18" />
-          </Right>
-        </GreaterThanOrEqual>
+        <Switch>
+          <Case>
+            <When>
+              <All>
+                <IsComplete>
+                  <Dependency module="scheduleA" path="/electToItemize" />
+                </IsComplete>
+                <Dependency module="scheduleA" path="/electToItemize" />
+              </All>
+            </When>
+            <Then>
+              <False />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <GreaterThanOrEqual>
+                <Left>
+                  <Add>
+                    <Round>
+                      <Dependency module="standardDeduction" path="/standardDeduction" />
+                    </Round>
+                    <Dependency module="scheduleA" path="/scheduleANonItemizerCharity" />
+                  </Add>
+                </Left>
+                <Right>
+                  <Dependency module="scheduleA" path="/scheduleALine18" />
+                </Right>
+              </GreaterThanOrEqual>
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 
@@ -3544,6 +3567,17 @@
             </Case>
           </Switch>
         </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/regularTaxIncludingPtcRepayment">
+      <Description>Form 1040 line 16 plus Schedule 2 line 1z, before AMT or credits.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Add>
+          <Dependency path="/tentativeTaxFromTaxableIncome" />
+          <Dependency module="schedule2" path="/schedule2Line1z" />
+        </Add>
       </Derived>
     </Fact>
 
