@@ -428,7 +428,6 @@
         TODO: Replace Any/Equal with Include</Description>
       <Export mef="true" />
       <ExportZero />
-      <TaxYear>2024</TaxYear>
 
       <Derived>
         <Round>
@@ -443,7 +442,7 @@
               </When>
               <Then>
                 <Switch>
-                  <!-- Not over $23,200: 10% of the taxable income -->
+                  <!-- Through bracket 1 ceiling, apply 10% to taxable income. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -451,7 +450,7 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>23200</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket1Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
@@ -463,8 +462,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $23,200 but not over $94,300:
-                $2,320 plus 12% of the excess over $23,200 -->
+                  <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
+                       plus 12% of the excess over bracket 1 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -472,13 +471,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>94300</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket2Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>2320</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket2BaseTax" />
                         <Multiply>
                           <Rational>12/100</Rational>
                           <Subtract>
@@ -486,7 +485,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>23200</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateMfjBracket1Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -494,8 +493,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $94,300 but not over $201,050:
-                $10,852 plus 22% of the excess over $94,300 -->
+                  <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
+                       plus 22% of the excess over bracket 2 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -503,13 +502,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>201050</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket3Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>10852</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket3BaseTax" />
                         <Multiply>
                           <Rational>22/100</Rational>
                           <Subtract>
@@ -517,7 +516,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>94300</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateMfjBracket2Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -525,8 +524,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $201,050 but not over $383,900:
-                $34,337 plus 24% of the excess over $201,050 -->
+                  <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
+                       plus 24% of the excess over bracket 3 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -534,13 +533,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>383900</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>34337</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4BaseTax" />
                         <Multiply>
                           <Rational>24/100</Rational>
                           <Subtract>
@@ -548,7 +547,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>201050</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateMfjBracket3Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -556,8 +555,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $383,900 but not over $487,450:
-                $78,221 plus 32% of the excess over $383,900 -->
+                  <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
+                       plus 32% of the excess over bracket 4 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -565,13 +564,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>487450</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket5Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>78221</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket5BaseTax" />
                         <Multiply>
                           <Rational>32/100</Rational>
                           <Subtract>
@@ -579,7 +578,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>383900</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -587,8 +586,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $487,450 but not over $731,200:
-                $111,357 plus 35% of the excess over $487,450 -->
+                  <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
+                       plus 35% of the excess over bracket 5 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -596,13 +595,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>731200</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>111357</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6BaseTax" />
                         <Multiply>
                           <Rational>35/100</Rational>
                           <Subtract>
@@ -610,7 +609,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>487450</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateMfjBracket5Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -618,8 +617,7 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $731,200:
-                $196,669.50 plus 37% of the excess over $731,200 -->
+                  <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
                   <Case>
                     <When>
                       <GreaterThan>
@@ -627,13 +625,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>731200</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6Ceiling" />
                         </Right>
                       </GreaterThan>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>196669.50</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfjBracket7BaseTax" />
                         <Multiply>
                           <Rational>37/100</Rational>
                           <Subtract>
@@ -641,7 +639,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>731200</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateMfjBracket6Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -659,7 +657,7 @@
               </When>
               <Then>
                 <Switch>
-                  <!-- Not over $16,550: 10% of the taxable income -->
+                  <!-- Through bracket 1 ceiling, apply 10% to taxable income. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -667,7 +665,7 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>16550</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket1Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
@@ -679,8 +677,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $16,550 but not over $63,100:
-                $1,655 plus 12% of the excess over $16,550 -->
+                  <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
+                       plus 12% of the excess over bracket 1 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -688,13 +686,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>63100</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket2Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>1655</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket2BaseTax" />
                         <Multiply>
                           <Rational>12/100</Rational>
                           <Subtract>
@@ -702,7 +700,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>16550</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateHohBracket1Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -710,8 +708,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $63,100 but not over $100,500:
-                $7,241 plus 22% of the excess over $63,100 -->
+                  <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
+                       plus 22% of the excess over bracket 2 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -719,13 +717,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>100500</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket3Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>7241</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket3BaseTax" />
                         <Multiply>
                           <Rational>22/100</Rational>
                           <Subtract>
@@ -733,7 +731,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>63100</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateHohBracket2Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -741,8 +739,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $100,500 but not over $191,950:
-                   $15,469 plus 24% of the excess over $100,500 -->
+                  <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
+                       plus 24% of the excess over bracket 3 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -750,13 +748,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>191950</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket4Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>15469</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket4BaseTax" />
                         <Multiply>
                           <Rational>24/100</Rational>
                           <Subtract>
@@ -764,7 +762,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>100500</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateHohBracket3Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -772,8 +770,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $191,950 but not over $243,700:
-                   $37,417 plus 32% of the excess over $191,950 -->
+                  <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
+                       plus 32% of the excess over bracket 4 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -781,13 +779,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>243700</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket5Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>37417</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket5BaseTax" />
                         <Multiply>
                           <Rational>32/100</Rational>
                           <Subtract>
@@ -795,7 +793,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>191950</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateHohBracket4Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -803,8 +801,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $243,700 but not over $609,350:
-                   $53,977 plus 35% of the excess over $243,700 -->
+                  <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
+                       plus 35% of the excess over bracket 5 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -812,13 +810,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>609350</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket6Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>53977</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket6BaseTax" />
                         <Multiply>
                           <Rational>35/100</Rational>
                           <Subtract>
@@ -826,7 +824,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>243700</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateHohBracket5Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -834,8 +832,7 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $609,350:
-                   $181,954.50 plus 37% of the excess over $609,350 -->
+                  <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
                   <Case>
                     <When>
                       <GreaterThan>
@@ -843,13 +840,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>609350</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateHohBracket6Ceiling" />
                         </Right>
                       </GreaterThan>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>181954.50</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateHohBracket7BaseTax" />
                         <Multiply>
                           <Rational>37/100</Rational>
                           <Subtract>
@@ -857,7 +854,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>609350</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateHohBracket6Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -875,7 +872,7 @@
               </When>
               <Then>
                 <Switch>
-                  <!-- Not over $11,600: 10% of the taxable income -->
+                  <!-- Through bracket 1 ceiling, apply 10% to taxable income. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -883,7 +880,7 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>11600</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket1Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
@@ -895,8 +892,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $11,600 but not over $47,150:
-                   $1,160 plus 12% of the excess over $11,600 -->
+                  <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
+                       plus 12% of the excess over bracket 1 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -904,13 +901,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>47150</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket2Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>1160</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket2BaseTax" />
                         <Multiply>
                           <Rational>12/100</Rational>
                           <Subtract>
@@ -918,7 +915,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>11600</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateSingleBracket1Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -926,8 +923,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $47,150 but not over $100,525:
-                   $5,426 plus 22% of the excess over $47,150 -->
+                  <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
+                       plus 22% of the excess over bracket 2 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -935,13 +932,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>100525</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket3Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>5426</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket3BaseTax" />
                         <Multiply>
                           <Rational>22/100</Rational>
                           <Subtract>
@@ -949,7 +946,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>47150</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateSingleBracket2Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -957,8 +954,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $100,525 but not over $191,950:
-                   $17,168.50 plus 24% of the excess over $100,525 -->
+                  <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
+                       plus 24% of the excess over bracket 3 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -966,13 +963,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>191950</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>17168.50</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4BaseTax" />
                         <Multiply>
                           <Rational>24/100</Rational>
                           <Subtract>
@@ -980,7 +977,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>100525</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateSingleBracket3Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -988,8 +985,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $191,950 but not over $243,725:
-                   $39,110.50 plus 32% of the excess over $191,950 -->
+                  <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
+                       plus 32% of the excess over bracket 4 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -997,13 +994,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>243725</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket5Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>39110.50</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket5BaseTax" />
                         <Multiply>
                           <Rational>32/100</Rational>
                           <Subtract>
@@ -1011,7 +1008,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>191950</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -1019,8 +1016,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $243,725 but not over $609,350:
-                   $55,678.50 plus 35% of the excess over $243,725 -->
+                  <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
+                       plus 35% of the excess over bracket 5 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -1028,13 +1025,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>609350</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>55678.50</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6BaseTax" />
                         <Multiply>
                           <Rational>35/100</Rational>
                           <Subtract>
@@ -1042,7 +1039,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>243725</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateSingleBracket5Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -1050,8 +1047,7 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $609,350:
-                   $183,647.25 plus 37% of the excess over $609,350 -->
+                  <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
                   <Case>
                     <When>
                       <GreaterThan>
@@ -1059,13 +1055,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>609350</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6Ceiling" />
                         </Right>
                       </GreaterThan>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>183647.25</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateSingleBracket7BaseTax" />
                         <Multiply>
                           <Rational>37/100</Rational>
                           <Subtract>
@@ -1073,7 +1069,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>609350</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateSingleBracket6Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -1091,7 +1087,7 @@
               </When>
               <Then>
                 <Switch>
-                  <!-- Not over $11,600: 10% of the taxable income -->
+                  <!-- Through bracket 1 ceiling, apply 10% to taxable income. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -1099,7 +1095,7 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>11600</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket1Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
@@ -1111,8 +1107,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $11,600 but not over $47,150:
-                   $1,160 plus 12% of the excess over $11,600 -->
+                  <!-- Over bracket 1 ceiling through bracket 2 ceiling, add bracket 2 base tax
+                       plus 12% of the excess over bracket 1 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -1120,13 +1116,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>47150</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket2Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>1160</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket2BaseTax" />
                         <Multiply>
                           <Rational>12/100</Rational>
                           <Subtract>
@@ -1134,7 +1130,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>11600</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateMfsBracket1Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -1142,8 +1138,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $47,150 but not over $100,525:
-                   $5,426 plus 22% of the excess over $47,150 -->
+                  <!-- Over bracket 2 ceiling through bracket 3 ceiling, add bracket 3 base tax
+                       plus 22% of the excess over bracket 2 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -1151,13 +1147,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>100525</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket3Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>5426</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket3BaseTax" />
                         <Multiply>
                           <Rational>22/100</Rational>
                           <Subtract>
@@ -1165,7 +1161,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>47150</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateMfsBracket2Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -1173,8 +1169,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $100,525 but not over $191,950:
-                   $17,168.50 plus 24% of the excess over $100,525 -->
+                  <!-- Over bracket 3 ceiling through bracket 4 ceiling, add bracket 4 base tax
+                       plus 24% of the excess over bracket 3 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -1182,13 +1178,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>191950</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>17168.50</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4BaseTax" />
                         <Multiply>
                           <Rational>24/100</Rational>
                           <Subtract>
@@ -1196,7 +1192,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>100525</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateMfsBracket3Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -1204,8 +1200,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $191,950 but not over $243,725:
-                   $39,110.50 plus 32% of the excess over $191,950 -->
+                  <!-- Over bracket 4 ceiling through bracket 5 ceiling, add bracket 5 base tax
+                       plus 32% of the excess over bracket 4 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -1213,13 +1209,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>243725</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket5Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>39110.50</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket5BaseTax" />
                         <Multiply>
                           <Rational>32/100</Rational>
                           <Subtract>
@@ -1227,7 +1223,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>191950</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -1235,8 +1231,8 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $243,725 but not over $365,600:
-                   $55,678.50 plus 35% of the excess over $243,725 -->
+                  <!-- Over bracket 5 ceiling through bracket 6 ceiling, add bracket 6 base tax
+                       plus 35% of the excess over bracket 5 ceiling. -->
                   <Case>
                     <When>
                       <LessThanOrEqual>
@@ -1244,13 +1240,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>365600</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6Ceiling" />
                         </Right>
                       </LessThanOrEqual>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>55678.50</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6BaseTax" />
                         <Multiply>
                           <Rational>35/100</Rational>
                           <Subtract>
@@ -1258,7 +1254,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>243725</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateMfsBracket5Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>
@@ -1266,8 +1262,7 @@
                     </Then>
                   </Case>
 
-                  <!-- Over $365,600:
-                   $98,334.75 plus 37% of the excess over $365,600 -->
+                  <!-- Over bracket 6 ceiling, add bracket 7 base tax plus 37% of the excess. -->
                   <Case>
                     <When>
                       <GreaterThan>
@@ -1275,13 +1270,13 @@
                           <Dependency path="/roundedTaxableIncome" />
                         </Left>
                         <Right>
-                          <Dollar>365600</Dollar>
+                          <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6Ceiling" />
                         </Right>
                       </GreaterThan>
                     </When>
                     <Then>
                       <Add>
-                        <Dollar>98334.75</Dollar>
+                        <Dependency module="yearConstants" path="/ordinaryRateMfsBracket7BaseTax" />
                         <Multiply>
                           <Rational>37/100</Rational>
                           <Subtract>
@@ -1289,7 +1284,7 @@
                               <Dependency path="/roundedTaxableIncome" />
                             </Minuend>
                             <Subtrahends>
-                              <Dollar>365600</Dollar>
+                              <Dependency module="yearConstants" path="/ordinaryRateMfsBracket6Ceiling" />
                             </Subtrahends>
                           </Subtract>
                         </Multiply>

@@ -135,6 +135,63 @@ mapper mirrors DF: the second item only carries `isPrimaryFiler: false`.
 The alternative was to rewrite those rules for one filer, which would
 touch many DF modules for no tax-correctness gain.
 
+### J9. One rule set; per-year constants modules
+
+Rule modules reference named facts in `tax/yearConstants.xml`, which holds
+TY2024 values so DF's own tests still run unchanged.
+`engine/years/<year>/yearConstants.xml` replaces that module for other
+years. The loader refuses an overlay whose fact paths differ from the
+base, so a missing TY2026 figure can never fall back to TY2024 silently.
+
+Two alternatives were rejected:
+
+- Per-year copies of every rule module: rules would drift between years.
+- A YAML table generating XML: an extra build step to learn.
+
+Facts with no TY2026 source yet keep their TY2024 value and say `STALE`
+in their description. The inventory report lists them.
+
+### J10. Owner-exercise steps are implemented, not held
+
+The roadmap marks some steps ★ as owner learning exercises. Since this run
+is autonomous, Codex implements them so later milestones are not blocked.
+Each ★ step's tests stay in place, so the owner can delete the
+implementation and redo it against the same tests. The ★ steps are listed
+in the closeout.
+
+### J12. Codex can search the web; figures still go through the Coordinator
+
+Codex's shell sandbox has no network, but its hosted `web_search` tool is
+on by default. A 2026-12-10 lane used it to look up deadline dates, and
+no shell command reached the network. Tax figures still reach Codex only
+through assignments, from sources the Coordinator has extracted. Any
+figure Codex finds on its own is checked against the primary source
+before it is accepted.
+
 ## Tax treatment decisions
 
-None yet. Each form's milestone adds entries here.
+### T2. Add amounts with cents and round once (review: pending; fix in M3)
+
+DF rounds each W-2's box 1 to whole dollars before summing them
+(`formW2s.xml:1142-1149`). The Form 1040 instructions say that when
+several amounts go on one line, add them with cents and round only the
+total. With two W-2s of $50,000.50 each, DF gives $100,002 while the
+instructions give $100,001. The fix is planned with M3's income changes,
+because 1099 totals need the same rule. Found by the M1 review.
+
+### T1. OBBBA's Schedule 1-A deductions are not modeled (review: pending)
+
+OBBBA added deductions for 2025–2028 on the new Schedule 1-A: qualified
+tips, qualified overtime, car loan interest, and an extra $6,000 for
+filers 65 or older. For this filer they are assumed to be zero:
+
+- **Senior deduction:** needs age 65+.
+- **Tips, overtime, car loan interest:** these phase out as MAGI rises
+  above $150,000 ($100,000 for car loans). At this filer's expected
+  income they are fully phased out.
+
+Confirm the filer is under 65, has no qualified tips, and is not far
+below the expected income. If any of these fail, Schedule 1-A needs a
+milestone. Source to verify the phaseouts against: the 2026 Schedule 1-A
+instructions, once published. The thresholds above are from the agent's
+reading of OBBBA coverage and are **not yet verified** against IRS text.

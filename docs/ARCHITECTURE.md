@@ -116,6 +116,33 @@ returns outside DF's scope. Examples: `/qualifiedDividends` is `$0`
 (`taxCalculations.xml:192`), `/qualifiedBusinessIncomeDeduction` is a stub
 (`taxCalculations.xml:170`).
 
+### Worked example: how Form 1040 line 16 tax is computed
+
+This is the first tax rule in the fork that you can trace end to end.
+
+1. **Taxable income** (line 15) is AGI minus deductions, floored at zero
+   (`/taxableIncome`, shown above).
+2. **Tax table or schedule.** Under $100,000, the IRS publishes a *tax
+   table*: rows $50 wide, each row taxed at its midpoint. `/roundedTaxableIncome`
+   reproduces that rule: round down to a multiple of $50, then add $25.
+   There are smaller rows below $3,000. At $100,000 and above, the exact
+   amount is used. So taxable income of $50,400 is taxed as $50,425, which
+   is in the 22% bracket even though $50,400 is the top of the 12%
+   bracket.
+3. **Rate schedule** (`/tentativeTaxFromTaxableIncome`). Each bracket reads
+   "base tax plus rate × the excess over the bracket floor". For a 2026
+   single filer, $383,900 of taxable income is in the 35% bracket:
+   $58,448 + 35% × ($383,900 − $256,225) = $103,134.25. The `Round` node
+   rounds that to $103,134 (HALF_UP).
+4. **Where the numbers live.** Bracket ceilings and base tax amounts are
+   named facts in the `yearConstants` module
+   (`/ordinaryRateSingleBracket5Ceiling` and so on). The rates themselves
+   are statutory and stay in the formula. TY2024 values are in
+   `tax/yearConstants.xml`; TY2026 values in `engine/years/2026/yearConstants.xml`,
+   each citing Rev. Proc. 2025-32 §4.01.
+
+Try it: `npx tsx src/cli.ts explain fixtures/synthetic/single-w2-400k-ty2026.yaml /tentativeTaxFromTaxableIncome --depth 2`.
+
 ### How the XML reaches the engine (DF's path)
 
 1. `df-client-app/src/fact-dictionary/generate-src/xml-src` is a symlink to
@@ -146,7 +173,16 @@ for 163 examples.
   PTC, CDCC, saver's credit).
 - `<TaxYear>2024</TaxYear>` tags mark 73 facts. They are annotations only.
 
-Milestone 2 moves these into one cited constants module per tax year.
+Since M2, the figures on this filer's path live in the `yearConstants`
+module: `tax/yearConstants.xml` for TY2024, and
+`engine/years/2026/yearConstants.xml` for TY2026 (DECISIONS.md J9). The
+loader swaps in the overlay when a return says `taxYear: 2026`.
+In `docs/audits/m2-constants-inventory.md`, `STALE` marks overlay facts
+without a TY2026 source, while year-dependent literals outside
+`yearConstants` (the $300 educator expense limit, student-loan phaseouts,
+the $2,000 child tax credit, and saver's credit thresholds) still use
+TY2024 figures and are safe in TY2026 YAML returns only because the
+schema does not support their inputs.
 
 ## This fork's runtime
 

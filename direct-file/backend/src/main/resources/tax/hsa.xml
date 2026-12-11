@@ -1867,7 +1867,7 @@
                       </All>
                     </When>
                     <Then>
-                      <Dependency module="constants" path="/hsaOver55AdditionalCoverageLimit" />
+                      <Dependency module="yearConstants" path="/hsaOver55AdditionalCoverageLimit" />
                     </Then>
                   </Case>
                   <Case>
@@ -2556,7 +2556,7 @@
               </All>
             </When>
             <Then>
-              <Dependency module="constants" path="/hsaSelfOnlyCoverageLimit" />
+              <Dependency module="yearConstants" path="/hsaSelfOnlyCoverageLimit" />
             </Then>
           </Case>
           <Case>
@@ -2567,7 +2567,7 @@
               </All>
             </When>
             <Then>
-              <Dependency module="constants" path="/hsaFamilyCoverageLimit" />
+              <Dependency module="yearConstants" path="/hsaFamilyCoverageLimit" />
             </Then>
           </Case>
           <Case>
@@ -2622,7 +2622,7 @@
                     <Then>
                       <Add>
                         <Dependency path="../hsaBaseContributionLimit" />
-                        <Dependency module="constants" path="/hsaOver55AdditionalCoverageLimit" />
+                        <Dependency module="yearConstants" path="/hsaOver55AdditionalCoverageLimit" />
                       </Add>
                     </Then>
                   </Case>

@@ -151,13 +151,8 @@
 
     <Fact path="/additionalStandardDeductionMultiplier">
       <Name>Additional standard deduction multiplier</Name>
-      <Description>The amount to add to the standard deduction for each additional item.
-        Rev Proc .15 Standard Deduction
-        §63(f)
-
-        TODO: Replace Any/Equal with
-        Include</Description>
-      <TaxYear>2024</TaxYear>
+      <Description>The additionalStandardDeductionUnmarried or additionalStandardDeductionMarried amount per item.
+        IRC §63(f).</Description>
 
       <Derived>
         <Switch>
@@ -169,7 +164,7 @@
               </Any>
             </When>
             <Then>
-              <Dollar>1950</Dollar>
+              <Dependency module="yearConstants" path="/additionalStandardDeductionUnmarried" />
             </Then>
           </Case>
           <Case>
@@ -181,7 +176,7 @@
               </Any>
             </When>
             <Then>
-              <Dollar>1550</Dollar>
+              <Dependency module="yearConstants" path="/additionalStandardDeductionMarried" />
             </Then>
           </Case>
         </Switch>
@@ -202,46 +197,28 @@
 
     <Fact path="/MFJStandardDeduction">
       <Name>Married Filing Jointly Standard Deduction</Name>
-      <Description>Standard Deduction for filers who are married filing jointly.
-        Rev Proc .15 Standard Deduction
-        §1(j)(2)(A)
-      </Description>
-      <TaxYear>2024</TaxYear>
+      <Description>The standardDeductionMfj amount used for joint filers and qualifying surviving spouses.</Description>
 
       <Derived>
-        <Dollar>
-          29200
-        </Dollar>
+        <Dependency module="yearConstants" path="/standardDeductionMfj" />
       </Derived>
     </Fact>
 
     <Fact path="/singleOrMFSStandardDeduction">
       <Name>Single or Married Filing Separately Standard Deduction</Name>
-      <Description>Standard Deduction for filers who are married filing separately or single.
-        Rev Proc .15 Standard
-        Deduction §1(j)(2)(C) §1(j)(2)(D)
-
-      </Description>
-      <TaxYear>2024</TaxYear>
+      <Description>The standardDeductionSingle amount used for single and married filing separately filers.</Description>
 
       <Derived>
-        <Dollar>
-          14600
-        </Dollar>
+        <Dependency module="yearConstants" path="/standardDeductionSingle" />
       </Derived>
     </Fact>
 
     <Fact path="/HoHStandardDeduction">
       <Name>HoH Standard Deduction</Name>
-      <Description>Standard Deduction for filers who are filing HoH.
-        Rev Proc .15 Standard Deduction §1(j)(2)(B)
-      </Description>
-      <TaxYear>2024</TaxYear>
+      <Description>The standardDeductionHoh amount used for heads of household.</Description>
 
       <Derived>
-        <Dollar>
-          21900
-        </Dollar>
+        <Dependency module="yearConstants" path="/standardDeductionHoh" />
       </Derived>
     </Fact>
 
@@ -302,18 +279,17 @@
 
     <Fact path="/minimumStandardDeduction">
       <Name>Minimum standard deduction</Name>
-      <Description>The alternative amount to use as the standard deduction if a filer can be claimed as a dependent.
-        This amount is not used if it exceeds the normal amount of the standard deduction.</Description>
-      Rev Proc .15 Standard Deduction §63(c)(5)
-      <TaxYear>2024</TaxYear>
+      <Description>The dependent deduction starts at the greater of dependentStandardDeductionMinimum or earned
+        income plus dependentStandardDeductionEarnedIncomeAddOn, then includes the additional standard deduction.
+        The normal deduction caps the result. IRC §63(c)(5).</Description>
 
       <Derived>
         <Add>
           <GreaterOf>
-            <Dollar>1300</Dollar>
+            <Dependency module="yearConstants" path="/dependentStandardDeductionMinimum" />
             <Add>
               <Dependency module="income" path="/employerIncomeSubtotal" />
-              <Dollar>450</Dollar>
+              <Dependency module="yearConstants" path="/dependentStandardDeductionEarnedIncomeAddOn" />
             </Add>
           </GreaterOf>
           <Dependency path="/additionalStandardDeduction" />

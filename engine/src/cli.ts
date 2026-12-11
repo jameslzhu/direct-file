@@ -7,13 +7,15 @@ import type { ExplainNode } from './explain.js';
 import { buildGraph, evaluateKnockouts, readFact } from './graph.js';
 import { answerDefaults, parseReturn } from './input/schema.js';
 import type { AnswerName } from './input/schema.js';
-import { toPersister } from './input/toPersister.js';
+import { toPersisterReturn } from './input/toPersister.js';
+import type { PersisterReturn } from './input/toPersister.js';
+import { DEFAULT_TAX_YEAR, requireSupportedTaxYear } from './taxYear.js';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function loadYamlFacts(text: string, writeError: (line: string) => void): Record<string, unknown> {
+function loadYamlReturn(text: string, writeError: (line: string) => void): PersisterReturn {
   const input = parseReturn(text);
   const assumed = (Object.keys(answerDefaults) as AnswerName[]).filter((name) =>
     !Object.hasOwn(input.answers ?? {}, name)
@@ -22,28 +24,38 @@ function loadYamlFacts(text: string, writeError: (line: string) => void): Record
     writeError('Assumed answers:');
     for (const name of assumed) writeError(`  ${name}: ${answerDefaults[name]}`);
   }
-  return toPersister(input);
+  return toPersisterReturn(input);
 }
 
-function loadPersisterFacts(file: string, writeError: (line: string) => void): Record<string, unknown> {
+function loadPersisterReturn(file: string, writeError: (line: string) => void): PersisterReturn {
   const text = readFileSync(file, 'utf8');
   const extension = extname(file).toLowerCase();
   if (extension === '.yaml' || extension === '.yml') {
-    return loadYamlFacts(text, writeError);
+    return loadYamlReturn(text, writeError);
   }
   const input: unknown = JSON.parse(text);
-  const facts = isRecord(input) && Object.hasOwn(input, 'facts') ? input.facts : input;
+  const envelope = isRecord(input) && Object.hasOwn(input, 'facts') ? input : undefined;
+  const facts = envelope ? envelope.facts : input;
   if (!isRecord(facts)) {
     throw new Error(`Expected a persister facts object in '${file}'`);
   }
-  return facts;
+  const taxYear = envelope && Object.hasOwn(envelope, 'taxYear')
+    ? requireSupportedTaxYear(envelope.taxYear)
+    : DEFAULT_TAX_YEAR;
+  return { taxYear, facts };
+}
+
+function loadGraph(file: string, writeError: (line: string) => void) {
+  const { taxYear, facts } = loadPersisterReturn(file, writeError);
+  return buildGraph(loadDictionary({ taxYear }), facts);
 }
 
 export function runCli([command, file, ...paths]: string[], writeLine = console.log, writeError = console.error): void {
   if (command === 'persist') {
     if (!file || paths.length !== 0) throw new Error('Usage: tsx src/cli.ts persist <return.yaml>');
-    const facts = loadYamlFacts(readFileSync(file, 'utf8'), writeError);
-    writeLine(JSON.stringify({ facts }, null, 2));
+    const input = loadYamlReturn(readFileSync(file, 'utf8'), writeError);
+    const document = input.taxYear === DEFAULT_TAX_YEAR ? { facts: input.facts } : input;
+    writeLine(JSON.stringify(document, null, 2));
     return;
   }
 
@@ -58,7 +70,7 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
       throw new Error(`Maximum explain depth is ${maxExplainDepth}`);
     }
     writeError('Note: shows all static dependencies, including formula branches not taken.');
-    const graph = buildGraph(loadDictionary(), loadPersisterFacts(file, writeError));
+    const graph = loadGraph(file, writeError);
     function print(node: ExplainNode, indent: string): void {
       const value = node.complete ? node.value : 'incomplete';
       writeLine(`${indent}${node.path}\t${value}${node.repeated ? ' (see above)' : ''}`);
@@ -72,8 +84,7 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
     throw new Error('Usage: tsx src/cli.ts eval <persister.json|return.yaml> <factPath>...');
   }
 
-  const facts = loadPersisterFacts(file, writeError);
-  const graph = buildGraph(loadDictionary(), facts);
+  const graph = loadGraph(file, writeError);
   const { fired, unresolved } = evaluateKnockouts(graph);
   if (fired.length > 0) {
     writeError(`Warning: DF knockouts fired: ${fired.map(({ instancePath }) => instancePath).join(', ')}`);

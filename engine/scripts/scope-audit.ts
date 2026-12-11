@@ -1,8 +1,9 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, posix, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { basename, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { XMLParser } from 'fast-xml-parser';
-import { getFactDependencies, loadDictionary } from '../src/dictionary.js';
+import { factDependencyClosure } from '../src/closure.js';
+import { getDictionaryModulePaths, getFactDependencies, loadDictionary } from '../src/dictionary.js';
 import { buildGraph, concretePaths, evaluateKnockouts, readFact, readVector } from '../src/graph.js';
 import type { FactGraph } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
@@ -22,7 +23,6 @@ interface SourceFact {
   xml: XmlFact;
 }
 
-const xmlDir = fileURLToPath(new URL('../../direct-file/backend/src/main/resources/tax/', import.meta.url));
 const literalTags = new Set([
   'True', 'False', 'Int', 'Dollar', 'Rational', 'String', 'Enum', 'Day', 'Month', 'Year',
 ]);
@@ -36,7 +36,7 @@ function elements(value: unknown): [string, unknown][] {
   );
 }
 
-function loadSourceFacts(sourceDir: string): Map<string, SourceFact> {
+function loadSourceFacts(modulePaths: readonly string[]): Map<string, SourceFact> {
   const parser = new XMLParser({
     ignoreAttributes: false,
     attributeNamePrefix: '@',
@@ -44,8 +44,8 @@ function loadSourceFacts(sourceDir: string): Map<string, SourceFact> {
     ignoreDeclaration: true,
   });
   const facts = new Map<string, SourceFact>();
-  for (const file of readdirSync(sourceDir).filter((name) => name.endsWith('.xml')).sort()) {
-    const text = readFileSync(join(sourceDir, file), 'utf8');
+  for (const file of modulePaths) {
+    const text = readFileSync(file, 'utf8');
     const parsed = parser.parse(text).FactDictionaryModule.Facts?.Fact as XmlFact | XmlFact[] | undefined;
     const entries = parsed === undefined ? [] : Array.isArray(parsed) ? parsed : [parsed];
     const lines: number[] = [];
@@ -88,17 +88,6 @@ function dependencyIndex(graph: FactGraph, facts: Map<string, SourceFact>): Map<
     }
     return [path, resolved];
   }));
-}
-
-function dependencyClosure(dependencies: Map<string, Set<string>>, root: string): Set<string> {
-  const seen = new Set<string>();
-  function visit(path: string): void {
-    if (seen.has(path)) return;
-    seen.add(path);
-    for (const dependency of dependencies.get(path) ?? []) visit(dependency);
-  }
-  visit(root);
-  return seen;
 }
 
 function literalValue(derived: unknown): string | undefined {
@@ -152,8 +141,10 @@ function precisionSites(graph: FactGraph, fact: SourceFact) {
 }
 
 function location({ file, line }: { file: string; line?: number }): string {
-  const root = '../../direct-file/backend/src/main/resources/tax/';
-  return line === undefined ? `[${file}](${root}${file})` : `[${file}:${line}](${root}${file}#L${line})`;
+  const auditDir = fileURLToPath(new URL('../../docs/audits/', import.meta.url));
+  const source = relative(auditDir, file);
+  const label = basename(file);
+  return line === undefined ? `[${label}](${source})` : `[${label}:${line}](${source}#L${line})`;
 }
 
 function groupedBullets(entries: string[], width: number): string[] {
@@ -168,11 +159,13 @@ function section(title: string, lines: string[]): string {
   return [`## ${title}`, '', ...(lines.length ? lines : ['None.']), ''].join('\n');
 }
 
-export function renderScopeAudit(yamlText: string, sourceDir = xmlDir): string {
-  const graph = buildGraph(loadDictionary(sourceDir), toPersister(parseReturn(yamlText)));
-  const facts = loadSourceFacts(sourceDir);
+export function renderScopeAudit(yamlText: string, sourceDir?: string): string {
+  const input = parseReturn(yamlText);
+  const dictionary = loadDictionary({ xmlDir: sourceDir, taxYear: input.taxYear });
+  const graph = buildGraph(dictionary, toPersister(input));
+  const facts = loadSourceFacts(getDictionaryModulePaths(dictionary));
   const dependencies = dependencyIndex(graph, facts);
-  const reachable = dependencyClosure(dependencies, '/totalTax');
+  const reachable = factDependencyClosure(dictionary, ['/totalTax']);
   const closure = [...facts.values()].filter(({ path }) => reachable.has(path));
   const dependedOn = new Set<string>();
   for (const [path, edges] of dependencies) {
@@ -235,7 +228,7 @@ export function renderScopeAudit(yamlText: string, sourceDir = xmlDir): string {
   return [
     '# M1 scope audit',
     '',
-    'This report evaluates a synthetic TY2024 W-2 return. The static dependency closure includes alternate formula branches. Collection member completeness is checked for items present on this return.',
+    `This report evaluates a synthetic TY${input.taxYear} W-2 return. The static dependency closure includes alternate formula branches. Collection member completeness is checked for items present on this return.`,
     '',
     section('Key results', results),
     section('Knockouts and submission blocks', [

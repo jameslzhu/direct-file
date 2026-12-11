@@ -1,0 +1,9 @@
+<FactDictionaryModule>
+  <Facts>
+    <Fact path="/syntheticTotal">
+      <Derived>
+        <Dependency module="synthetic" path="/syntheticLimit" />
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

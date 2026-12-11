@@ -102,7 +102,16 @@ From M1's scope audit (`docs/audits/m1-scope-audit.md`):
   8959 step must add the tax to Schedule 2. It must also add the W-2 box 6
   excess withholding credit to payments.
 - **M3:** `/qualifiedDividends`, `/ordinaryDividends` and
-  `/capitalGainsOrLosses` are `$0` stubs (`income.xml:486-697`).
+  `/capitalGainsOrLosses` are `$0` stubs (`income.xml:486-697`). No fact
+  reads `/qualifiedDividends`, and line 16 tax uses only the ordinary
+  schedule. Filling in the stubs alone would change nothing, so M3 must
+  add the Qualified Dividends and Capital Gain Tax Worksheet and route
+  line 16 through it. M3 also fixes per-W-2 rounding (DECISIONS.md T2).
+- **Knockouts:** M1's audit listed only knockouts that evaluated true. The
+  M1 review found 52 more that were incomplete and unlisted, and checks
+  the name pattern missed. The fixed audit and `eval` now warn on fired
+  and unresolved knockouts. Each milestone removes the knockouts its new
+  rules make obsolete.
 - **M6:** `/wantsStandardDeduction` is `True`, inside `/totalTax`'s
   dependencies.
 - **Not affected:** precision. `Multiply` with fractions is exact; see
