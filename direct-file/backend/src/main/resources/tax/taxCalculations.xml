@@ -167,11 +167,22 @@
       </Derived>
     </Fact>
 
+    <Fact path="/taxableIncomeBeforeQbiDeduction">
+      <Description>Adjusted gross income less deductions other than QBI.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Subtract>
+          <Minuend><Dependency path="/agi" /></Minuend>
+          <Subtrahends><Dependency path="/deductionsOtherThanQbi" /></Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
     <Fact path="/qualifiedBusinessIncomeDeduction">
       <Name>Qualified business income deduction</Name>
-      <Description>Qualified business income deductions for line 13 of Form 1040</Description>
+      <Description>Qualified business income deduction for Form 1040 line 13 (line 13b in 2026).</Description>
       <Derived>
-        <Dollar>0</Dollar>
+        <Dependency module="form8995" path="/form8995Line15" />
       </Derived>
     </Fact>
 
@@ -183,9 +194,17 @@
       <Derived>
         <Round>
           <Add>
-            <Dependency path="/standardOrItemizedDeductions" />
+            <Dependency path="/deductionsOtherThanQbi" />
+            <Dependency path="/qualifiedBusinessIncomeDeduction" />
           </Add>
         </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/deductionsOtherThanQbi">
+      <Description>Deductions included in Form 1040 line 14 other than the QBI deduction.</Description>
+      <Derived>
+        <Dependency path="/standardOrItemizedDeductions" />
       </Derived>
     </Fact>
 

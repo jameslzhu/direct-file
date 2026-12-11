@@ -1,0 +1,158 @@
+<?xml-model href="./FactDictionaryModule.rng"?>
+<FactDictionaryModule>
+  <!-- REIT-only computation for Forms 8995 and 8995-A.
+    https://www.irs.gov/pub/irs-dft/f8995--dft.pdf
+    Business income, PTP income and loss carryforwards are outside scope.
+    The active business minimum (2026 line 16) is zero, so line 17 equals line 15. -->
+  <Facts>
+    <Fact path="/form8995Line6">
+      <Description>Qualified REIT dividends from Forms 1099-DIV box 5, rounded after summation.</Description>
+      <Derived>
+        <Round>
+          <Dependency module="dividends" path="/form1099DivSection199ADividends" />
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8995Line7">
+      <Description>Qualified REIT dividend and PTP loss carryforward. Zero in scope.</Description>
+      <Derived><Dollar>0</Dollar></Derived>
+    </Fact>
+
+    <Fact path="/form8995Line8">
+      <Description>Total qualified REIT dividends and PTP income after carryforward, floored at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Add>
+            <Dependency path="/form8995Line6" />
+            <Dependency path="/form8995Line7" />
+          </Add>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8995Line9">
+      <Description>REIT and PTP component, 20% of line 8.</Description>
+      <Derived>
+        <Round>
+          <Multiply>
+            <Dependency path="/form8995Line8" />
+            <Rational>1/5</Rational>
+          </Multiply>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8995Line10">
+      <Description>Deduction before the taxable income limit. The business component on line 5 is zero in scope.</Description>
+      <Derived><Dependency path="/form8995Line9" /></Derived>
+    </Fact>
+
+    <Fact path="/form8995Line11">
+      <Description>Taxable income before the QBI deduction.</Description>
+      <Derived><Dependency module="taxCalculations" path="/taxableIncomeBeforeQbiDeduction" /></Derived>
+    </Fact>
+
+    <Fact path="/form8995Line12">
+      <Description>Net capital gain plus qualified dividends, using the same inputs as the qualified dividends and capital gain worksheet.</Description>
+      <Derived><Dependency module="qdcgWorksheet" path="/qdcgLine4" /></Derived>
+    </Fact>
+
+    <Fact path="/form8995Line13">
+      <Description>Taxable income before QBI less net capital gain and qualified dividends, floored at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form8995Line11" /></Minuend>
+            <Subtrahends><Dependency path="/form8995Line12" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8995Line14">
+      <Description>Taxable income limit, 20% of line 13.</Description>
+      <Derived>
+        <Round>
+          <Multiply>
+            <Dependency path="/form8995Line13" />
+            <Rational>1/5</Rational>
+          </Multiply>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8995Line15">
+      <Description>Allowed REIT-only deduction, the smaller of lines 10 and 14.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThan>
+                <Left><Dependency path="/form8995Line10" /></Left>
+                <Right><Dollar>0</Dollar></Right>
+              </GreaterThan>
+            </When>
+            <Then>
+              <LesserOf>
+                <Dependency path="/form8995Line10" />
+                <Dependency path="/form8995Line14" />
+              </LesserOf>
+            </Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8995TaxableIncomeThreshold">
+      <Description>Maximum pre-QBI taxable income for using Form 8995 for the filing status.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><Dependency module="filingStatus" path="/isFilingStatusSingle" /></When>
+            <Then><Dependency module="yearConstants" path="/qbiThresholdSingle" /></Then>
+          </Case>
+          <Case>
+            <When><Dependency module="filingStatus" path="/isFilingStatusMFS" /></When>
+            <Then><Dependency module="yearConstants" path="/qbiThresholdMfs" /></Then>
+          </Case>
+          <Case>
+            <When><Dependency module="filingStatus" path="/isFilingStatusMFJ" /></When>
+            <Then><Dependency module="yearConstants" path="/qbiThresholdMfj" /></Then>
+          </Case>
+          <Case>
+            <When><Dependency module="filingStatus" path="/isFilingStatusHOH" /></When>
+            <Then><Dependency module="yearConstants" path="/qbiThresholdHoh" /></Then>
+          </Case>
+          <Case>
+            <When><Dependency module="filingStatus" path="/isFilingStatusQSS" /></When>
+            <Then><Dependency module="yearConstants" path="/qbiThresholdQss" /></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8995ARequired">
+      <Description>Use Form 8995-A for REIT dividends when taxable income before the QBI deduction exceeds the threshold.</Description>
+      <Derived>
+        <All>
+          <GreaterThan>
+            <Left><Dependency path="/form8995Line6" /></Left>
+            <Right><Dollar>0</Dollar></Right>
+          </GreaterThan>
+          <GreaterThan>
+            <Left><Dependency path="/form8995Line11" /></Left>
+            <Right><Dependency path="/form8995TaxableIncomeThreshold" /></Right>
+          </GreaterThan>
+        </All>
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

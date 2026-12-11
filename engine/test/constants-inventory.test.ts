@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderConstantsInventory } from '../scripts/constants-inventory.js';
 
 describe('constants inventory', () => {
   const report = renderConstantsInventory();
+
+  it('matches the committed constants inventory', () => {
+    const inventory = new URL('../../docs/audits/m2-constants-inventory.md', import.meta.url);
+    expect(readFileSync(inventory, 'utf8')).toBe(report);
+  });
 
   it('locates the TY2024 MFJ bracket ceiling and single standard deduction in the total-tax closure', () => {
     expect(report).toMatch(/yearConstants\.xml:\d+[^\n]*\/ordinaryRateMfjBracket1Ceiling[^\n]*\x6023200\x60 \| Yes \|/);
