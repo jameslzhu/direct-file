@@ -1,4 +1,4 @@
-# TY2024 single-filer YAML mapping
+# TY2024 and TY2026 single-filer YAML mapping
 
 `persist` writes a JSON object with a `facts` map. The CLI accepts that
 object or the original YAML in `eval` and `explain`. Each `#id` below
@@ -7,7 +7,7 @@ collection path and the zero-based item index.
 
 | YAML field | Direct File fact | Form location |
 | --- | --- | --- |
-| `taxYear` | `/taxYear` is set by the TY2024 dictionary. The parser requires `2024`. | Form 1040 tax year |
+| `taxYear` | `/taxYear` comes from the selected year dictionary. The parser accepts `2024` and `2026`. | Form 1040 tax year |
 | `filingStatus` | `/filingStatus` | Form 1040 filing status |
 | `filer.dateOfBirth` | `/filers/#id/dateOfBirth` | Date of birth for age-based calculations, with no separate Form 1040 line |
 | `filer.tin` | `/filers/#id/tin` | Form 1040 taxpayer SSN and Form W-2 Box a |
@@ -16,6 +16,64 @@ collection path and the zero-based item index.
 | `w2s[].federalWithholding` | `/formW2s/#id/writableFederalWithholding` | Form W-2 Box 2, carried to Form 1040 line 25a |
 | `w2s[].socialSecurityWages` | `/formW2s/#id/writableOasdiWages` | Form W-2 Box 3 |
 | `w2s[].medicareWages` | `/formW2s/#id/writableMedicareWages` | Form W-2 Box 5 |
+
+## Investment income
+
+Both statement lists are optional and default to empty. Each statement needs
+a payer. Omitted dollar boxes default to zero. Report dollar amounts with up
+to two decimal places and the FATCA checkbox as a boolean.
+
+| YAML field | Direct File fact | Form location or treatment |
+| --- | --- | --- |
+| `form1099Ints[].payer` | `/interestReports/#id/payer` | Form 1099-INT payer name |
+| `form1099Ints[].interest` | `/interestReports/#id/writable1099Amount` | Box 1, Form 1040 line 2b |
+| `form1099Ints[].earlyWithdrawalPenalty` | `/interestReports/#id/writableEarlyWithdrawlPenaltyAmount` | Box 2, penalty adjustment outside scope |
+| `form1099Ints[].treasuryInterest` | `/interestReports/#id/writableInterestOnGovernmentBonds` | Box 3, Form 1040 line 2b |
+| `form1099Ints[].federalWithholding` | `/interestReports/#id/writableTaxWithheld` | Box 4, Form 1040 line 25b |
+| `form1099Ints[].foreignTaxPaid` | `/interestReports/#id/writableForeignTaxPaid` | Box 6, included in the Schedule 3 line 1 credit under the election |
+| `form1099Ints[].taxExemptInterest` | `/interestReports/#id/writableTaxExemptInterest` | Box 8, Form 1040 line 2a |
+| `form1099Ints[].privateActivityBondInterest` | `/interestReports/#id/writableSpecifiedPrivateActivityBondInterest` | Box 9, alternative minimum tax outside scope |
+| `form1099Divs[].payer` | `/form1099Divs/#id/payer` | Form 1099-DIV payer name |
+| `form1099Divs[].ordinaryDividends` | `/form1099Divs/#id/writableOrdinaryDividends` | Box 1a, Form 1040 line 3b |
+| `form1099Divs[].qualifiedDividends` | `/form1099Divs/#id/writableQualifiedDividends` | Box 1b, part of box 1a, Form 1040 line 3a |
+| `form1099Divs[].capitalGainDistributions` | `/form1099Divs/#id/writableCapitalGainDistributions` | Box 2a, Form 1040 line 7 when Schedule D is unnecessary |
+| `form1099Divs[].unrecapturedSection1250Gain` | `/form1099Divs/#id/writableUnrecapturedSection1250Gain` | Box 2b, positive values error until M3b |
+| `form1099Divs[].section1202Gain` | | Box 2c, positive values error |
+| `form1099Divs[].collectiblesGain` | `/form1099Divs/#id/writableCollectiblesGain` | Box 2d, positive values error until M3b |
+| `form1099Divs[].nondividendDistributions` | `/form1099Divs/#id/writableNondividendDistributions` | Box 3, recorded for basis tracking |
+| `form1099Divs[].federalWithholding` | `/form1099Divs/#id/writableFederalWithholding` | Box 4, Form 1040 line 25b. Defaults to zero |
+| `form1099Divs[].section199ADividends` | `/form1099Divs/#id/writableSection199ADividends` | Box 5, `eval` warns when the deduction is deferred to M5 |
+| `form1099Divs[].foreignTaxPaid` | `/form1099Divs/#id/writableForeignTaxPaid` | Box 7, included in the Schedule 3 line 1 credit under the election |
+| `form1099Divs[].cashLiquidation` | | Box 9, positive values error |
+| `form1099Divs[].noncashLiquidation` | | Box 10, positive values error |
+| `form1099Divs[].fatcaFilingRequired` | `/form1099Divs/#id/writableFatcaFilingRequired` | Box 11, defaults to false. A checked box gives a Form 8938 scope error |
+| `form1099Divs[].exemptInterestDividends` | `/form1099Divs/#id/writableExemptInterestDividends` | Box 12, Form 1040 line 2a |
+| `form1099Divs[].privateActivityBondInterestDividends` | | Box 13, positive values error |
+
+Each interest item is linked to the primary filer and marked as a 1099.
+`/hasInterestReports` is derived from the list. An older YAML file may still
+include `answers.hasInterestReports` if its value agrees with the list.
+YAML rejects box 1b above box 1a. The tax calculation uses the Qualified
+Dividends and Capital Gain Tax Worksheet when qualified dividends or
+capital gain distributions are present. YAML rejects potential Form 8615
+cases when the filer is under 24 on December 31 and their taxable interest,
+ordinary dividends and capital gain distributions together exceed the tax
+year's threshold. The guard applies regardless of student status or support.
+
+## Assumptions
+
+For the foreign tax credit election, the engine assumes all foreign-source
+income is passive, all income and taxes are reported on Form 1099 payee
+statements, holding-period requirements are met, the taxes were legally
+owed, and the filer does not file Form 4563.
+
+The engine checks only the election's dollar limit across Form 1099-INT
+box 6 and Form 1099-DIV box 7. The limit is $300 for single filers and $600
+for joint filers in the graph. Above the limit, Form 1116 is required.
+Schedule 3 line 1 then caps the eligible credit at Form 1040 line 16.
+Schedule 2 line 1a is zero in scope.
+
+## Filers and wages
 
 The mapper creates both filer items, as the Direct File backend does.
 The secondary item lets `/secondaryFilerWages` sum an empty set of W-2s.
@@ -45,7 +103,21 @@ remain unset.
 | `answers.hadStudentLoanInterestPayments` | `/hadStudentLoanInterestPayments` | `false` | Supplies the eligibility answer for the student loan interest adjustment |
 | `answers.hasCdccCarryoverAmountFromPriorTaxYear` | `/hasCdccCarryoverAmountFromPriorTaxYear` | `false` | Supplies the prior-year dependent care benefits carryover answer |
 | `answers.wasK12Educators` | `/wasK12Educators` | `neither` | Accepts `neither` or `tpDid` for the educator expense adjustment |
-| `answers.hasInterestReports` | `/interestReports` | `false` | Persists an empty interest statement collection. `true` is unsupported |
 | `answers.hasForm1099Gs` | `/form1099Gs` | `false` | Persists an empty unemployment statement collection. `true` is unsupported |
 | `answers.hasSocialSecurityReports` | `/socialSecurityReports` | `false` | Persists an empty Social Security benefit statement collection. `true` is unsupported |
 | `answers.hasFamilyAndHousehold` | `/familyAndHousehold` | `false` | Persists an empty household member collection. `true` is unsupported |
+
+## Scope checks
+
+The engine discovers Direct File submission checks by their submission
+markers and knockout names, and includes the terms of `/flowIsKnockedOut`.
+A discovered check reachable from `/flowIsKnockedOut` is classified as
+`tax-scope`. Other discovered checks are classified as `ui`, including
+flow completeness and missing display fields. The scope audit shows both.
+
+`eval` warns when a tax-scope check fires and includes the aggregate
+`/flowIsKnockedOut` when it fires. It prints a count of unresolved tax-scope
+checks and lists their paths with `--verbose`. Headless inputs mark the
+deduction-entry stage complete so the net investment income check can use
+the return's AGI. `eval` separately warns whenever `/totalTax` is
+incomplete and names `/totalTaxIsIncomplete` when the submission check fires.

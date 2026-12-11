@@ -143,6 +143,40 @@ This is the first tax rule in the fork that you can trace end to end.
 
 Try it: `npx tsx src/cli.ts explain fixtures/synthetic/single-w2-400k-ty2026.yaml /tentativeTaxFromTaxableIncome --depth 2`.
 
+### Worked example: qualified dividends and the 0/15/20% rates
+
+When a return has qualified dividends (line 3a) or capital gain
+distributions (line 7), line 16 no longer comes straight from the rate
+schedule. It comes from the Qualified Dividends and Capital Gain Tax
+Worksheet in the 1040 instructions, implemented line by line as
+`/qdcgLine1` … `/qdcgLine25` in `tax/qdcgWorksheet.xml`.
+
+The idea: split taxable income into two stacks. The **ordinary** stack
+(line 5) is taxed on the normal schedule. The **preferential** stack
+(qualified dividends plus net gain, line 4) sits on top of it and is
+taxed by how high it reaches:
+
+- **0%:** up to $49,450 of total taxable income (2026 single).
+- **15%:** up to $545,500.
+- **20%:** above that.
+
+Example, 2026 single, $200,000 wages and $20,000 qualified dividends.
+Taxable income is $203,900, and the ordinary stack is $183,900:
+
+- **Line 22:** ordinary tax on $183,900 = $36,734.
+- **0% portion:** none, because the ordinary stack alone is already past
+  $49,450.
+- **15% portion:** all $20,000, since the top of the stack ($203,900) is
+  under $545,500. 15% × $20,000 = $3,000.
+- **Line 23:** $39,734.
+- **Line 24:** ordinary tax on all $203,900 = $41,704.
+- **Line 25 (and line 16):** the smaller of lines 23 and 24, $39,734.
+
+The fact graph has no functions, so "tax on an amount" is written out
+twice: once for taxable income (`/ordinaryTaxOnTaxableIncome`) and once
+for worksheet line 5 (`/ordinaryTaxOnQdcgLine5`). A test fails if the two
+copies differ anywhere except their input (DECISIONS.md J11).
+
 ### How the XML reaches the engine (DF's path)
 
 1. `df-client-app/src/fact-dictionary/generate-src/xml-src` is a symlink to

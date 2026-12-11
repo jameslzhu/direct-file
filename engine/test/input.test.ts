@@ -86,10 +86,12 @@ describe('YAML return input', () => {
   });
 
   it('F2 Explicit answers', () => {
-    for (const name of ['hasInterestReports', 'hasForm1099Gs', 'hasSocialSecurityReports', 'hasFamilyAndHousehold']) {
+    for (const name of ['hasForm1099Gs', 'hasSocialSecurityReports', 'hasFamilyAndHousehold']) {
       expect(() => parseReturn(yaml() + `answers: { ${name}: true }\n`))
         .toThrow(`answers.${name}: true is not supported yet`);
     }
+    expect(() => parseReturn(yaml() + 'answers: { hasInterestReports: true }\n'))
+      .toThrow('answers.hasInterestReports must match');
     const directory = mkdtempSync(join(tmpdir(), 'engine-answers-'));
     try {
       const inputPath = join(directory, 'input.yaml');

@@ -1,6 +1,6 @@
 import { v5 as uuidV5 } from 'uuid';
 import type { TaxYear } from '../taxYear.js';
-import { answerDefaults } from './schema.js';
+import { answerDefaults, dividendBoxFacts, interestBoxFacts } from './schema.js';
 import type { ReturnInput } from './schema.js';
 
 const namespace = '9ffb5b12-9ef2-49e8-aa21-1ba7aa3f3416';
@@ -18,6 +18,32 @@ function wrap(type: string, item: unknown) {
   return { $type: `gov.irs.factgraph.persisters.${type}Wrapper`, item };
 }
 
+function addStatements<Box extends string>(
+  facts: Record<string, unknown>,
+  collection: string,
+  statements: readonly ({ payer: string } & Record<Box, number | boolean>)[],
+  boxFacts: Record<Box, string>,
+  itemFacts: Record<string, unknown> = {},
+): void {
+  const ids = statements.map((_, index) => uuidV5(`${collection}/${index}`, namespace));
+  facts[collection] = wrap('Collection', { items: ids });
+  statements.forEach((statement, index) => {
+    const path = `${collection}/#${ids[index]}`;
+    facts[`${path}/payer`] = wrap('String', statement.payer);
+    for (const [name, value] of Object.entries(itemFacts)) facts[`${path}/${name}`] = value;
+    for (const box of Object.keys(boxFacts) as Box[]) {
+      const value = statement[box];
+      facts[`${path}/${boxFacts[box]}`] = typeof value === 'boolean'
+        ? wrap('Boolean', value)
+        : wrap('Dollar', value.toFixed(2));
+    }
+  });
+}
+
+export const headlessScopeFacts = {
+  '/flowHasSeenDeductions': wrap('Boolean', true),
+};
+
 export function toPersister(input: ReturnInput): Record<string, unknown> {
   const answers = { ...answerDefaults, ...input.answers };
   const filerId = uuidV5('/filers/0', namespace);
@@ -26,6 +52,7 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
   const tin = input.filer.tin;
   const w2Ids = input.w2s.map((_, index) => uuidV5(`/formW2s/${index}`, namespace));
   const facts: Record<string, unknown> = {
+    ...headlessScopeFacts,
     '/filingStatus': wrap('Enum', { enumOptionsPath: '/filingStatusOptions', value: [input.filingStatus] }),
     '/filers': wrap('Collection', { items: [filerId, secondaryFilerId] }),
     [`${filer}/isPrimaryFiler`]: wrap('Boolean', true),
@@ -35,7 +62,6 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     [`${filer}/isBlind`]: wrap('Boolean', answers.isBlind),
     [`/filers/#${secondaryFilerId}/isPrimaryFiler`]: wrap('Boolean', false),
     '/formW2s': wrap('Collection', { items: w2Ids }),
-    '/interestReports': wrap('Collection', { items: [] }),
     '/form1099Gs': wrap('Collection', { items: [] }),
     '/socialSecurityReports': wrap('Collection', { items: [] }),
     '/familyAndHousehold': wrap('Collection', { items: [] }),
@@ -56,5 +82,10 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     facts[`${path}/writableOasdiWages`] = wrap('Dollar', w2.socialSecurityWages.toFixed(2));
     facts[`${path}/writableMedicareWages`] = wrap('Dollar', w2.medicareWages.toFixed(2));
   });
+  addStatements(facts, '/interestReports', input.form1099Ints ?? [], interestBoxFacts, {
+    filer: wrap('CollectionItem', { id: filerId }),
+    has1099: wrap('Boolean', true),
+  });
+  addStatements(facts, '/form1099Divs', input.form1099Divs ?? [], dividendBoxFacts);
   return facts;
 }

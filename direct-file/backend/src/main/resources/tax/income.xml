@@ -484,24 +484,58 @@
     </Fact>
 
     <Fact path="/qualifiedDividends">
-      <Name>Qualified Dividends</Name>
-      <Description>Qualified dividend income to report on line 3a of Form 1040.
-
-        OUT OF SCOPE</Description>
-
+      <Name>Qualified dividends</Name>
+      <Description>Qualified dividends reported on Form 1040 line 3a.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
-        <Dollar>0</Dollar>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="interest" path="/requiresScheduleB" />
+            </When>
+            <Then>
+              <Dependency module="dividends" path="/form1099DivRoundedQualifiedDividends" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Round>
+                <Dependency module="dividends" path="/form1099DivQualifiedDividends" />
+              </Round>
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 
     <Fact path="/ordinaryDividends">
       <Name>Ordinary dividends</Name>
-      <Description>Ordinary dividend income to report on line 3b of Form 1040.
-        OUT OF SCOPE</Description>
+      <Description>Ordinary dividends reported on Form 1040 line 3b.</Description>
       <Export downstreamFacts="true" />
-
       <Derived>
-        <Dollar>0</Dollar>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="interest" path="/requiresScheduleB" />
+            </When>
+            <Then>
+              <Dependency module="dividends" path="/form1099DivRoundedOrdinaryDividends" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Round>
+                <Dependency module="dividends" path="/form1099DivOrdinaryDividends" />
+              </Round>
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 
@@ -685,23 +719,43 @@
 
     <Fact path="/capitalGainsScheduleDNotRequired">
       <Name>Capital Gains Schedule D Not Required</Name>
-      <Description>1040 checkbox to be marked when *nonzero* gain/loss is exempt from Schedule D requirement. Capital
-        gain/loss is always zero for our TY2023 scope. So, per W&amp;I counsel we should never mark this in TY 2023.
-        (Instructions on Form 1040 are poor; see instruction booklet p. 31)
-      </Description>
+      <Description>Form 1040 line 7 checkbox for reportable capital gain distributions that do not require Schedule D.</Description>
       <Derived>
-        <False />
+        <All>
+          <Not>
+            <Dependency module="dividends" path="/form1099DivDistributionsRequireScheduleD" />
+          </Not>
+          <GreaterThan>
+            <Left>
+              <Dependency path="/capitalGainsOrLosses" />
+            </Left>
+            <Right>
+              <Dollar>0</Dollar>
+            </Right>
+          </GreaterThan>
+        </All>
       </Derived>
     </Fact>
 
     <Fact path="/capitalGainsOrLosses">
       <Name>Capital Gains or Losses</Name>
-      <Description>Total capital gains or losses for line 7 of the 1040
-
-        OUT OF SCOPE</Description>
+      <Description>Form 1040 line 7. Only capital gain distributions that can be reported without Schedule D are supported.</Description>
       <Export downstreamFacts="true" />
       <Derived>
-        <Dollar>0</Dollar>
+        <Switch>
+          <Case>
+            <When>
+              <Not>
+                <Dependency module="dividends" path="/form1099DivDistributionsRequireScheduleD" />
+              </Not>
+            </When>
+            <Then>
+              <Round>
+                <Dependency module="dividends" path="/form1099DivCapitalGainDistributions" />
+              </Round>
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 

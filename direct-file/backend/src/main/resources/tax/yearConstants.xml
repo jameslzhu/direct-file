@@ -815,5 +815,93 @@
         <Dollar>450</Dollar>
       </Derived>
     </Fact>
+
+    <Fact path="/qdcgZeroRateMaxSingle">
+      <Description>Maximum taxable income for the 0% capital gains rate, single. Rev. Proc. 2023-34 §3.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>47025</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgZeroRateMaxMfj">
+      <Description>Maximum taxable income for the 0% capital gains rate, married filing jointly or qualifying surviving spouse. Rev. Proc. 2023-34 §3.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>94050</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgZeroRateMaxMfs">
+      <Description>Maximum taxable income for the 0% capital gains rate, married filing separately. Rev. Proc. 2023-34 §3.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>47025</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgZeroRateMaxHoh">
+      <Description>Maximum taxable income for the 0% capital gains rate, head of household. Rev. Proc. 2023-34 §3.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>63000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgFifteenRateMaxSingle">
+      <Description>Maximum taxable income for the 15% capital gains rate, single. Rev. Proc. 2023-34 §3.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>518900</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgFifteenRateMaxMfj">
+      <Description>Maximum taxable income for the 15% capital gains rate, married filing jointly or qualifying surviving spouse. Rev. Proc. 2023-34 §3.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>583750</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgFifteenRateMaxMfs">
+      <Description>Maximum taxable income for the 15% capital gains rate, married filing separately. Rev. Proc. 2023-34 §3.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>291850</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgFifteenRateMaxHoh">
+      <Description>Maximum taxable income for the 15% capital gains rate, head of household. Rev. Proc. 2023-34 §3.03.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>551350</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8615UnearnedIncomeThreshold">
+      <Description>Unearned income threshold for Form 8615. 2024 Form 1040 instructions, line 16, Form 8615 (https://www.irs.gov/pub/irs-prior/i1040gi--2024.pdf#page=33).</Description>
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>2600</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/foreignTaxCreditDeMinimisSingle">
+      <Description>De minimis foreign tax credit election limit for an individual under IRC §904(j), statutory, not indexed.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Dollar>300</Dollar>
+      </Derived>
+    </Fact>
   </Facts>
 </FactDictionaryModule>

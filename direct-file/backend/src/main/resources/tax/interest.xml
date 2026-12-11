@@ -4,15 +4,17 @@
 
     <Fact path="/taxExemptInterest">
       <Name>Tax Exempt Interest</Name>
-      <Description>Tax exempt interest income to report on line 2a of Form 1040. N.B. We write this to box 2a, but then
-        never use it again outside of calculating EITC eligibility and SSB taxibility</Description>
+      <Description>Tax-exempt interest and exempt-interest dividends reported on Form 1040 line 2a.</Description>
       <Export downstreamFacts="true" mef="true" />
 
       <Derived>
         <Round>
-          <CollectionSum>
-            <Dependency path="/interestReports/*/taxExemptInterest" />
-          </CollectionSum>
+          <Add>
+            <CollectionSum>
+              <Dependency path="/interestReports/*/taxExemptInterest" />
+            </CollectionSum>
+            <Dependency module="dividends" path="/form1099DivExemptInterestDividends" />
+          </Add>
         </Round>
       </Derived>
     </Fact>
@@ -91,14 +93,32 @@
                 final AGI -->
           <Dependency module="flow" path="/flowHasSeenDeductions" />
           <Dependency module="filingStatus" path="/isFilingStatusMFS" />
-          <GreaterThan>
-            <Left>
-              <Dependency path="/interestIncome" />
-            </Left>
-            <Right>
-              <Dollar>0</Dollar>
-            </Right>
-          </GreaterThan>
+          <Any>
+            <GreaterThan>
+              <Left>
+                <Dependency path="/interestIncome" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
+            <GreaterThan>
+              <Left>
+                <Dependency module="dividends" path="/form1099DivOrdinaryDividends" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
+            <GreaterThan>
+              <Left>
+                <Dependency module="dividends" path="/form1099DivCapitalGainDistributions" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
+          </Any>
           <GreaterThan>
             <Left>
               <Dependency module="taxCalculations" path="/agi" />
@@ -126,14 +146,32 @@
             <Dependency module="filingStatus" path="/isFilingStatusMFJ" />
             <Dependency module="filingStatus" path="/isFilingStatusQSS" />
           </Any>
-          <GreaterThan>
-            <Left>
-              <Dependency path="/interestIncome" />
-            </Left>
-            <Right>
-              <Dollar>0</Dollar>
-            </Right>
-          </GreaterThan>
+          <Any>
+            <GreaterThan>
+              <Left>
+                <Dependency path="/interestIncome" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
+            <GreaterThan>
+              <Left>
+                <Dependency module="dividends" path="/form1099DivOrdinaryDividends" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
+            <GreaterThan>
+              <Left>
+                <Dependency module="dividends" path="/form1099DivCapitalGainDistributions" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
+          </Any>
           <GreaterThan>
             <Left>
               <Dependency module="taxCalculations" path="/agi" />
@@ -161,14 +199,32 @@
             <Dependency module="filingStatus" path="/isFilingStatusSingle" />
             <Dependency module="filingStatus" path="/isFilingStatusHOH" />
           </Any>
-          <GreaterThan>
-            <Left>
-              <Dependency path="/interestIncome" />
-            </Left>
-            <Right>
-              <Dollar>0</Dollar>
-            </Right>
-          </GreaterThan>
+          <Any>
+            <GreaterThan>
+              <Left>
+                <Dependency path="/interestIncome" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
+            <GreaterThan>
+              <Left>
+                <Dependency module="dividends" path="/form1099DivOrdinaryDividends" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
+            <GreaterThan>
+              <Left>
+                <Dependency module="dividends" path="/form1099DivCapitalGainDistributions" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
+          </Any>
           <GreaterThan>
             <Left>
               <Dependency module="taxCalculations" path="/agi" />
@@ -200,8 +256,8 @@
     </Fact>
 
     <Fact path="/maximumTaxableInterestIncomeBeforeScheduleB">
-      <Name>Maximum Taxable Interest Income Before Schedule B</Name>
-      <Description>The maximum interest income allowed before Schedule B is required.</Description>
+      <Name>Maximum Taxable Interest or Ordinary Dividends Before Schedule B</Name>
+      <Description>The threshold for either taxable interest or ordinary dividends to require Schedule B.</Description>
 
       <Derived>
         <Dollar>1500</Dollar>
@@ -994,7 +1050,7 @@
 
     <Fact path="/requiresScheduleB">
       <Description>Whether TP requires schedule B</Description>
-      <Export mef="true" />
+      <Export mef="true" downstreamFacts="true" />
       <Derived>
         <Any>
           <GreaterThan>
@@ -1002,6 +1058,14 @@
               <CollectionSum>
                 <Dependency path="/interestReports/*/taxableInterest" />
               </CollectionSum>
+            </Left>
+            <Right>
+              <Dependency path="/maximumTaxableInterestIncomeBeforeScheduleB" />
+            </Right>
+          </GreaterThan>
+          <GreaterThan>
+            <Left>
+              <Dependency module="dividends" path="/form1099DivOrdinaryDividends" />
             </Left>
             <Right>
               <Dependency path="/maximumTaxableInterestIncomeBeforeScheduleB" />
@@ -1075,48 +1139,46 @@
       <ExportZero />
 
       <Derived>
-        <Round>
-          <Switch>
-            <Case>
-              <When>
-                <Dependency path="../has1099" />
-              </When>
-              <Then>
-                <Switch>
-                  <Case>
-                    <When>
-                      <All>
-                        <IsComplete>
-                          <Dependency path="../writableTaxWithheld" />
-                        </IsComplete>
-                        <Dependency path="../has1099" />
-                      </All>
-                    </When>
-                    <Then>
-                      <Dependency path="../writableTaxWithheld" />
-                    </Then>
-                  </Case>
-                  <Case>
-                    <When>
-                      <True />
-                    </When>
-                    <Then>
-                      <Dollar>0</Dollar>
-                    </Then>
-                  </Case>
-                </Switch>
-              </Then>
-            </Case>
-            <Case>
-              <When>
-                <True />
-              </When>
-              <Then>
-                <Dollar>0</Dollar>
-              </Then>
-            </Case>
-          </Switch>
-        </Round>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="../has1099" />
+            </When>
+            <Then>
+              <Switch>
+                <Case>
+                  <When>
+                    <All>
+                      <IsComplete>
+                        <Dependency path="../writableTaxWithheld" />
+                      </IsComplete>
+                      <Dependency path="../has1099" />
+                    </All>
+                  </When>
+                  <Then>
+                    <Dependency path="../writableTaxWithheld" />
+                  </Then>
+                </Case>
+                <Case>
+                  <When>
+                    <True />
+                  </When>
+                  <Then>
+                    <Dollar>0</Dollar>
+                  </Then>
+                </Case>
+              </Switch>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 
@@ -1197,28 +1259,22 @@
       </Derived>
     </Fact>
 
-    <Fact path="/flowKnockoutHasForeignTaxPaid">
-      <Name>Flow Has Foreign Tax Paid</Name>
-      <Description>Knocks out the filer if they have value in Box 6 - Foreign Tax Paid.</Description>
+    <Fact path="/form1099IntForeignTaxPaid">
+      <Description>Foreign tax paid on Forms 1099-INT, before rounding.</Description>
       <Export downstreamFacts="true" />
       <Derived>
-        <GreaterThan>
-          <Left>
-            <Count>
-              <NotEqual>
-                <Left>
-                  <Dependency path="/interestReports/*/foreignTaxPaid" />
-                </Left>
-                <Right>
-                  <Dollar>0</Dollar>
-                </Right>
-              </NotEqual>
-            </Count>
-          </Left>
-          <Right>
-            <Int>0</Int>
-          </Right>
-        </GreaterThan>
+        <CollectionSum>
+          <Dependency path="/interestReports/*/foreignTaxPaid" />
+        </CollectionSum>
+      </Derived>
+    </Fact>
+
+    <Fact path="/flowKnockoutHasForeignTaxPaid">
+      <Name>Flow Has Foreign Tax Paid</Name>
+      <Description>Foreign tax reported on Forms 1099 exceeds the de minimis election limit and requires Form 1116.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Dependency module="schedule3" path="/foreignTaxCreditRequiresForm1116" />
       </Derived>
     </Fact>
 
@@ -1285,26 +1341,10 @@
     </Fact>
 
     <Fact path="/flowKnockoutTaxExemptInterest">
-      <Description>Knocks out the filer if they have value in Box 8 - Tax Exempt Interest.</Description>
+      <Description>Box 8 tax-exempt interest is supported on Form 1040 line 2a. This fact is retained for existing flow references.</Description>
       <Export downstreamFacts="true" />
       <Derived>
-        <GreaterThan>
-          <Left>
-            <Count>
-              <NotEqual>
-                <Left>
-                  <Dependency path="/interestReports/*/taxExemptInterest" />
-                </Left>
-                <Right>
-                  <Dollar>0</Dollar>
-                </Right>
-              </NotEqual>
-            </Count>
-          </Left>
-          <Right>
-            <Int>0</Int>
-          </Right>
-        </GreaterThan>
+        <False />
       </Derived>
     </Fact>
 

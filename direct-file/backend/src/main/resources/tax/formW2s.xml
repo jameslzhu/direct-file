@@ -1132,28 +1132,26 @@
       <ExportZero />
 
       <Derived>
-        <Round>
-          <Switch>
-            <Case>
-              <When>
-                <IsComplete>
-                  <Dependency path="../writableWages" />
-                </IsComplete>
-              </When>
-              <Then>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
                 <Dependency path="../writableWages" />
-              </Then>
-            </Case>
-            <Case>
-              <When>
-                <True />
-              </When>
-              <Then>
-                <Dollar>0</Dollar>
-              </Then>
-            </Case>
-          </Switch>
-        </Round>
+              </IsComplete>
+            </When>
+            <Then>
+              <Dependency path="../writableWages" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 
@@ -1175,28 +1173,26 @@
       <Export mef="true" />
 
       <Derived>
-        <Round>
-          <Switch>
-            <Case>
-              <When>
-                <IsComplete>
-                  <Dependency path="../writableFederalWithholding" />
-                </IsComplete>
-              </When>
-              <Then>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
                 <Dependency path="../writableFederalWithholding" />
-              </Then>
-            </Case>
-            <Case>
-              <When>
-                <True />
-              </When>
-              <Then>
-                <Dollar>0</Dollar>
-              </Then>
-            </Case>
-          </Switch>
-        </Round>
+              </IsComplete>
+            </When>
+            <Then>
+              <Dependency path="../writableFederalWithholding" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 

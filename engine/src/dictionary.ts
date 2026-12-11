@@ -3,6 +3,7 @@ import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import processFactsToDigestWrapper from '../../direct-file/df-client/df-client-app/src/fact-dictionary/generate-src/processFactsToDigestWrapper.js';
+import { factDependencyClosure } from './closure.js';
 import { sfg } from './scalajs.js';
 import type { FactDictionary } from './scalajs.js';
 import { DEFAULT_TAX_YEAR, requireSupportedTaxYear } from './taxYear.js';
@@ -36,6 +37,7 @@ export interface KnockoutCheck {
   path: string;
   firesWhen: boolean;
   blockSubmission: boolean;
+  category: 'tax-scope' | 'ui';
 }
 
 const knockoutChecksByDictionary = new WeakMap<FactDictionary, readonly KnockoutCheck[]>();
@@ -146,7 +148,7 @@ export function loadDictionary({
   });
 
   const wrappedFacts = processFactsToDigestWrapper(rawFacts);
-  const checks = new Map<string, KnockoutCheck>();
+  const checks = new Map<string, Omit<KnockoutCheck, 'category'>>();
   for (const fact of rawFacts) {
     const path = fact['@path'];
     const blockSubmission = Object.hasOwn(fact, 'BlockSubmissionOnTrue');
@@ -188,7 +190,12 @@ export function loadDictionary({
     return [path, [...dependencies]];
   })));
 
-  knockoutChecksByDictionary.set(dictionary, [...checks.values()].sort((a, b) => a.path.localeCompare(b.path)));
+  const scope = factDependencyClosure(dictionary, ['/flowIsKnockedOut']);
+  const classified: KnockoutCheck[] = [...checks.values()].map((check) => ({
+    ...check,
+    category: scope.has(check.path) ? 'tax-scope' : 'ui',
+  }));
+  knockoutChecksByDictionary.set(dictionary, classified.sort((a, b) => a.path.localeCompare(b.path)));
   return dictionary;
 }
 
