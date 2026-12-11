@@ -125,6 +125,16 @@ On 2026-12-10 with Node 20.19, before any change:
 This was not changed or investigated here. M7 (HSA) investigates it,
 since a single filer's catch-up may hit the same path.
 
+### J8. Inputs always carry DF's two filer items
+
+DF's backend creates a primary and a secondary filer for every new return
+(`backend/.../TaxReturnService.java:292`). Several rules depend on it:
+`/employerIncomeSubtotal` needs `/secondaryFilerWages`, which is
+incomplete without a secondary item, even for single filers. The YAML
+mapper mirrors DF: the second item only carries `isPrimaryFiler: false`.
+The alternative was to rewrite those rules for one filer, which would
+touch many DF modules for no tax-correctness gain.
+
 ## Tax treatment decisions
 
 None yet. Each form's milestone adds entries here.

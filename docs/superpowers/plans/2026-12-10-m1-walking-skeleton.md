@@ -24,7 +24,7 @@
 2. **A result is incomplete.** Expect the CLI to print `incomplete`, never a number or `0`. Test in Task 1.
 3. **The YAML omits a required field (e.g. W-2 wages).** Expect a validation error naming the field. Test in Task 3.
 4. **Amounts with cents or given as strings ("1,234.56").** Expect plain numbers with up to 2 decimals to be accepted; strings with commas rejected. Test in Task 3.
-5. **The two-filer collection DF's test setup creates.** Expect the engine to build a single filer only, and the audit to note any fact that assumes a second filer. Test in Task 3.
+5. **The two-filer collection.** DF creates a primary and a secondary filer item for every return (`TaxReturnService.java:292`), and rules such as `/secondaryFilerWages` need the secondary item to exist even for single filers. Expect the mapper to create both, with the secondary marked `isPrimaryFiler: false` and nothing else set, and the audit to note facts that read the secondary filer. Test in Task 3. (Revised 2026-12-10, see DECISIONS.md J8.)
 
 ---
 
@@ -104,7 +104,7 @@
   - `single-w2-60k.yaml` gives `/agi` = `60000.00`, `/taxableIncome` = `45400.00` and `/tentativeTaxFromTaxableIncome` = `5219.00`. Hand check: the TY2024 tax table row 45,400–45,450 uses the $45,425 midpoint, so 1,160 + 12% × (45,425 − 11,600) = 5,219.
   - Missing `wages` → error mentioning `w2s[0].wages`.
   - `wages: "60,000"` → error.
-  - The persister output has exactly one item in `/filers`.
+  - The persister output has exactly two items in `/filers`: the primary with the YAML's details, and a secondary with only `isPrimaryFiler: false`.
   - Two runs give byte-identical JSON.
 - [ ] **Step 2: Run tests.** Expected: FAIL.
 - [ ] **Step 3: Implement.** Find the minimum writable facts that complete `/totalTax` by using Task 2's `explain` on incomplete nodes.

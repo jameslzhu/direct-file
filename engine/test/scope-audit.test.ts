@@ -1,0 +1,87 @@
+import { fileURLToPath } from 'node:url';
+import { runCli } from '../src/cli.js';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { renderScopeAudit } from '../scripts/scope-audit.js';
+
+describe('scope audit of the synthetic $400,000 return', () => {
+  const fixture = new URL('../fixtures/synthetic/single-w2-400k.yaml', import.meta.url);
+  let report: string;
+
+  beforeAll(() => {
+    report = renderScopeAudit(readFileSync(fixture, 'utf8'));
+  });
+
+  it('F3 Knockouts from flow dependencies and submission markers', () => {
+    const fired = report.split('### Fired\n')[1].split('### Unresolved')[0];
+    const unresolved = report.split('### Unresolved')[1].split('### Clear')[0];
+    expect(fired).toMatch(/`\/knockoutMedicareWages`[^\n]*formW2s\.xml/);
+    expect(fired).toContain('`/flowIncomplete`');
+    expect(unresolved).toContain('`/dependentsRequiredToFile`');
+    expect(unresolved).toContain('`/incomeSourcesSupported` (fires when false)');
+    expect(report).toMatch(/### Clear \([1-9]\d*\)/);
+
+    for (const fixture of ['single-w2-60k.yaml', 'single-w2-400k.yaml']) {
+      const path = fileURLToPath(new URL(`../fixtures/synthetic/${fixture}`, import.meta.url));
+      const stderr: string[] = [];
+      runCli(['eval', path, '/totalTax'], () => {}, (line) => stderr.push(line));
+      const warning = stderr.find((line) => line.startsWith('Warning: DF knockouts fired:'));
+      expect(warning).toContain('/flowIncomplete');
+      expect(warning?.includes('/knockoutMedicareWages')).toBe(fixture === 'single-w2-400k.yaml');
+      expect(stderr.some((line) => /^Warning: [1-9]\d* knockout checks unresolved$/.test(line))).toBe(true);
+    }
+  }, 10_000);
+
+  it('F4 Derives dead stubs, secondary filer references and precision sites from the fact graph', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'engine-audit-'));
+    try {
+      cpSync(new URL('../../direct-file/backend/src/main/resources/tax/', import.meta.url), directory, { recursive: true });
+      const tax = join(directory, 'taxCalculations.xml');
+      const xml = readFileSync(tax, 'utf8')
+        .replace('<Dependency path="/taxLessNonRefundableCredits" />', `<Dependency path="/taxLessNonRefundableCredits" />
+            <Dependency path="/secondaryFilerAuditAdjustment" />`)
+        .replace('</Facts>', `
+    <Fact path="/auditUnusedLiteral"><Derived><Dollar>0</Dollar></Derived></Fact>
+    <Fact path="/auditUsedLiteral"><Derived><Rational>1/10</Rational></Derived></Fact>
+    <Fact path="/secondaryFilerAuditAdjustment">
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Add><Dollar>0</Dollar><Dependency path="/auditUsedLiteral" /></Add>
+          </Minuend>
+          <Subtrahends><Int>0</Int><Dependency path="/auditUsedLiteral" /></Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+  </Facts>`);
+      writeFileSync(tax, xml);
+
+      const audit = renderScopeAudit(readFileSync(fixture, 'utf8'), directory);
+      const reachable = audit.split('## Stubs\n')[1].split('\n## ')[0];
+      const dead = audit.split('## Dead stubs\n')[1].split('\n## ')[0];
+      const secondary = audit.split('## Secondary filer references in the total-tax closure\n')[1].split('\n## ')[0];
+      const precision = audit.split('## Add and Subtract mixing Rational and Dollar\n')[1].split('\n## ')[0];
+      expect(reachable).toContain('`/auditUsedLiteral`');
+      expect(dead).toContain('`/auditUnusedLiteral`');
+      expect(dead).not.toContain('`/auditUsedLiteral`');
+      expect(secondary).toContain('`/totalTax`');
+      expect(secondary).toContain('`/secondaryFilerAuditAdjustment`');
+      expect(precision).toContain('`/secondaryFilerAuditAdjustment` (Add, Subtract)');
+    } finally {
+      rmSync(directory, { recursive: true });
+    }
+  }, 10_000);
+
+  it('reports key fact completeness within the report length limit', () => {
+    const results = report.split('\n## Knockouts')[0];
+    for (const path of ['/agi', '/taxableIncome', '/totalTax', '/totalPayments', '/balanceDue']) {
+      expect(results).toMatch(new RegExp(`\\x60${path}\\x60[^\\n]*(?:complete|incomplete)`));
+    }
+    expect(results).toContain('`/totalTax` = 105265.00 (complete)');
+    const [, products] = report.split('## Rational multiplied into Dollar\n');
+    expect(products.split('\n## ')[0]).toContain('`/tentativeTaxFromTaxableIncome`');
+    expect(report.trimEnd().split('\n').length).toBeLessThan(400);
+  });
+});

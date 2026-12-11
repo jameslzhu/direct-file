@@ -93,6 +93,25 @@ first).
 | P5 | Owner's documents in `private/` | Owner interview items answered |
 | P6 | Traced worksheets, rates, safe-harbor status, reconciliation checklist, open-questions list | Owner review |
 
+## Findings that shape later milestones
+
+From M1's scope audit (`docs/audits/m1-scope-audit.md`):
+
+- **M4:** `/knockoutMedicareWages` fires above $200,000 of Medicare wages,
+  and `/totalTax` omits Additional Medicare Tax without any warning. The
+  8959 step must add the tax to Schedule 2. It must also add the W-2 box 6
+  excess withholding credit to payments.
+- **M3:** `/qualifiedDividends`, `/ordinaryDividends` and
+  `/capitalGainsOrLosses` are `$0` stubs (`income.xml:486-697`).
+- **M6:** `/wantsStandardDeduction` is `True`, inside `/totalTax`'s
+  dependencies.
+- **Not affected:** precision. `Multiply` with fractions is exact; see
+  ARCHITECTURE.md.
+- **Leave alone:** credits outside this filer's situation (EITC, CTC,
+  CDCC, PTC, saver's, elderly) stay in the graph and evaluate to zero.
+  Their constants still need TY2026 values only if they can affect this
+  filer, which M2's inventory settles.
+
 ## Risks
 
 - Hidden DF scope assumptions (stubs, knockouts, the two-filer setup) can
