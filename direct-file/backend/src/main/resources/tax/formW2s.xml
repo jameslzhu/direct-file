@@ -5826,6 +5826,61 @@
       </Derived>
     </Fact>
 
+    <Fact path="/formW2s/*/stateWithholdingBeforeRounding">
+      <Description>Optional W-2 box 17 amount with cents, for Schedule A summation.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="../writableStateWithholding" />
+              </IsComplete>
+            </When>
+            <Then>
+              <Dependency path="../writableStateWithholding" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/totalStateWithholdingBeforeRounding">
+      <Description>W-2 box 17 withholding summed with cents.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/formW2s" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/formW2s/*/stateWithholdingBeforeRounding" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
     <Fact path="/formW2s/*/writableLocalWages">
       <Name>Local wages, tips, etc.</Name>
       <Description>Form W-2 box 18: Wages, tips, and other compensation allocated to the locality.

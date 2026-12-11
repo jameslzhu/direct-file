@@ -39,6 +39,18 @@ export function readFact(graph: FactGraph, path: string): { complete: true; valu
   return result.complete ? { complete: true, value: String(result.get) } : { complete: false };
 }
 
+export function validateScheduleAScope(graph: FactGraph): void {
+  const checks = {
+    '/scheduleAMortgageLimitExceeded': 'Mortgage interest with acquisition debt above the limit requires the Publication 936 worksheet and is not supported',
+    '/scheduleACashCharityLimitExceeded': 'Cash charitable contributions exceeding 60% of AGI are not supported',
+  };
+  for (const [path, message] of Object.entries(checks)) {
+    const check = readFact(graph, path);
+    if (!check.complete) throw new Error(`Incomplete Schedule A scope check: ${path}`);
+    if (check.value === 'true') throw new Error(message);
+  }
+}
+
 type NativeResult = ReturnType<FactGraph['get']>;
 interface NativeVector {
   complete__Z(): boolean;

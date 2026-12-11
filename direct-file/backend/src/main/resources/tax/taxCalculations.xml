@@ -168,19 +168,35 @@
     </Fact>
 
     <Fact path="/taxableIncomeBeforeQbiDeduction">
-      <Description>Adjusted gross income less deductions other than QBI.</Description>
+      <Description>Adjusted gross income less deductions other than QBI, using itemized deductions before the IRC §68 limit.</Description>
       <Export downstreamFacts="true" />
       <Derived>
         <Subtract>
           <Minuend><Dependency path="/agi" /></Minuend>
-          <Subtrahends><Dependency path="/deductionsOtherThanQbi" /></Subtrahends>
+          <Subtrahends><Dependency path="/deductionsForQbiIncomeLimit" /></Subtrahends>
         </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/deductionsForQbiIncomeLimit">
+      <Description>Deductions used in Form 8995 line 11. IRC §68(c) excludes the 37% itemized deduction limit from this calculation.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><Dependency path="/wantsStandardDeduction" /></When>
+            <Then><Dependency path="/deductionsOtherThanQbi" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dependency module="scheduleA" path="/scheduleAItemizedWorksheetLine1" /></Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 
     <Fact path="/qualifiedBusinessIncomeDeduction">
       <Name>Qualified business income deduction</Name>
-      <Description>Qualified business income deduction for Form 1040 line 13 (line 13b in 2026).</Description>
+      <Description>Qualified business income deduction for Form 1040 line 13 (line 13b in the current TY2026 draft).</Description>
       <Derived>
         <Dependency module="form8995" path="/form8995Line15" />
       </Derived>
@@ -204,39 +220,82 @@
     <Fact path="/deductionsOtherThanQbi">
       <Description>Deductions included in Form 1040 line 14 other than the QBI deduction.</Description>
       <Derived>
-        <Dependency path="/standardOrItemizedDeductions" />
+        <Add>
+          <Dependency path="/standardOrItemizedDeductions" />
+          <Dependency path="/nonItemizerCharitableDeduction" />
+        </Add>
       </Derived>
     </Fact>
 
     <Fact path="/wantsStandardDeduction">
       <Name>Wants standard deduction</Name>
-      <Description>Will the taxpayer take the standard deduction?</Description>
-
+      <Description>Whether the standard deduction plus the non-itemizer charitable deduction (Form 1040 line 12f) is at least as large as Schedule A line 18. The 2026 draft Schedule A instructions (line 19 tip) say to consider line 12f when deciding whether to itemize. Ties take the standard deduction.</Description>
       <Derived>
-        <True />
+        <GreaterThanOrEqual>
+          <Left>
+            <Add>
+              <Round>
+                <Dependency module="standardDeduction" path="/standardDeduction" />
+              </Round>
+              <Dependency module="scheduleA" path="/scheduleANonItemizerCharity" />
+            </Add>
+          </Left>
+          <Right>
+            <Dependency module="scheduleA" path="/scheduleALine18" />
+          </Right>
+        </GreaterThanOrEqual>
+      </Derived>
+    </Fact>
+
+    <Fact path="/nonItemizerCharitableDeduction">
+      <Description>Cash charitable deduction for Form 1040 line 12f when the standard deduction is selected.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/wantsStandardDeduction" />
+            </When>
+            <Then>
+              <Dependency module="scheduleA" path="/scheduleANonItemizerCharity" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 
     <Fact path="/standardOrItemizedDeductions">
       <Name>Standard or itemized deductions</Name>
-      <Description>The taxpayer's choice of standard or itemized deductions as reported on line 12
-        of Form 1040.
-        Currently only the standard deduction is supported.</Description>
+      <Description>Form 1040 line 12e in TY2026 (line 12 in TY2024).</Description>
       <Export mef="true" />
-
       <Derived>
-        <Round>
-          <Switch>
-            <Case>
-              <When>
-                <Dependency path="/wantsStandardDeduction" />
-              </When>
-              <Then>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/wantsStandardDeduction" />
+            </When>
+            <Then>
+              <Round>
                 <Dependency module="standardDeduction" path="/standardDeduction" />
-              </Then>
-            </Case>
-          </Switch>
-        </Round>
+              </Round>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency module="scheduleA" path="/scheduleALine18" />
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 

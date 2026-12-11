@@ -300,8 +300,15 @@ $6. Found by the M3b review.
 Form 8960 line 9b lets an itemizer subtract the part of state and local
 income tax that is allocable to investment income. It can only apply
 once itemized deductions exist (M6), so M4 sets it to 0. That overstates
-NIIT only if you itemize. M6 revisits it with the allocation method in
-the Form 8960 instructions.
+NIIT only if you itemize.
+
+**Owner decision needed (still 0 after M6a).** The Form 8960 instructions
+allow "any reasonable method" to allocate state income tax to investment
+income. A common choice is the ratio of investment income to AGI, times
+the state income tax deducted on Schedule A after the SALT cap. That is
+a judgment call on ambiguous treatment, so it waits for the owner.
+Leaving it at 0 only ever overstates NIIT, by about 3.8% of the
+allocable tax.
 
 ### T9. REIT dividends in 1099-DIV box 5 are assumed to meet the holding period (review: pending)
 
@@ -311,6 +318,27 @@ without checking that. The engine takes box 5 as reported, the same way
 it takes box 1b (qualified dividends), which has a similar test. For
 long-held fund positions this is safe. Short-term trading around
 ex-dividend dates would need box 5 reduced by hand.
+
+### T11. Schedule A modeling choices in M6a (review: pending)
+
+- **Debt measure.** Mortgage acquisition debt uses Form 1098 box 2 (the
+  balance on January 1, or at origination). Interest is fully deductible
+  only if debt stays within the limit at all times in the year, and
+  amortizing balances only fall, so box 2 is a safe screen. Draws on a
+  HELOC or construction loan during the year are not modeled.
+- **Grandfathered loans.** Loans on or before December 15, 2017 get the
+  $1,000,000 limit. Binding-contract and refinance exceptions are not
+  modeled: such loans count as new debt, which errors rather than
+  misstates. The limits are statutory, kept in `scheduleA.xml`. MFS
+  halves are dormant until non-single filers are supported.
+- **SALT rounding.** Worksheet line 7 (30% of the excess) is rounded to
+  whole dollars before line 8, as every worksheet line is when rounding.
+  At $505,005 of income this gives $40,398, against $40,399 if only the
+  final line were rounded. Both follow the IRS rule, and the difference is
+  at most $1 of deduction.
+- **Out of scope.** Local income tax, state tax withheld on 1099s,
+  mortgage insurance (line 8d; errors if entered), medical expenses,
+  investment interest and the sales-tax election.
 
 ### T1. OBBBA's Schedule 1-A deductions are not modeled (review: pending)
 

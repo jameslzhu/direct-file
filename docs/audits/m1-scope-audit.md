@@ -80,10 +80,10 @@ This report evaluates a synthetic TY2024 W-2 return. The static dependency closu
 - `/eitherFilerUSCitizenOrNational`. [filers.xml:4997](../../direct-file/backend/src/main/resources/tax/filers.xml#L4997) · `/secondaryFilerIsCitizenOrNational`. [filers.xml:5068](../../direct-file/backend/src/main/resources/tax/filers.xml#L5068)
 - `/filers/*/isEligibleForSaversCredit`. [filers.xml:5311](../../direct-file/backend/src/main/resources/tax/filers.xml#L5311) · `/eligibleForMFJ`. [filingStatus.xml:512](../../direct-file/backend/src/main/resources/tax/filingStatus.xml#L512)
 - `/form1099Rs/*/belongsToSecondaryFiler`. [form1099Rs.xml:83](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L83) · `/secondaryFiler1099Rs`. [form1099Rs.xml:833](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L833)
-- `/secondaryFiler1099RsReportedOnSaversCredit`. [form1099Rs.xml:910](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L910) · `/formW2s/*/belongsToSecondaryFiler`. [formW2s.xml:6245](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6245)
-- `/secondaryFilerWages`. [formW2s.xml:6457](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6457) · `/secondaryFilerHasW2WagesGreaterThan0`. [formW2s.xml:6468](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6468)
-- `/secondaryFilerTotalHsaContributionsFromW2s`. [formW2s.xml:6484](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6484) · `/hasSecondaryFilerHsaContributionsFromW2s`. [formW2s.xml:6494](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6494)
-- `/secondaryFilerW2s`. [formW2s.xml:6600](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6600) · `/MFJSpouseCombatPay`. [formW2s.xml:6697](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6697)
+- `/secondaryFiler1099RsReportedOnSaversCredit`. [form1099Rs.xml:910](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L910) · `/formW2s/*/belongsToSecondaryFiler`. [formW2s.xml:6300](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6300)
+- `/secondaryFilerWages`. [formW2s.xml:6512](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6512) · `/secondaryFilerHasW2WagesGreaterThan0`. [formW2s.xml:6523](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6523)
+- `/secondaryFilerTotalHsaContributionsFromW2s`. [formW2s.xml:6539](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6539) · `/hasSecondaryFilerHsaContributionsFromW2s`. [formW2s.xml:6549](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6549)
+- `/secondaryFilerW2s`. [formW2s.xml:6655](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6655) · `/MFJSpouseCombatPay`. [formW2s.xml:6752](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L6752)
 - `/flowSecondaryFilerHasNoHsaContributionsOnW2andMFJ`. [hsa.xml:67](../../direct-file/backend/src/main/resources/tax/hsa.xml#L67) · `/filers/*/mayHaveHsaContributionsNotConsideringKos`. [hsa.xml:589](../../direct-file/backend/src/main/resources/tax/hsa.xml#L589)
 - `/secondaryFilerHadNonW2HsaActivity`. [hsa.xml:860](../../direct-file/backend/src/main/resources/tax/hsa.xml#L860) · `/someFilerHasSomeHsaActivityNotConsideringKos`. [hsa.xml:876](../../direct-file/backend/src/main/resources/tax/hsa.xml#L876)
 - `/filers/*/hsaContributionsW2sTotal`. [hsa.xml:1605](../../direct-file/backend/src/main/resources/tax/hsa.xml#L1605) · `/hsaTotalDeductibleAmount`. [hsa.xml:1820](../../direct-file/backend/src/main/resources/tax/hsa.xml#L1820)
@@ -120,7 +120,7 @@ Single-literal formulas in the total-tax dependency closure, including fixed tax
 - `/edcMaxSingleHohQssNontaxableLimit` = `5000`. [elderlyAndDisabled.xml:519](../../direct-file/backend/src/main/resources/tax/elderlyAndDisabled.xml#L519) · `/edcMaxMfsNontaxableLimit` = `3750`. [elderlyAndDisabled.xml:528](../../direct-file/backend/src/main/resources/tax/elderlyAndDisabled.xml#L528)
 - `/edcMaxMfjBothNontaxableLimit` = `7500`. [elderlyAndDisabled.xml:537](../../direct-file/backend/src/main/resources/tax/elderlyAndDisabled.xml#L537) · `/edcMaxMfjOnlyOneNontaxableLimit` = `5000`. [elderlyAndDisabled.xml:546](../../direct-file/backend/src/main/resources/tax/elderlyAndDisabled.xml#L546)
 - `/form1099Miscs/*/isAlaskaPfd` = `true`. [form1099Misc.xml:119](../../direct-file/backend/src/main/resources/tax/form1099Misc.xml#L119) · `/form8960Line9b` = `0`. [form8960.xml:43](../../direct-file/backend/src/main/resources/tax/form8960.xml#L43)
-- `/form8995Line7` = `0`. [form8995.xml:17](../../direct-file/backend/src/main/resources/tax/form8995.xml#L17) · `/maxMFSMedicareWages` = `125000`. [formW2s.xml:296](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L296)
+- `/form8995Line7` = `0`. [form8995.xml:18](../../direct-file/backend/src/main/resources/tax/form8995.xml#L18) · `/maxMFSMedicareWages` = `125000`. [formW2s.xml:296](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L296)
 - `/maxMFJMedicareWages` = `250000`. [formW2s.xml:304](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L304) · `/maxNonMFSorMFJMedicareWages` = `200000`. [formW2s.xml:312](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L312)
 - `/filers/*/hsaFundingDistributionsTotal` = `0`. [hsa.xml:619](../../direct-file/backend/src/main/resources/tax/hsa.xml#L619) · `/filers/*/hadCoverageDisqualifyingHsaContributions` = `false`. [hsa.xml:1124](../../direct-file/backend/src/main/resources/tax/hsa.xml#L1124)
 - `/primaryFilerUnreportedHouseholdWages` = `0`. [income.xml:194](../../direct-file/backend/src/main/resources/tax/income.xml#L194) · `/secondaryFilerUnreportedHouseholdWages` = `0`. [income.xml:206](../../direct-file/backend/src/main/resources/tax/income.xml#L206)
@@ -145,7 +145,7 @@ Single-literal formulas in the total-tax dependency closure, including fixed tax
 - `/maxIncomeForNonMFJStudentLoanInterestDeduction` = `95000`. [studentLoanAdjustment.xml:125](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L125) · `/maxIncomeForMFJStudentLoanInterestDeduction` = `195000`. [studentLoanAdjustment.xml:135](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L135)
 - `/maxStudentLoadDeduction` = `2500`. [studentLoanAdjustment.xml:186](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L186) · `/studentLoanPhaseOutStart` = `80000`. [studentLoanAdjustment.xml:258](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L258)
 - `/studentLoanPhaseOutStartMfj` = `165000`. [studentLoanAdjustment.xml:271](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L271) · `/studentLoanPhaseOutComplete` = `95000`. [studentLoanAdjustment.xml:284](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L284)
-- `/studentLoanPhaseOutCompleteMfj` = `195000`. [studentLoanAdjustment.xml:297](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L297) · `/wantsStandardDeduction` = `true`. [taxCalculations.xml:211](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L211)
+- `/studentLoanPhaseOutCompleteMfj` = `195000`. [studentLoanAdjustment.xml:297](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L297)
 
 ## Dead stubs
 
@@ -166,10 +166,10 @@ No other fact depends on these single-literal formulas. Replacing them alone doe
 - `/1095As/*/slcspPremiumPlaceholderSep` = `0`. [ptc.xml:5554](../../direct-file/backend/src/main/resources/tax/ptc.xml#L5554) · `/1095As/*/slcspPremiumPlaceholderOct` = `0`. [ptc.xml:5561](../../direct-file/backend/src/main/resources/tax/ptc.xml#L5561)
 - `/1095As/*/slcspPremiumPlaceholderNov` = `0`. [ptc.xml:5568](../../direct-file/backend/src/main/resources/tax/ptc.xml#L5568) · `/1095As/*/slcspPremiumPlaceholderDec` = `0`. [ptc.xml:5575](../../direct-file/backend/src/main/resources/tax/ptc.xml#L5575)
 - `/saversMaxCreditAmountNotMFJ` = `1000`. [saversCredits.xml:925](../../direct-file/backend/src/main/resources/tax/saversCredits.xml#L925) · `/maximumSocialSecurityBenefitsRepaidSupported` = `3000`. [socialSecurity.xml:199](../../direct-file/backend/src/main/resources/tax/socialSecurity.xml#L199)
-- `/socialSecurityLumpSum` = `false`. [socialSecurity.xml:892](../../direct-file/backend/src/main/resources/tax/socialSecurity.xml#L892) · `/form8814Included` = `false`. [taxCalculations.xml:269](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L269)
-- `/form4972Included` = `false`. [taxCalculations.xml:277](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L277) · `/formOtherIncluded` = `false`. [taxCalculations.xml:285](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L285)
-- `/otherFormName` = `""`. [taxCalculations.xml:293](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L293) · `/form8888Attached` = `false`. [taxCalculations.xml:3831](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3831)
-- `/appliedToNextYearEstimated` = `0`. [taxCalculations.xml:3839](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3839) · `/minimumUnemploymentCompensation` = `10`. [unemployment.xml:833](../../direct-file/backend/src/main/resources/tax/unemployment.xml#L833)
+- `/socialSecurityLumpSum` = `false`. [socialSecurity.xml:892](../../direct-file/backend/src/main/resources/tax/socialSecurity.xml#L892) · `/form8814Included` = `false`. [taxCalculations.xml:328](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L328)
+- `/form4972Included` = `false`. [taxCalculations.xml:336](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L336) · `/formOtherIncluded` = `false`. [taxCalculations.xml:344](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L344)
+- `/otherFormName` = `""`. [taxCalculations.xml:352](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L352) · `/form8888Attached` = `false`. [taxCalculations.xml:3890](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3890)
+- `/appliedToNextYearEstimated` = `0`. [taxCalculations.xml:3898](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3898) · `/minimumUnemploymentCompensation` = `10`. [unemployment.xml:833](../../direct-file/backend/src/main/resources/tax/unemployment.xml#L833)
 
 ## Incomplete facts in the total-tax closure
 
@@ -236,7 +236,7 @@ No other fact depends on these single-literal formulas. Replacing them alone doe
 - `/formW2s/*/457bDeferrals` (1/1 items), `/formW2s/*/457bDeferralsRounded` (1/1 items), `/formW2s/*/501c18Deferrals` (1/1 items), `/formW2s/*/501c18DeferralsRounded` (1/1 items)
 - `/formW2s/*/writableCombatPay` (1/1 items), `/formW2s/*/simpleContributions` (1/1 items), `/formW2s/*/simpleContributionsRounded` (1/1 items), `/formW2s/*/employerHsaContributions` (1/1 items)
 - `/formW2s/*/roth401kContributions` (1/1 items), `/formW2s/*/roth401kContributionsRounded` (1/1 items), `/formW2s/*/roth403bContributions` (1/1 items), `/formW2s/*/roth403bContributionsRounded` (1/1 items)
-- `/formW2s/*/roth457bContributions` (1/1 items), `/formW2s/*/roth457bContributionsRounded` (1/1 items)
+- `/formW2s/*/roth457bContributions` (1/1 items), `/formW2s/*/roth457bContributionsRounded` (1/1 items), `/formW2s/*/writableStateWithholding` (1/1 items)
 
 ### [hsa.xml](../../direct-file/backend/src/main/resources/tax/hsa.xml)
 
@@ -302,6 +302,10 @@ No other fact depends on these single-literal formulas. Replacing them alone doe
 - `/primaryFilerIraAndAbleContributions`, `/primaryFilersDeferralsAndContributions`, `/primaryFilerTotalContributions`, `/primaryFilerTotalContributionsLessDistributions`
 - `/primaryFilerMaxCreditCalc`, `/combinedCreditLimit`, `/ratioedCombinedCreditLimit`
 
+### [scheduleA.xml](../../direct-file/backend/src/main/resources/tax/scheduleA.xml)
+
+- `/priorYearStateBalancePaid`, `/realEstateTaxes`, `/personalPropertyTaxes`
+
 ### [standardDeduction.xml](../../direct-file/backend/src/main/resources/tax/standardDeduction.xml)
 
 - `/secondaryFilerIs65OrOlderForDeduction`
@@ -318,8 +322,9 @@ No other fact depends on these single-literal formulas. Replacing them alone doe
 - `/dependentCreditPhaseout`. [ctcOdc.xml:390](../../direct-file/backend/src/main/resources/tax/ctcOdc.xml#L390)
 - `/edcHalfMagi`. [elderlyAndDisabled.xml:1334](../../direct-file/backend/src/main/resources/tax/elderlyAndDisabled.xml#L1334)
 - `/netEdcAmount`. [elderlyAndDisabled.xml:1416](../../direct-file/backend/src/main/resources/tax/elderlyAndDisabled.xml#L1416)
-- `/form8995Line9`. [form8995.xml:35](../../direct-file/backend/src/main/resources/tax/form8995.xml#L35)
-- `/form8995Line14`. [form8995.xml:75](../../direct-file/backend/src/main/resources/tax/form8995.xml#L75)
+- `/form8995Line9`. [form8995.xml:36](../../direct-file/backend/src/main/resources/tax/form8995.xml#L36)
+- `/form8995Line14`. [form8995.xml:76](../../direct-file/backend/src/main/resources/tax/form8995.xml#L76)
+- `/itemizedQbiDeduction`. [form8995.xml:115](../../direct-file/backend/src/main/resources/tax/form8995.xml#L115)
 - `/householdIncomeAsPercent`. [ptc.xml:1392](../../direct-file/backend/src/main/resources/tax/ptc.xml#L1392)
 - `/applicableFigure`. [ptc.xml:1476](../../direct-file/backend/src/main/resources/tax/ptc.xml#L1476)
 - `/ptcAnnualContributionAmount`. [ptc.xml:1671](../../direct-file/backend/src/main/resources/tax/ptc.xml#L1671)
@@ -327,16 +332,17 @@ No other fact depends on these single-literal formulas. Replacing them alone doe
 - `/qdcgLine21`. [qdcgWorksheet.xml:319](../../direct-file/backend/src/main/resources/tax/qdcgWorksheet.xml#L319)
 - `/ratioedCombinedCreditLimit`. [saversCredits.xml:1022](../../direct-file/backend/src/main/resources/tax/saversCredits.xml#L1022)
 - `/foreignTaxCreditRequiresForm1116`. [schedule3.xml:65](../../direct-file/backend/src/main/resources/tax/schedule3.xml#L65)
+- `/scheduleASaltCapReduction`. [scheduleA.xml:271](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L271)
 - `/sdtwLine31`. [scheduleDTaxWorksheet.xml:883](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L883)
 - `/sdtwLine34`. [scheduleDTaxWorksheet.xml:968](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L968)
 - `/sdtwLine40`. [scheduleDTaxWorksheet.xml:1141](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L1141)
 - `/sdtwLine43`. [scheduleDTaxWorksheet.xml:1229](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L1229)
-- `/roundedTaxableIncome`. [taxCalculations.xml:301](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L301)
-- `/roundedQdcgLine5`. [taxCalculations.xml:443](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L443)
-- `/ordinaryRateScheduleOnTaxableIncome`. [taxCalculations.xml:585](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L585)
-- `/ordinaryRateScheduleOnQdcgLine5`. [taxCalculations.xml:1455](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L1455)
-- `/roundedSdtwLine21`. [taxCalculations.xml:2393](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2393)
-- `/ordinaryRateScheduleOnSdtwLine21`. [taxCalculations.xml:2532](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2532)
+- `/roundedTaxableIncome`. [taxCalculations.xml:360](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L360)
+- `/roundedQdcgLine5`. [taxCalculations.xml:502](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L502)
+- `/ordinaryRateScheduleOnTaxableIncome`. [taxCalculations.xml:644](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L644)
+- `/ordinaryRateScheduleOnQdcgLine5`. [taxCalculations.xml:1514](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L1514)
+- `/roundedSdtwLine21`. [taxCalculations.xml:2452](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2452)
+- `/ordinaryRateScheduleOnSdtwLine21`. [taxCalculations.xml:2591](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2591)
 
 ## Add and Subtract mixing Rational and Dollar
 

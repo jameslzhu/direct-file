@@ -41,7 +41,7 @@
     </Fact>
 
     <Fact path="/form8960Line9b">
-      <Description>2026 draft Form 8960 line 9b, state and local income taxes allocable to investment income. Zero while itemized deductions are deferred to M6 (decision T8).</Description>
+      <Description>2026 draft Form 8960 line 9b, state and local income taxes allocable to investment income. Zero pending a decision on allocation (T8).</Description>
       <Derived>
         <Dollar>0</Dollar>
       </Derived>

@@ -1,6 +1,6 @@
 import { v5 as uuidV5 } from 'uuid';
 import type { TaxYear } from '../taxYear.js';
-import { answerDefaults, dividendBoxFacts, interestBoxFacts } from './schema.js';
+import { answerDefaults, dividendBoxFacts, interestBoxFacts, scheduleATaxInputs } from './schema.js';
 import type { ReturnInput } from './schema.js';
 
 const namespace = '9ffb5b12-9ef2-49e8-aa21-1ba7aa3f3416';
@@ -18,6 +18,21 @@ function wrap(type: string, item: unknown) {
   return { $type: `gov.irs.factgraph.persisters.${type}Wrapper`, item };
 }
 
+function addCollection<T>(
+  facts: Record<string, unknown>,
+  collection: string,
+  items: readonly T[],
+  fields: (item: T) => Record<string, unknown>,
+): void {
+  const ids = items.map((_, index) => uuidV5(`${collection}/${index}`, namespace));
+  facts[collection] = wrap('Collection', { items: ids });
+  items.forEach((item, index) => {
+    for (const [name, value] of Object.entries(fields(item))) {
+      facts[`${collection}/#${ids[index]}/${name}`] = value;
+    }
+  });
+}
+
 function addStatements<Box extends string>(
   facts: Record<string, unknown>,
   collection: string,
@@ -25,18 +40,15 @@ function addStatements<Box extends string>(
   boxFacts: Record<Box, string>,
   itemFacts: Record<string, unknown> = {},
 ): void {
-  const ids = statements.map((_, index) => uuidV5(`${collection}/${index}`, namespace));
-  facts[collection] = wrap('Collection', { items: ids });
-  statements.forEach((statement, index) => {
-    const path = `${collection}/#${ids[index]}`;
-    facts[`${path}/payer`] = wrap('String', statement.payer);
-    for (const [name, value] of Object.entries(itemFacts)) facts[`${path}/${name}`] = value;
+  addCollection(facts, collection, statements, (statement) => {
+    const fields: Record<string, unknown> = { payer: wrap('String', statement.payer), ...itemFacts };
     for (const box of Object.keys(boxFacts) as Box[]) {
       const value = statement[box];
-      facts[`${path}/${boxFacts[box]}`] = typeof value === 'boolean'
+      fields[boxFacts[box]] = typeof value === 'boolean'
         ? wrap('Boolean', value)
         : wrap('Dollar', value.toFixed(2));
     }
+    return fields;
   });
 }
 
@@ -83,7 +95,29 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     facts[`${path}/writableOasdiWages`] = wrap('Dollar', w2.socialSecurityWages.toFixed(2));
     facts[`${path}/writableMedicareWages`] = wrap('Dollar', w2.medicareWages.toFixed(2));
     facts[`${path}/writableMedicareWithholding`] = wrap('Dollar', w2.medicareWithheld.toFixed(2));
+    if (w2.stateWithholding !== undefined) {
+      facts[`${path}/writableStateWithholding`] = wrap('Dollar', w2.stateWithholding.toFixed(2));
+    }
   });
+  for (const field of scheduleATaxInputs) {
+    const value = input[field];
+    if (value !== undefined) facts[`/${field}`] = wrap('Dollar', value.toFixed(2));
+  }
+  addCollection(facts, '/stateEstimatedPayments', input.stateEstimatedPayments ?? [], ({ date, amount }) => ({
+    date: wrap('Day', { date }),
+    amount: wrap('Dollar', amount.toFixed(2)),
+  }));
+  addCollection(facts, '/mortgages', input.mortgages ?? [], (mortgage) => ({
+    interest: wrap('Dollar', mortgage.interest.toFixed(2)),
+    points: wrap('Dollar', mortgage.points.toFixed(2)),
+    outstandingPrincipal: wrap('Dollar', mortgage.outstandingPrincipal.toFixed(2)),
+    originationDate: wrap('Day', { date: mortgage.originationDate }),
+  }));
+  addCollection(facts, '/charitableCash', input.charitableCash ?? [], (gift) => ({
+    organization: wrap('String', gift.organization),
+    amount: wrap('Dollar', gift.amount.toFixed(2)),
+    isDonorAdvisedFund: wrap('Boolean', gift.type === 'daf'),
+  }));
   addStatements(facts, '/interestReports', input.form1099Ints ?? [], interestBoxFacts, {
     filer: wrap('CollectionItem', { id: filerId }),
     has1099: wrap('Boolean', true),

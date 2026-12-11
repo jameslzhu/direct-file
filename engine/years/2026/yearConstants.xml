@@ -978,5 +978,104 @@
         <Dollar>201750</Dollar>
       </Derived>
     </Fact>
+
+    <Fact path="/scheduleATaxYearStart">
+      <Description>Start of the calendar year for determining when state estimated taxes were paid.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Day>2026-01-01</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleATaxYearEnd">
+      <Description>End of the calendar year for determining when state estimated taxes were paid.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Day>2026-12-31</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saltDeductionMaximum">
+      <Description>Schedule A line 5e cap before any phase-down. https://www.irs.gov/pub/irs-dft/i1040sca--dft.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>40400</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saltDeductionMinimumCap">
+      <Description>Schedule A line 5e floor on the maximum deduction. TY2026 SALT limitation worksheet. https://www.irs.gov/pub/irs-dft/i1040sca--dft.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>10000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saltDeductionPhaseDownThreshold">
+      <Description>SALT limitation worksheet line 5. https://www.irs.gov/pub/irs-dft/i1040sca--dft.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>505000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saltDeductionPhaseDownThresholdMfs">
+      <Description>SALT limitation worksheet line 5 for married filing separately. https://www.irs.gov/pub/irs-dft/i1040sca--dft.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>252500</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleASaltPhaseDownRate">
+      <Description>SALT limitation worksheet line 7. https://www.irs.gov/pub/irs-dft/i1040sca--dft.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Rational>3/10</Rational>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleACharityFloorRateNumerator">
+      <Description>Charitable Contribution Limitation Worksheet line 6. The rate is 1/200. https://www.irs.gov/pub/irs-dft/i1040sca--dft.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Int>1</Int>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleAItemizedLimitRateNumerator">
+      <Description>Itemized Deduction Worksheet line 8. The rate is 27/500. https://www.irs.gov/pub/irs-dft/i1040sca--dft.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Int>27</Int>
+      </Derived>
+    </Fact>
+
+    <Fact path="/nonItemizerCharityLimitSingle">
+      <Description>Form 1040 line 12f maximum except for joint filers. https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>1000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/nonItemizerCharityLimitMfj">
+      <Description>Form 1040 line 12f maximum for joint filers. https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+      <Derived>
+        <Dollar>2000</Dollar>
+      </Derived>
+    </Fact>
   </Facts>
 </FactDictionaryModule>

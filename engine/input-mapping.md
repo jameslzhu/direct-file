@@ -136,6 +136,47 @@ The secondary item lets `/secondaryFilerWages` sum an empty set of W-2s.
 | `/formW2s` | A collection of W-2 UUIDs in YAML order |
 | `/formW2s/#id/filer` | A reference to the primary filer UUID |
 
+## Schedule A
+
+The Schedule A lists, standalone tax amounts, and W-2 state withholding are
+optional. The lists map to `/stateEstimatedPayments`, `/mortgages`, and
+`/charitableCash` and default to empty. Enter dollar amounts with up to two
+decimal places and dates in `YYYY-MM-DD` format.
+
+| YAML field | Direct File fact | Form location or treatment |
+| --- | --- | --- |
+| `w2s[].stateWithholding` | `/formW2s/#id/writableStateWithholding` | Form W-2 box 17, Schedule A line 5a |
+| `stateEstimatedPayments[].date` | `/stateEstimatedPayments/#id/date` | Required actual payment date. Only payments made in the return year count on line 5a |
+| `stateEstimatedPayments[].amount` | `/stateEstimatedPayments/#id/amount` | Required state estimated tax payment amount, line 5a |
+| `priorYearStateBalancePaid` | `/priorYearStateBalancePaid` | Prior-year state return balance paid during the return year, line 5a |
+| `realEstateTaxes` | `/realEstateTaxes` | Deductible real estate taxes paid, line 5b |
+| `personalPropertyTaxes` | `/personalPropertyTaxes` | Deductible personal property taxes paid, line 5c |
+| `mortgages[].interest` | `/mortgages/#id/interest` | Form 1098 box 1, line 8a. Defaults to zero |
+| `mortgages[].points` | `/mortgages/#id/points` | Deductible points from Form 1098 box 6, line 8a. Defaults to zero |
+| `mortgages[].outstandingPrincipal` | `/mortgages/#id/outstandingPrincipal` | Required Form 1098 box 2 balance for the line 8a debt limit |
+| `mortgages[].originationDate` | `/mortgages/#id/originationDate` | Required Form 1098 box 3 date for the line 8a debt limit |
+| `mortgages[].mortgageInsurancePremiums` | | Form 1098 box 5, line 8d. A positive amount triggers an error |
+| `charitableCash[].organization` | `/charitableCash/#id/organization` | Required recipient name for the cash gift on line 11 |
+| `charitableCash[].amount` | `/charitableCash/#id/amount` | Required cash gift amount, line 11 |
+| `charitableCash[].type` | `/charitableCash/#id/isDonorAdvisedFund` | Required `public` or `daf`. Both count on line 11 when itemizing. Only `public` counts toward TY2026 Form 1040 line 12f |
+
+Sum multiple box 17 rows on the same W-2 into that W-2's `stateWithholding`.
+For a TY2026 return, record a January 2026 payment of Q4 2025 estimated tax
+only in `stateEstimatedPayments`, using its actual payment date.
+
+Report only acquisition debt on a main or second home. Cash-out refinance
+and home-equity debt for other uses are outside scope. The engine measures
+debt using Form 1098 box 2, the balance on January 1 or at origination, and
+applies the debt limit using the reported origination dates.
+
+Use `public` only for eligible public charities. Section 509(a)(3) supporting
+organizations and private foundations have no supported YAML type. Use `daf`
+for gifts to donor-advised funds.
+
+Schedule A excludes local income tax (W-2 box 19), state tax withheld on Forms
+1099, mortgage insurance premiums (Form 1098 box 5, Schedule A line 8d), medical
+expenses, investment interest, and the sales-tax election.
+
 ## Answers
 
 `answers` is optional. The CLI prints each omitted answer and its default
@@ -168,3 +209,10 @@ flow completeness and missing display fields. The scope audit shows both.
 `/flowIsKnockedOut` when it fires. It prints a count of unresolved tax-scope
 checks and lists their paths with `--verbose`. `eval` separately warns whenever `/totalTax` is
 incomplete and names `/totalTaxIsIncomplete` when the submission check fires.
+
+Schedule A scope checks raise errors for the following facts.
+
+| Fact | Error |
+| --- | --- |
+| `/scheduleAMortgageLimitExceeded` | Mortgage interest with acquisition debt above the limit requires the Publication 936 worksheet and is not supported |
+| `/scheduleACashCharityLimitExceeded` | Cash charitable contributions exceeding 60% of AGI are not supported |
