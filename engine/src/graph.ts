@@ -1,4 +1,5 @@
 import { getFactWritableTypes, getKnockoutChecks } from './dictionary.js';
+import { charitableCarryoverYears } from './input/schema.js';
 import { sfg } from './scalajs.js';
 import type { ConcretePath, FactDictionary, FactGraph } from './scalajs.js';
 
@@ -73,6 +74,29 @@ export function buildGraph(dictionary: FactDictionary, persisterFacts: Record<st
       (concretePaths(graph, '/form1099Qs/*')?.length ?? 0) > 0 &&
       !readFact(graph, '/qualifiedEducationExpenses').complete) {
     throw new Error('qualifiedEducationExpenses is required with Forms 1099-Q');
+  }
+  const charitableCarryovers = Object.hasOwn(persisterFacts, '/charitableCarryovers')
+    ? concretePaths(graph, '/charitableCarryovers/*') ?? [] : [];
+  if (charitableCarryovers.length > 0) {
+    const yearStart = readFact(graph, '/scheduleATaxYearStart');
+    if (!yearStart.complete) throw new Error('Missing tax year for charitable carryover');
+    const taxYear = Number(yearStart.value.slice(0, 4));
+    for (const path of charitableCarryovers) {
+      const contributionYear = readFact(graph, `${path}/contributionYear`);
+      if (!contributionYear.complete) throw new Error(`${path}: missing charitable carryover contribution year`);
+      if (taxYear - Number(contributionYear.value) > charitableCarryoverYears) {
+        throw new Error(`${path}: expired charitable carryover from ${contributionYear.value} for tax year ${taxYear}`);
+      }
+    }
+    const floorRate = readFact(graph, '/scheduleACharityFloorRateNumerator');
+    if (floorRate.complete && Number(floorRate.value) > 0) {
+      throw new Error('charitable carryover applied in a 0.5%-floor year (TY2026+): needs owner decision T13');
+    }
+    const standard = readFact(graph, '/wantsStandardDeduction');
+    if (!standard.complete) throw new Error('Incomplete deduction choice for charitable carryover');
+    if (standard.value === 'true') {
+      throw new Error('charitable carryover in a standard-deduction year not supported');
+    }
   }
   if (Object.hasOwn(persisterFacts, '/form8960Line9bOverride')) {
     const override = readFact(graph, '/form8960Line9bOverride');

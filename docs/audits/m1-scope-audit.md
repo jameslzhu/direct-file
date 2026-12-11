@@ -137,15 +137,15 @@ Single-literal formulas in the total-tax dependency closure, including fixed tax
 - `/unfilteredSecondaryFilerIraAndAbleContributions` = `0`. [saversCredits.xml:534](../../direct-file/backend/src/main/resources/tax/saversCredits.xml#L534) · `/saversMaxCreditLimit` = `2000`. [saversCredits.xml:932](../../direct-file/backend/src/main/resources/tax/saversCredits.xml#L932)
 - `/sched3Line3` = `0`. [schedule3.xml:142](../../direct-file/backend/src/main/resources/tax/schedule3.xml#L142) · `/sched3Line5b` = `0`. [schedule3.xml:150](../../direct-file/backend/src/main/resources/tax/schedule3.xml#L150)
 - `/sched3Line6f` = `0`. [schedule3.xml:158](../../direct-file/backend/src/main/resources/tax/schedule3.xml#L158) · `/sched3Line6l` = `0`. [schedule3.xml:166](../../direct-file/backend/src/main/resources/tax/schedule3.xml#L166)
-- `/sched3Line6m` = `0`. [schedule3.xml:174](../../direct-file/backend/src/main/resources/tax/schedule3.xml#L174) · `/scheduleALine14` = `0`. [scheduleA.xml:1444](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L1444)
-- `/rateGain28Line2` = `0`. [scheduleDTaxWorksheet.xml:13](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L13) · `/rateGain28Line3` = `0`. [scheduleDTaxWorksheet.xml:20](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L20)
-- `/unrecaptured1250Line7` = `0`. [scheduleDTaxWorksheet.xml:129](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L129) · `/unrecaptured1250Line8` = `0`. [scheduleDTaxWorksheet.xml:136](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L136)
-- `/unrecaptured1250Line10` = `0`. [scheduleDTaxWorksheet.xml:160](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L160) · `/unrecaptured1250Line12` = `0`. [scheduleDTaxWorksheet.xml:174](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L174)
-- `/sdtwLine3` = `0`. [scheduleDTaxWorksheet.xml:383](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L383) · `/sdtwLine4` = `0`. [scheduleDTaxWorksheet.xml:390](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L390)
-- `/socialSecurityReports/*/formType` = `SSA-1099`. [socialSecurity.xml:380](../../direct-file/backend/src/main/resources/tax/socialSecurity.xml#L380) · `/maxIncomeForNonMFJStudentLoanInterestDeduction` = `95000`. [studentLoanAdjustment.xml:125](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L125)
-- `/maxIncomeForMFJStudentLoanInterestDeduction` = `195000`. [studentLoanAdjustment.xml:135](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L135) · `/maxStudentLoadDeduction` = `2500`. [studentLoanAdjustment.xml:186](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L186)
-- `/studentLoanPhaseOutStart` = `80000`. [studentLoanAdjustment.xml:258](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L258) · `/studentLoanPhaseOutStartMfj` = `165000`. [studentLoanAdjustment.xml:271](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L271)
-- `/studentLoanPhaseOutComplete` = `95000`. [studentLoanAdjustment.xml:284](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L284) · `/studentLoanPhaseOutCompleteMfj` = `195000`. [studentLoanAdjustment.xml:297](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L297)
+- `/sched3Line6m` = `0`. [schedule3.xml:174](../../direct-file/backend/src/main/resources/tax/schedule3.xml#L174) · `/rateGain28Line2` = `0`. [scheduleDTaxWorksheet.xml:13](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L13)
+- `/rateGain28Line3` = `0`. [scheduleDTaxWorksheet.xml:20](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L20) · `/unrecaptured1250Line7` = `0`. [scheduleDTaxWorksheet.xml:129](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L129)
+- `/unrecaptured1250Line8` = `0`. [scheduleDTaxWorksheet.xml:136](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L136) · `/unrecaptured1250Line10` = `0`. [scheduleDTaxWorksheet.xml:160](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L160)
+- `/unrecaptured1250Line12` = `0`. [scheduleDTaxWorksheet.xml:174](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L174) · `/sdtwLine3` = `0`. [scheduleDTaxWorksheet.xml:383](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L383)
+- `/sdtwLine4` = `0`. [scheduleDTaxWorksheet.xml:390](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L390) · `/socialSecurityReports/*/formType` = `SSA-1099`. [socialSecurity.xml:380](../../direct-file/backend/src/main/resources/tax/socialSecurity.xml#L380)
+- `/maxIncomeForNonMFJStudentLoanInterestDeduction` = `95000`. [studentLoanAdjustment.xml:125](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L125) · `/maxIncomeForMFJStudentLoanInterestDeduction` = `195000`. [studentLoanAdjustment.xml:135](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L135)
+- `/maxStudentLoadDeduction` = `2500`. [studentLoanAdjustment.xml:186](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L186) · `/studentLoanPhaseOutStart` = `80000`. [studentLoanAdjustment.xml:258](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L258)
+- `/studentLoanPhaseOutStartMfj` = `165000`. [studentLoanAdjustment.xml:271](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L271) · `/studentLoanPhaseOutComplete` = `95000`. [studentLoanAdjustment.xml:284](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L284)
+- `/studentLoanPhaseOutCompleteMfj` = `195000`. [studentLoanAdjustment.xml:297](../../direct-file/backend/src/main/resources/tax/studentLoanAdjustment.xml#L297)
 
 ## Dead stubs
 
@@ -200,7 +200,7 @@ No other fact depends on these single-literal formulas. Replacing them alone doe
 ### [filers.xml](../../direct-file/backend/src/main/resources/tax/filers.xml)
 
 - `/filers/*/dateOfBirth` (1/2 items), `/filers/*/dayBeforeDateOfBirth` (1/2 items), `/filers/*/ageCalculatedDayBeforeDOB` (1/2 items), `/filers/*/age` (1/2 items)
-- `/filers/*/isStudent` (2/2 items), `/filers/*/isDisabled` (2/2 items), `/filers/*/isStudentOrDisabled` (2/2 items), `/filers/*/age65OrOlder` (1/2 items)
+- `/filers/*/isStudent` (1/2 items), `/filers/*/isDisabled` (2/2 items), `/filers/*/isStudentOrDisabled` (2/2 items), `/filers/*/age65OrOlder` (1/2 items)
 - `/filers/*/age55OrOlder` (1/2 items), `/filers/*/isBlind` (1/2 items), `/filers/*/canBeClaimed` (1/2 items), `/filers/*/potentialClaimerMustFile` (2/2 items)
 - `/filers/*/potentialClaimerDidFile` (2/2 items), `/primaryFilerPotentialClaimerFiledOnlyForRefund`, `/filers/*/willBeClaimed` (2/2 items), `/MFJDependentsFilingForCredits`
 - `/MFJClaimingRefundOnly`, `/flowMFJSpouseFilingRequirementSubsection`, `/MFJRequiredToFile`, `/filers/*/isUsCitizenFullYear` (2/2 items)
@@ -213,7 +213,7 @@ No other fact depends on these single-literal formulas. Replacing them alone doe
 - `/livedTogetherMoreThanSixMonths`, `/writableLivedApartLastSixMonths`, `/livedApartLastSixMonths`, `/livedApartAllYear`
 - `/maritalStatus`, `/isMarried`, `/isWidowed`, `/isWidowedInTaxYear`
 - `/yearOfSpouseDeath`, `/eitherFilerUSCitizenOrNational`, `/primaryFilerIsCitizenOrNational`, `/secondaryFilerIsCitizenOrNational`
-- `/filers/*/isUnder18` (1/2 items), `/filers/*/isEligibleForSaversCredit` (2/2 items), `/filers/*/cdccQualifyingExpenseAmount` (2/2 items), `/filers/*/writableCdccQualifyingExpenseAmount` (2/2 items)
+- `/filers/*/isUnder18` (1/2 items), `/filers/*/isEligibleForSaversCredit` (1/2 items), `/filers/*/cdccQualifyingExpenseAmount` (2/2 items), `/filers/*/writableCdccQualifyingExpenseAmount` (2/2 items)
 - `/filers/*/cdccHasDependentCareExpenses` (2/2 items), `/filers/*/cdccHadExpensesPaidToQualifyingProvider` (2/2 items), `/filers/*/cdccHasQualifyingExpenses` (2/2 items)
 
 ### [filingStatus.xml](../../direct-file/backend/src/main/resources/tax/filingStatus.xml)
@@ -306,11 +306,6 @@ No other fact depends on these single-literal formulas. Replacing them alone doe
 - `/monthlyAptcPremiumForDec`, `/totalPtcAmountAllowed`, `/totalAptcAmountTaken`, `/netPtcAmount`
 - `/netPtcAmountIsNegative`, `/netPtcAmountWhenNegative`, `/ptcRepaymentLimitation`
 
-### [saversCredits.xml](../../direct-file/backend/src/main/resources/tax/saversCredits.xml)
-
-- `/primaryFilerIraAndAbleContributions`, `/primaryFilersDeferralsAndContributions`, `/primaryFilerTotalContributions`, `/primaryFilerTotalContributionsLessDistributions`
-- `/primaryFilerMaxCreditCalc`, `/combinedCreditLimit`, `/ratioedCombinedCreditLimit`
-
 ### [scheduleA.xml](../../direct-file/backend/src/main/resources/tax/scheduleA.xml)
 
 - `/electToItemize`, `/priorYearStateBalancePaid`, `/realEstateTaxes`, `/personalPropertyTaxes`
@@ -349,9 +344,9 @@ No other fact depends on these single-literal formulas. Replacing them alone doe
 - `/ratioedCombinedCreditLimit`. [saversCredits.xml:1022](../../direct-file/backend/src/main/resources/tax/saversCredits.xml#L1022)
 - `/foreignTaxCreditRequiresForm1116`. [schedule3.xml:65](../../direct-file/backend/src/main/resources/tax/schedule3.xml#L65)
 - `/scheduleASaltCapReduction`. [scheduleA.xml:281](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L281)
-- `/charityWorksheet2Line12`. [scheduleA.xml:1051](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L1051)
-- `/charityWorksheet2Line15`. [scheduleA.xml:1111](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L1111)
-- `/charityWorksheet2Line29`. [scheduleA.xml:1222](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L1222)
+- `/charityWorksheet2Line12`. [scheduleA.xml:1184](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L1184)
+- `/charityWorksheet2Line15`. [scheduleA.xml:1223](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L1223)
+- `/charityWorksheet2Line29`. [scheduleA.xml:1315](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L1315)
 - `/sdtwLine31`. [scheduleDTaxWorksheet.xml:881](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L881)
 - `/sdtwLine34`. [scheduleDTaxWorksheet.xml:966](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L966)
 - `/sdtwLine40`. [scheduleDTaxWorksheet.xml:1139](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L1139)

@@ -437,6 +437,39 @@ not be subject to tax under section 1411 on the distribution". The line
 pins NIIT at 0 for the 529 example. The same rule covers HSA and
 Archer MSA distributions.
 
+### T13. Does the 0.5% floor apply again to charitable carryovers? (owner decision needed)
+
+Carryovers from earlier years are deducted in later years, oldest first,
+within each category's AGI limits (Pub 526). From 2026 on, the 0.5%
+floor reduces gifts "otherwise allowable". Whether a carryover being
+deducted in 2027 counts toward that year's floor (reduced again), or was
+already floored in its own year, isn't settled by the statute text
+reviewed here, and the 2026 Pub 526 isn't published.
+
+Until decided, the engine applies carryovers in years without the floor
+(TY2024 and earlier) and errors in floor years: "charitable carryover
+applied in a 0.5%-floor year (TY2026+): needs owner decision T13". This
+first matters for the owner's TY2027 return, if a DAF gift in 2026
+exceeds the 30% limit.
+
+### T15. Charitable carryovers across categories; Saver's Credit assumption (review: pending)
+
+- **Cross-category order.** Pub 526 sets the order within a category:
+  current gifts first, then carryovers oldest first. It doesn't say which
+  categories go first. The engine lets allowed cash (60%) and other (50%)
+  carryovers use up capacity before current-year capital-gain property
+  (30%), following §170(b)(1)(C)(i) ("taken into account after all other
+  charitable contributions"). §170(d)(1)(A)(ii) could be read
+  differently. The total deduction is the same either way; only which
+  year's amount carries forward changes. Treas. Reg. §1.170A-10 would
+  settle it if it ever matters.
+- **Saver's Credit.** The input can't express retirement deferrals (W-2
+  box 12 D/E/G) or IRA/ABLE contributions, so the credit is always $0.
+  DF also needs "not a full-time student", now an assumed answer. Without
+  it, every adult under the credit's AGI limit (about $38k single for
+  TY2024) had an incomplete total, not just the low-income AMT case T12
+  described. Found by the M11 review.
+
 ### T1. OBBBA's Schedule 1-A deductions are not modeled (owner confirmed 2026-12-11: under 65, no tips or overtime)
 
 OBBBA added deductions for 2025–2028 on the new Schedule 1-A: qualified

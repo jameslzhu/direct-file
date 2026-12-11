@@ -418,7 +418,7 @@ describe('Schedule A charitable contribution limits', () => {
     expect(() => parseReturn(base + gifts.replace('type: daf', 'type: private'))).toThrow('type must be public or daf');
     expect(() => parseReturn(base + gifts + '    electBasis: true\n')).toThrow('Unknown field');
     expect(() => parseReturn(base + 'charitableCarryoverIn: { cash60: 500 }\n'))
-      .toThrow('charitable carryover in not supported yet');
+      .toThrow('Use carryoverIn.charitable instead of charitableCarryoverIn');
     expect(() => parseReturn(base + gifts.replace('2026-11-15', '2025-11-15'))).toThrow('dateGiven must be in the tax year');
     expect(() => parseReturn(base + gifts.replace('2023-11-15', '2026-12-01'))).toThrow('dateAcquired must be on or before');
   });

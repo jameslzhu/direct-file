@@ -110,6 +110,42 @@ Otherwise, qualified dividends and eligible net long-term gains use the
 Qualified Dividends and Capital Gain Tax Worksheet. Returns with no
 preferential income use ordinary tax.
 
+## Year-to-year carryover files
+
+Run this command from `engine/` to export a completed YAML return's carryovers.
+
+```sh
+npx tsx src/cli.ts carryover <return.yaml> > carryover-out.yaml
+```
+
+Copy the generated mapping under `carryoverIn:` in the next year's YAML,
+indenting it one level. `schemaVersion` must be `1` and `fromTaxYear` must be
+one less than the return's `taxYear`. The return year must be supported by the
+engine. Existing flat capital-loss and Form 2210 inputs still work.
+
+| Version 1 field | Treatment |
+| --- | --- |
+| `capitalLoss.shortTerm`, `capitalLoss.longTerm` | Positive balances from the Capital Loss Carryover Worksheet. They feed `/priorShortTermCapitalLoss` and `/priorLongTermCapitalLoss` for Schedule D lines 6 and 14. |
+| `charitable[]` | Each entry gives `category` (`cash60`, `other50`, or `capitalGain30`), original `contributionYear`, and `amount`. Eligible entries feed `/charitableCarryovers` and deductible amounts go to Schedule A line 14. |
+| `priorYear.tax`, `priorYear.agi`, `priorYear.returnStatus` | Map to the Form 2210 facts below. Export assumes a full-year filed return and records tax before the 110% multiplier. If tax is zero, add `priorYear.citizenOrResidentAllPriorYear` before importing so the engine can determine eligibility for the zero-tax exception. |
+| `afterTax401kBasis` | Optional plan basis copied from the return's `afterTax401kBasisYearEnd`. Use the current year-end plan statement for each export and report basis per distribution for any rollovers. |
+| `iraBasisAdded` | After-tax amounts rolled to traditional IRAs during the export year. Keep the annual files for Form 8606 records. |
+| `notes` | Expired charity balances and warnings, including the HSA last-month rule testing-period end date when it applies. Notes from the prior-year input are displayed on stderr. |
+
+In a year without the 0.5% floor, Schedule A uses current-year gifts first
+within each category and then applies the available deduction to eligible
+carryovers, oldest first. Unused balances keep their original contribution
+year and expire after their fifth eligible year. The engine rejects eligible
+charitable carryovers in 0.5%-floor years (T13) and in years that use the
+standard deduction. [IRS Publication 526](https://www.irs.gov/publications/p526)
+
+The engine reports and skips expired entries in YAML and rejects them in
+persister JSON.
+
+The file covers federal carryovers in scope. State carryovers and the
+Form 8801 AMT credit are outside scope. The modeled AMT preference items
+do not generate that credit.
+
 ## Employer-plan rollovers and 529 distributions
 
 Each `retirementDistributions` item groups disbursements made as one distribution
@@ -225,7 +261,7 @@ dated April 15, 2026. If the payment that generated the overpayment was made
 after April 15, use its actual date. TY2026 payments dated after January 15,
 2027 count only on Form 1040 line 26.
 
-You are responsible for calculating `priorYearTax`. Start with the prior
+For manual entry, calculate `priorYearTax` using the prior
 Form 1040 line 22 and add the applicable Schedule 2 amounts listed in the
 Form 2210 line 8 instructions. The TY2025 instructions list lines 4, 8
 (additional tax on distributions), 9 (subject to the household employment
@@ -247,6 +283,7 @@ assumed answer `paidEstimatedTaxesOrFromLastYearUnderDifferentName: false`.
 | --- | --- | --- | --- |
 | `answers.canBeClaimed` | `/filers/#primary/canBeClaimed` | `false` | Indicates whether someone else can claim the filer as a dependent |
 | `answers.isBlind` | `/filers/#primary/isBlind` | `false` | Supplies the blindness answer for the additional standard deduction |
+| `answers.isStudent` | `/filers/#primary/isStudent` | `false` | Supplies the Saver's Credit student answer. `true` is unsupported |
 | `answers.hasForeignAccounts` | `/hasForeignAccounts` | `false` | Supplies the foreign account answer for Schedule B and scope checks |
 | `answers.isForeignTrustsGrantor` | `/isForeignTrustsGrantor` | `false` | Supplies the foreign trust grantor answer for Schedule B and scope checks |
 | `answers.hasForeignTrustsTransactions` | `/hasForeignTrustsTransactions` | `false` | Supplies the foreign trust transaction answer for Schedule B and scope checks |
@@ -256,6 +293,11 @@ assumed answer `paidEstimatedTaxesOrFromLastYearUnderDifferentName: false`.
 | `answers.hasForm1099Gs` | `/form1099Gs` | `false` | Persists an empty unemployment statement collection. `true` is unsupported |
 | `answers.hasSocialSecurityReports` | `/socialSecurityReports` | `false` | Persists an empty Social Security benefit statement collection. `true` is unsupported |
 | `answers.hasFamilyAndHousehold` | `/familyAndHousehold` | `false` | Persists an empty household member collection. `true` is unsupported |
+
+For YAML returns, the Saver's Credit always computes to zero because the
+engine has no inputs for W-2 box 12 code D, E, or G deferrals or for IRA or
+ABLE contributions. This can overstate tax for a low-income filer who made
+eligible contributions.
 
 ## Scope checks
 
@@ -269,6 +311,8 @@ flow completeness and missing display fields. The scope audit shows both.
 `/flowIsKnockedOut` when it fires. It prints a count of unresolved tax-scope
 checks and lists their paths with `--verbose`. `eval` separately warns whenever `/totalTax` is
 incomplete and names `/totalTaxIsIncomplete` when the submission check fires.
+`carryover` runs the same scope checks and warnings. If a tax-scope check
+fires, it exits with status 1 and emits no carryover YAML.
 
 Schedule A scope checks raise errors for the following facts.
 

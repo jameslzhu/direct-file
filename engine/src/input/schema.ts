@@ -109,6 +109,37 @@ type PriorYearTax = {
   priorYearReturn: 'filedFullYear' | 'notFiledOrShortYear';
   citizenOrResidentAllPriorYear?: boolean;
 };
+export const charityCategories = ['cash60', 'other50', 'capitalGain30'] as const;
+export type CharityCategory = (typeof charityCategories)[number];
+export interface CharitableCarryover {
+  category: CharityCategory;
+  contributionYear: number;
+  amount: number;
+}
+
+export const charitableCarryoverYears = 5;
+export function isEligibleCharitableCarryover(entry: CharitableCarryover, taxYear: TaxYear): boolean {
+  return entry.amount > 0 && taxYear - entry.contributionYear <= charitableCarryoverYears;
+}
+
+export interface CarryoverFile {
+  schemaVersion: 1;
+  fromTaxYear: TaxYear;
+  capitalLoss: { shortTerm: number; longTerm: number };
+  charitable: CharitableCarryover[];
+  priorYear: { tax: number; agi: number; returnStatus: PriorYearTax['priorYearReturn'] };
+  afterTax401kBasis?: number;
+  iraBasisAdded: number;
+  notes: string[];
+}
+
+type CarryoverInput = CapitalLosses & Partial<PriorYearTax> & {
+  charitable?: CharitableCarryover[];
+  afterTax401kBasis?: number;
+  iraBasisAdded?: number;
+  notes?: string[];
+};
+
 export const missingForm2210Inputs = 'prior-year tax and AGI required for Form 2210 when a full-year return was filed';
 export const missingPriorYearReturn = 'carryoverIn.priorYearReturn is required for Form 2210';
 export const missingPriorYearResidency = 'carryoverIn.citizenOrResidentAllPriorYear is required when priorYearTax is zero';
@@ -122,6 +153,7 @@ const unsupportedDividendBoxes = {
 export const answerDefaults = {
   canBeClaimed: false,
   isBlind: false,
+  isStudent: false,
   hasForeignAccounts: false,
   isForeignTrustsGrantor: false,
   hasForeignTrustsTransactions: false,
@@ -150,7 +182,8 @@ export interface ReturnInput {
   form1099Qs?: Form1099Q[];
   qualifiedEducationExpenses?: number;
   otherSales?: SaleLot[];
-  carryoverIn?: CapitalLosses & Partial<PriorYearTax>;
+  carryoverIn?: CarryoverInput;
+  afterTax401kBasisYearEnd?: number;
   stateEstimatedPayments?: EstimatedPayment[];
   federalEstimatedPayments?: EstimatedPayment[];
   returnFiledAndPaidDate?: string;
@@ -403,6 +436,7 @@ function parseAnswers(node: unknown, taxYear: TaxYear, hasInterestReports: boole
       answers[name] = value;
     } else {
       if (typeof value !== 'boolean') throw new Error(`answers.${name} must be a boolean`);
+      if (name === 'isStudent' && value) throw new Error("Saver's Credit student rules not supported");
       if (value && collectionAnswers.includes(name)) {
         throw new Error(`answers.${name}: true is not supported yet`);
       }
@@ -492,6 +526,107 @@ function parseHsa(node: unknown): HsaInput {
   };
 }
 
+function parseCarryover(node: unknown, taxYear: TaxYear): CarryoverInput {
+  const versionedFields = ['schemaVersion', 'fromTaxYear', 'capitalLoss', 'charitable', 'priorYear',
+    'afterTax401kBasis', 'iraBasisAdded', 'notes'];
+  const legacyFields = [...capitalLossFields, ...priorYearTaxFields];
+  const versioned = isMap(node) && node.items.some(({ key }) => isScalar(key) &&
+    typeof key.value === 'string' && versionedFields.includes(key.value));
+  const carryoverIn = mapping(node, 'carryoverIn', versioned ? versionedFields : legacyFields);
+  if (versioned) {
+    if (!carryoverIn.has('schemaVersion')) throw new Error('carryoverIn.schemaVersion required (1)');
+    if (amount(carryoverIn.get('schemaVersion', true), 'carryoverIn.schemaVersion') !== 1) {
+      throw new Error('carryoverIn.schemaVersion must be 1');
+    }
+    const fromTaxYear = amount(carryoverIn.get('fromTaxYear', true), 'carryoverIn.fromTaxYear');
+    if (fromTaxYear !== taxYear - 1) {
+      throw new Error(`carryoverIn.fromTaxYear must be ${taxYear - 1} for taxYear ${taxYear}`);
+    }
+    const result: CarryoverInput = { shortTermCapitalLoss: 0, longTermCapitalLoss: 0 };
+    if (carryoverIn.has('capitalLoss')) {
+      const losses = mapping(carryoverIn.get('capitalLoss', true), 'carryoverIn.capitalLoss', ['shortTerm', 'longTerm']);
+      result.shortTermCapitalLoss = optionalAmount(losses, 'shortTerm', 'carryoverIn.capitalLoss.shortTerm');
+      result.longTermCapitalLoss = optionalAmount(losses, 'longTerm', 'carryoverIn.capitalLoss.longTerm');
+    }
+    if (carryoverIn.has('charitable')) {
+      result.charitable = sequence(carryoverIn.get('charitable', true), 'carryoverIn.charitable', (item, path) => {
+        const gift = mapping(item, path, ['category', 'contributionYear', 'amount']);
+        const category = gift.get('category');
+        if (category !== 'cash60' && category !== 'other50' && category !== 'capitalGain30') {
+          throw new Error(`${path}.category must be cash60, other50, or capitalGain30`);
+        }
+        const contributionYear = amount(gift.get('contributionYear', true), `${path}.contributionYear`);
+        if (!Number.isInteger(contributionYear) || contributionYear < 1 || contributionYear > fromTaxYear) {
+          throw new Error(`${path}.contributionYear must be a positive integer no later than fromTaxYear`);
+        }
+        return { category, contributionYear, amount: amount(gift.get('amount', true), `${path}.amount`) };
+      });
+    }
+    if (carryoverIn.has('priorYear')) {
+      const path = 'carryoverIn.priorYear';
+      const prior = mapping(carryoverIn.get('priorYear', true), path, [
+        'tax', 'agi', 'returnStatus', 'citizenOrResidentAllPriorYear',
+      ]);
+      const status = prior.get('returnStatus');
+      if (status !== 'filedFullYear' && status !== 'notFiledOrShortYear') {
+        throw new Error(`${path}.returnStatus must be filedFullYear or notFiledOrShortYear`);
+      }
+      result.priorYearReturn = status;
+      if (status === 'filedFullYear' && (!prior.has('tax') || !prior.has('agi'))) {
+        throw new Error(missingForm2210Inputs);
+      }
+      if (prior.has('tax')) result.priorYearTax = amount(prior.get('tax', true), `${path}.tax`);
+      if (prior.has('agi')) result.priorYearAgi = amount(prior.get('agi', true), `${path}.agi`, true);
+      if (prior.has('citizenOrResidentAllPriorYear')) {
+        const residency = prior.get('citizenOrResidentAllPriorYear');
+        if (typeof residency !== 'boolean') throw new Error(`${path}.citizenOrResidentAllPriorYear must be a boolean`);
+        result.citizenOrResidentAllPriorYear = residency;
+      } else if (result.priorYearTax === 0) {
+        throw new Error(`${path}.citizenOrResidentAllPriorYear is required when tax is zero`);
+      }
+    }
+    for (const field of ['afterTax401kBasis', 'iraBasisAdded'] as const) {
+      if (carryoverIn.has(field)) result[field] = amount(carryoverIn.get(field, true), `carryoverIn.${field}`);
+    }
+    if (carryoverIn.has('notes')) {
+      result.notes = sequence(carryoverIn.get('notes', true), 'carryoverIn.notes', (item, path) => {
+        if (!isScalar(item) || typeof item.value !== 'string') throw new Error(`${path} must be a string`);
+        return item.value;
+      });
+    }
+    return result;
+  }
+  const capitalLosses = Object.fromEntries(capitalLossFields.map((field) => [
+    field, carryoverIn.has(field) ? amount(carryoverIn.get(field, true), `carryoverIn.${field}`) : 0,
+  ])) as CapitalLosses;
+  let priorYearTax: PriorYearTax | undefined;
+  if (priorYearTaxFields.some((field) => carryoverIn.has(field))) {
+    const priorYearReturn = carryoverIn.get('priorYearReturn');
+    if (!carryoverIn.has('priorYearReturn')) throw new Error(missingPriorYearReturn);
+    if (priorYearReturn !== 'filedFullYear' && priorYearReturn !== 'notFiledOrShortYear') {
+      throw new Error('carryoverIn.priorYearReturn must be filedFullYear or notFiledOrShortYear');
+    }
+    priorYearTax = { priorYearReturn };
+    if (priorYearReturn === 'filedFullYear' && (!carryoverIn.has('priorYearTax') || !carryoverIn.has('priorYearAgi'))) {
+      throw new Error(missingForm2210Inputs);
+    }
+    if (carryoverIn.has('priorYearTax')) {
+      priorYearTax.priorYearTax = amount(carryoverIn.get('priorYearTax', true), 'carryoverIn.priorYearTax');
+    }
+    if (carryoverIn.has('priorYearAgi')) {
+      priorYearTax.priorYearAgi = amount(carryoverIn.get('priorYearAgi', true), 'carryoverIn.priorYearAgi', true);
+    }
+    if (carryoverIn.has('citizenOrResidentAllPriorYear')) {
+      const residency = carryoverIn.get('citizenOrResidentAllPriorYear');
+      if (typeof residency !== 'boolean') throw new Error('carryoverIn.citizenOrResidentAllPriorYear must be a boolean');
+      priorYearTax.citizenOrResidentAllPriorYear = residency;
+    } else if (priorYearTax.priorYearTax === 0) {
+      throw new Error(missingPriorYearResidency);
+    }
+  }
+  return { ...capitalLosses, ...priorYearTax };
+}
+
 export function parseReturn(yamlText: string): ReturnInput {
   const document = parseDocument(yamlText);
   const issue = document.errors[0] ?? document.warnings[0];
@@ -499,13 +634,13 @@ export function parseReturn(yamlText: string): ReturnInput {
 
   const input = mapping(document.contents, '', [
     'taxYear', 'filingStatus', 'electToItemize', 'filer', 'w2s', 'form1099Ints', 'form1099Divs',
-    'form1099Bs', 'otherSales', 'carryoverIn', 'answers', ...scheduleATaxInputs,
+    'form1099Bs', 'otherSales', 'carryoverIn', 'afterTax401kBasisYearEnd', 'answers', ...scheduleATaxInputs,
     'stateEstimatedPayments', 'federalEstimatedPayments', 'returnFiledAndPaidDate', 'mortgages', 'charitableCash', 'charitableNoncash',
     'charitableCarryoverIn', 'hsa', 'retirementDistributions', 'form1099Qs', 'qualifiedEducationExpenses',
     ...schedule1AInputs, 'form8960Line9bOverride',
   ]);
   if (input.has('charitableCarryoverIn')) {
-    throw new Error('charitable carryover in not supported yet');
+    throw new Error('Use carryoverIn.charitable instead of charitableCarryoverIn');
   }
   const yearNode = input.get('taxYear', true);
   const taxYear = requireSupportedTaxYear(isScalar(yearNode) ? yearNode.value : undefined);
@@ -654,37 +789,7 @@ export function parseReturn(yamlText: string): ReturnInput {
   const otherSales = input.has('otherSales')
     ? sequence(input.get('otherSales', true), 'otherSales', (lot, path) => parseLot(lot, path, taxYear, false))
     : [];
-  const carryoverIn = input.has('carryoverIn')
-    ? mapping(input.get('carryoverIn', true), 'carryoverIn', [...capitalLossFields, ...priorYearTaxFields])
-    : undefined;
-  const capitalLosses = Object.fromEntries(capitalLossFields.map((field) => [
-    field, carryoverIn?.has(field) ? amount(carryoverIn.get(field, true), `carryoverIn.${field}`) : 0,
-  ])) as CapitalLosses;
-  let priorYearTax: PriorYearTax | undefined;
-  if (carryoverIn && priorYearTaxFields.some((field) => carryoverIn.has(field))) {
-    const priorYearReturn = carryoverIn.get('priorYearReturn');
-    if (!carryoverIn.has('priorYearReturn')) throw new Error(missingPriorYearReturn);
-    if (priorYearReturn !== 'filedFullYear' && priorYearReturn !== 'notFiledOrShortYear') {
-      throw new Error('carryoverIn.priorYearReturn must be filedFullYear or notFiledOrShortYear');
-    }
-    priorYearTax = { priorYearReturn };
-    if (priorYearReturn === 'filedFullYear' && (!carryoverIn.has('priorYearTax') || !carryoverIn.has('priorYearAgi'))) {
-      throw new Error(missingForm2210Inputs);
-    }
-    if (carryoverIn.has('priorYearTax')) {
-      priorYearTax.priorYearTax = amount(carryoverIn.get('priorYearTax', true), 'carryoverIn.priorYearTax');
-    }
-    if (carryoverIn.has('priorYearAgi')) {
-      priorYearTax.priorYearAgi = amount(carryoverIn.get('priorYearAgi', true), 'carryoverIn.priorYearAgi', true);
-    }
-    if (carryoverIn.has('citizenOrResidentAllPriorYear')) {
-      const residency = carryoverIn.get('citizenOrResidentAllPriorYear');
-      if (typeof residency !== 'boolean') throw new Error('carryoverIn.citizenOrResidentAllPriorYear must be a boolean');
-      priorYearTax.citizenOrResidentAllPriorYear = residency;
-    } else if (priorYearTax.priorYearTax === 0) {
-      throw new Error(missingPriorYearResidency);
-    }
-  }
+  const carryoverIn = input.has('carryoverIn') ? parseCarryover(input.get('carryoverIn', true), taxYear) : undefined;
 
   const interestBoxes = Object.keys(interestBoxFacts) as InterestBoxes[];
   const form1099Ints = parseStatements(input.get('form1099Ints', true), 'form1099Ints', interestBoxes, [],
@@ -744,7 +849,7 @@ export function parseReturn(yamlText: string): ReturnInput {
     : undefined;
   const result: ReturnInput = {
     taxYear, filingStatus, filer: { dateOfBirth, tin }, w2s, form1099Ints, form1099Divs,
-    form1099Bs, otherSales, carryoverIn: { ...capitalLosses, ...priorYearTax }, answers,
+    form1099Bs, otherSales, carryoverIn, answers,
     stateEstimatedPayments, mortgages, charitableCash, charitableNoncash, retirementDistributions, form1099Qs,
     ...(qualifiedEducationExpenses !== undefined && { qualifiedEducationExpenses }),
     ...(input.has('federalEstimatedPayments') && { federalEstimatedPayments }),
@@ -753,6 +858,9 @@ export function parseReturn(yamlText: string): ReturnInput {
   };
   for (const field of scheduleATaxInputs) {
     if (input.has(field)) result[field] = amount(input.get(field, true), field);
+  }
+  if (input.has('afterTax401kBasisYearEnd')) {
+    result.afterTax401kBasisYearEnd = amount(input.get('afterTax401kBasisYearEnd', true), 'afterTax401kBasisYearEnd');
   }
   if (input.has('returnFiledAndPaidDate')) {
     result.returnFiledAndPaidDate = calendarDate(input.get('returnFiledAndPaidDate'), 'returnFiledAndPaidDate');
@@ -766,7 +874,8 @@ export function parseReturn(yamlText: string): ReturnInput {
     graph = inputGraph();
     validateScheduleAScope(graph);
   }
-  if (hsa || result.form8960Line9bOverride || retirementDistributions.length) {
+  if (hsa || result.form8960Line9bOverride || retirementDistributions.length ||
+      carryoverIn?.charitable?.some((entry) => isEligibleCharitableCarryover(entry, taxYear))) {
     graph ??= inputGraph();
     if (hsa) validateHsaScope(graph);
   }

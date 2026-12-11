@@ -1,6 +1,9 @@
 import { v5 as uuidV5 } from 'uuid';
 import type { TaxYear } from '../taxYear.js';
-import { answerDefaults, dividendBoxFacts, interestBoxFacts, rolloverDestinations, scheduleATaxInputs } from './schema.js';
+import {
+  answerDefaults, charityCategories, dividendBoxFacts, interestBoxFacts, isEligibleCharitableCarryover,
+  rolloverDestinations, scheduleATaxInputs,
+} from './schema.js';
 import type { ReturnInput } from './schema.js';
 
 const namespace = '9ffb5b12-9ef2-49e8-aa21-1ba7aa3f3416';
@@ -86,6 +89,7 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     [`${filer}/tin`]: wrap('Tin', { area: tin.slice(0, 3), group: tin.slice(3, 5), serial: tin.slice(5) }),
     [`${filer}/canBeClaimed`]: wrap('Boolean', answers.canBeClaimed),
     [`${filer}/isBlind`]: wrap('Boolean', answers.isBlind),
+    [`${filer}/isStudent`]: wrap('Boolean', answers.isStudent),
     [`/filers/#${secondaryFilerId}/isPrimaryFiler`]: wrap('Boolean', false),
     '/formW2s': wrap('Collection', { items: w2Ids }),
     '/form1099Gs': wrap('Collection', { items: [] }),
@@ -198,6 +202,15 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     fairMarketValue: wrap('Dollar', gift.fairMarketValue.toFixed(2)),
     basis: wrap('Dollar', gift.basis.toFixed(2)),
     publiclyTraded: wrap('Boolean', gift.publiclyTraded),
+  }));
+  const charitableCarryovers = input.carryoverIn?.charitable?.filter((entry) =>
+    isEligibleCharitableCarryover(entry, input.taxYear)
+  ) ?? [];
+  addCollection(facts, '/charitableCarryovers', charitableCarryovers, (entry) => ({
+    contributionYear: wrap('Int', entry.contributionYear),
+    ...Object.fromEntries(charityCategories.map((category) =>
+      [category, wrap('Dollar', (category === entry.category ? entry.amount : 0).toFixed(2))]
+    )),
   }));
   addStatements(facts, '/interestReports', input.form1099Ints ?? [], interestBoxFacts, {
     filer: wrap('CollectionItem', { id: filerId }),

@@ -65,6 +65,16 @@
       </Derived>
     </Fact>
 
+    <Fact path="/taxForNextYearForm2210Line8">
+      <Description>Tax for next year's Form 2210 line 8 before the AGI multiplier. The line 8 definition includes the same components as line 4 for the modeled taxes and credits. https://www.irs.gov/instructions/i2210</Description>
+      <Derived>
+        <GreaterOf>
+          <Dollar>0</Dollar>
+          <Dependency path="/form2210Line4" />
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
     <!-- Rate multipliers express the result in cents so Round applies half-up at cent precision. -->
     <Fact path="/form2210Line5">
       <Description>Ninety percent of current-year tax, rounded to cents.</Description>
