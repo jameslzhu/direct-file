@@ -377,6 +377,24 @@ The penalty's dollar amount needs the IRS's 2026 quarterly interest
 rates and isn't computed yet. The engine reports whether a penalty
 applies and each quarter's shortfall.
 
+### Worked example: after-tax 401(k) rollovers and 529 withdrawals (synthetic)
+
+These are groundwork for future years; nothing is expected for 2026.
+
+- **Split rollovers** (`tax/rollovers.xml`, Notice 2014-54). A 401(k)
+  distribution holds pretax and after-tax dollars. The Notice assigns
+  pretax dollars first to direct rollovers, then to 60-day rollovers.
+  Pretax that lands in a Roth, or isn't rolled over, is taxable. So
+  $80,000 pretax to a traditional IRA and $20,000 after-tax to a Roth IRA
+  gives $0 taxable. Sending $30,000 to the Roth instead makes $10,000 of
+  pretax a taxable conversion. An in-plan Roth rollover is taxable only
+  on its earnings (1099-R box 2a).
+- **529 withdrawals** (`tax/form1099Q.xml`). Earnings are taxable in
+  proportion to the part of the withdrawal not covered by adjusted
+  qualified expenses. That part also owes a 10% additional tax (Form
+  5329 Part II). Example: $10,000 withdrawn, $4,000 of it earnings, and
+  $5,000 of expenses gives $2,000 taxable and $200 additional tax.
+
 ### How the XML reaches the engine (DF's path)
 
 1. `df-client-app/src/fact-dictionary/generate-src/xml-src` is a symlink to

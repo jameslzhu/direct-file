@@ -564,29 +564,34 @@
       <Description>Pensions and annuities to report on line 5a of Form 1040.</Description>
       <Export downstreamFacts="true" mef="true" />
       <Derived>
-        <Switch>
-          <Case>
-            <When>
-              <IsComplete>
-                <Dependency module="form1099Rs" path="/form1099Rs" />
-              </IsComplete>
-            </When>
-            <Then>
-              <Add>
-                <Dependency module="form1099Rs" path="/taxFreePensionRollovers" />
-                <Dependency module="form1099Rs" path="/partlyTaxablePensions" />
-              </Add>
-            </Then>
-          </Case>
-          <Case>
-            <When>
-              <True />
-            </When>
-            <Then>
-              <Dollar>0</Dollar>
-            </Then>
-          </Case>
-        </Switch>
+        <Round>
+          <Add>
+            <Dependency module="rollovers" path="/retirementDistributionsGross" />
+            <Switch>
+              <Case>
+                <When>
+                  <IsComplete>
+                    <Dependency module="form1099Rs" path="/form1099Rs" />
+                  </IsComplete>
+                </When>
+                <Then>
+                  <Add>
+                    <Dependency module="form1099Rs" path="/taxFreePensionRollovers" />
+                    <Dependency module="form1099Rs" path="/partlyTaxablePensions" />
+                  </Add>
+                </Then>
+              </Case>
+              <Case>
+                <When>
+                  <True />
+                </When>
+                <Then>
+                  <Dollar>0</Dollar>
+                </Then>
+              </Case>
+            </Switch>
+          </Add>
+        </Round>
       </Derived>
     </Fact>
 
@@ -596,29 +601,34 @@
       <Export downstreamFacts="true" />
 
       <Derived>
-        <Switch>
-          <Case>
-            <When>
-              <IsComplete>
-                <Dependency module="form1099Rs" path="/form1099Rs" />
-              </IsComplete>
-            </When>
-            <Then>
-              <Add>
-                <Dependency module="form1099Rs" path="/fullyTaxablePensions" />
-                <Dependency module="form1099Rs" path="/taxableAmountsOfPartiallyTaxablePensions" />
-              </Add>
-            </Then>
-          </Case>
-          <Case>
-            <When>
-              <True />
-            </When>
-            <Then>
-              <Dollar>0</Dollar>
-            </Then>
-          </Case>
-        </Switch>
+        <Round>
+          <Add>
+            <Dependency module="rollovers" path="/retirementDistributionsTaxable" />
+            <Switch>
+              <Case>
+                <When>
+                  <IsComplete>
+                    <Dependency module="form1099Rs" path="/form1099Rs" />
+                  </IsComplete>
+                </When>
+                <Then>
+                  <Add>
+                    <Dependency module="form1099Rs" path="/fullyTaxablePensions" />
+                    <Dependency module="form1099Rs" path="/taxableAmountsOfPartiallyTaxablePensions" />
+                  </Add>
+                </Then>
+              </Case>
+              <Case>
+                <When>
+                  <True />
+                </When>
+                <Then>
+                  <Dollar>0</Dollar>
+                </Then>
+              </Case>
+            </Switch>
+          </Add>
+        </Round>
       </Derived>
     </Fact>
 
@@ -660,25 +670,26 @@
             </Then>
           </Case>
           <Case>
-            <!-- isTaxFreePensionRollover (Boolean) == true for ANY 1099R AND taxablePensionsAndAnnuities (Dollar) == 0 THEN 5b is $0 -->
             <When>
-              <GreaterThan>
-                <Left>
-                  <Count>
-                    <Dependency module="form1099Rs" path="/form1099Rs/*/isTaxFreePensionRollover" />
-                  </Count>
-                </Left>
-                <Right>
-                  <Int>0</Int>
-                </Right>
-              </GreaterThan>
+              <Any>
+                <GreaterThan>
+                  <Left><Dependency module="rollovers" path="/retirementDistributionsGross" /></Left>
+                  <Right><Dollar>0</Dollar></Right>
+                </GreaterThan>
+                <GreaterThan>
+                  <Left>
+                    <Count>
+                      <Dependency module="form1099Rs" path="/form1099Rs/*/isTaxFreePensionRollover" />
+                    </Count>
+                  </Left>
+                  <Right><Int>0</Int></Right>
+                </GreaterThan>
+              </Any>
             </When>
             <Then>
               <Dollar>0</Dollar>
             </Then>
           </Case>
-          <!-- isFullyOrPartlyTaxablePension (Boolean) == false AND isTaxFreePensionRollover (Boolean) == false for ALL 1099R THEN 5b is blank -->
-          <!-- Default to incomplete (blank for outputs) -->
         </Switch>
       </Derived>
     </Fact>
@@ -707,7 +718,10 @@
         <Switch>
           <Case>
             <When>
-              <Dependency module="form1099Rs" path="/has1099RWithDirectRollover" />
+              <Any>
+                <Dependency module="form1099Rs" path="/has1099RWithDirectRollover" />
+                <Dependency module="rollovers" path="/retirementDistributionsHaveRollover" />
+              </Any>
             </When>
             <Then>
               <String>ROLLOVER</String>
@@ -845,6 +859,13 @@
       </Derived>
     </Fact>
 
+    <Fact path="/schedule1Line8z">
+      <Description>Schedule 1 line 8z, taxable earnings from 529 distributions.</Description>
+      <Derived>
+        <Round><Dependency module="form1099Q" path="/form1099QTaxableEarnings" /></Round>
+      </Derived>
+    </Fact>
+
     <Fact path="/schedule1TotalOtherIncome">
       <Name>Total other income</Name>
       <Description>Total other income reported on line 9 of the 1040 Schedule 1.</Description>
@@ -854,6 +875,7 @@
         <Round>
           <Add>
             <Dependency module="form1099Misc" path="/alaskaPfdIncome" />
+            <Dependency path="/schedule1Line8z" />
           </Add>
         </Round>
       </Derived>

@@ -21,10 +21,54 @@
       </Derived>
     </Fact>
 
+    <Fact path="/schedule2Line5">
+      <Description>2026 Schedule 2 line 5, including Form 5329 Part II line 8.
+        https://www.irs.gov/pub/irs-dft/f5329--dft.pdf</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><Dependency path="/educationDistributionTaxUsesLine5" /></When>
+            <Then><Dependency module="form1099Q" path="/form5329Line8" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
     <Fact path="/schedule2Line6">
       <Description>2026 draft Schedule 2 line 6, Net Investment Income Tax from Form 8960 line 17.</Description>
       <Derived>
         <Dependency module="form8960" path="/form8960Line17" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/schedule2Line8">
+      <Description>2024 Schedule 2 line 8, including Form 5329 Part II line 8.
+        https://www.irs.gov/pub/irs-prior/f5329--2024.pdf</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><Not><Dependency path="/educationDistributionTaxUsesLine5" /></Not></When>
+            <Then><Dependency module="form1099Q" path="/form5329Line8" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/educationDistributionTaxUsesLine5">
+      <Description>Schedule 2 moved the additional tax from line 8 to line 5 in 2026.</Description>
+      <Derived>
+        <GreaterThanOrEqual>
+          <Left><Dependency module="yearConstants" path="/taxYear" /></Left>
+          <Right><Int>2026</Int></Right>
+        </GreaterThanOrEqual>
       </Derived>
     </Fact>
 
@@ -40,7 +84,9 @@
       <Export downstreamFacts="true" />
       <Derived>
         <Add>
+          <Dependency path="/schedule2Line5" />
           <Dependency path="/schedule2Line6" />
+          <Dependency path="/schedule2Line8" />
           <Dependency path="/schedule2Line17b" />
         </Add>
       </Derived>

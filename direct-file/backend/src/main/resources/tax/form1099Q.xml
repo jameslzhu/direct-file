@@ -1,0 +1,177 @@
+<?xml-model href="./FactDictionaryModule.rng"?>
+<FactDictionaryModule>
+  <Facts>
+    <Fact path="/form1099Qs">
+      <Description>Forms 1099-Q from section 529 qualified tuition programs.</Description>
+      <Writable>
+        <Collection />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Qs/*/payer">
+      <Description>Name of the qualified tuition program.</Description>
+      <Writable>
+        <String />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Qs/*/gross">
+      <Description>Form 1099-Q box 1 gross distribution.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Qs/*/earnings">
+      <Description>Form 1099-Q box 2 earnings.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Qs/*/basis">
+      <Description>Form 1099-Q box 3 basis.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/qualifiedEducationExpenses">
+      <Description>Annual adjusted qualified education expenses for the single beneficiary of all Forms 1099-Q.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099QGross">
+      <Description>Total Form 1099-Q box 1 distributions for the beneficiary.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/form1099Qs" /></IsComplete></When>
+            <Then><CollectionSum><Dependency path="/form1099Qs/*/gross" /></CollectionSum></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099QNonqualifiedGross">
+      <Description>Gross distributions exceeding adjusted qualified education expenses.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend><Dependency path="/form1099QGross" /></Minuend>
+          <Subtrahends>
+            <LesserOf>
+              <Dependency path="/form1099QGross" />
+              <Dependency path="/qualifiedEducationExpenses" />
+            </LesserOf>
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099Qs/*/taxableEarnings">
+      <Description>Statement's pro rata share of taxable earnings, for display.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThan>
+                <Left><Dependency path="/form1099QGross" /></Left>
+                <Right><Dollar>0</Dollar></Right>
+              </GreaterThan>
+            </When>
+            <Then>
+              <Divide>
+                <Dividend>
+                  <Multiply>
+                    <Dependency path="../earnings" />
+                    <Dependency path="/form1099QNonqualifiedGross" />
+                  </Multiply>
+                </Dividend>
+                <Divisors><Dependency path="/form1099QGross" /></Divisors>
+              </Divide>
+            </Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099QTaxableEarnings">
+      <Description>Total taxable 529 earnings under Publication 970 chapter 8, with cents before reporting.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThan>
+                <Left><Dependency path="/form1099QGross" /></Left>
+                <Right><Dollar>0</Dollar></Right>
+              </GreaterThan>
+            </When>
+            <Then>
+              <Divide>
+                <Dividend>
+                  <Multiply>
+                    <CollectionSum><Dependency path="/form1099Qs/*/earnings" /></CollectionSum>
+                    <Dependency path="/form1099QNonqualifiedGross" />
+                  </Multiply>
+                </Dividend>
+                <Divisors><Dependency path="/form1099QGross" /></Divisors>
+              </Divide>
+            </Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form5329Line5">
+      <Description>Taxable 529 earnings included on Schedule 1 line 8z.</Description>
+      <Derived>
+        <Round><Dependency path="/form1099QTaxableEarnings" /></Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form5329Line6">
+      <Description>Taxable distributions exempt from additional tax. Exceptions are outside the supported scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form5329Line7">
+      <Description>Taxable education distributions subject to the additional tax.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend><Dependency path="/form5329Line5" /></Minuend>
+          <Subtrahends><Dependency path="/form5329Line6" /></Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form5329Line8">
+      <Description>Part II additional tax, reported on Schedule 2 line 8 for 2024 and line 5 for 2026. https://www.irs.gov/pub/irs-dft/f5329--dft.pdf</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Round>
+          <Multiply>
+            <Dependency path="/form5329Line7" />
+            <Rational>1/10</Rational>
+          </Multiply>
+        </Round>
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

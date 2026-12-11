@@ -4,6 +4,15 @@ import type { ConcretePath, FactDictionary, FactGraph } from './scalajs.js';
 
 export type { FactGraph } from './scalajs.js';
 
+function isUnderAge59AndHalf(dateOfBirth: string, distributionDate: string): boolean {
+  const birthDate = new Date(dateOfBirth);
+  const halfBirthday = new Date(birthDate);
+  // Start at the last day of the target month to handle shorter months.
+  halfBirthday.setUTCFullYear(birthDate.getUTCFullYear() + 59, birthDate.getUTCMonth() + 7, 0);
+  halfBirthday.setUTCDate(Math.min(birthDate.getUTCDate(), halfBirthday.getUTCDate()));
+  return new Date(distributionDate) < halfBirthday;
+}
+
 export function buildGraph(dictionary: FactDictionary, persisterFacts: Record<string, unknown>): FactGraph {
   const writableTypes = getFactWritableTypes(dictionary);
   if (!writableTypes) throw new Error('Missing writable-type map for fact dictionary');
@@ -29,6 +38,41 @@ export function buildGraph(dictionary: FactDictionary, persisterFacts: Record<st
   const issues = graph.checkPersister();
   if (issues.length > 0) {
     throw new Error(issues.map(({ path, message }) => `${message}: '${path}'`).join('\n'));
+  }
+  if (Object.hasOwn(persisterFacts, '/retirementDistributions')) {
+    const dateOfBirth = readFact(graph, '/primaryFiler/dateOfBirth');
+    for (const path of concretePaths(graph, '/retirementDistributions/*') ?? []) {
+      const date = readFact(graph, `${path}/date`);
+      const code = readFact(graph, `${path}/code`);
+      const pretaxCash = readFact(graph, `${path}/pretaxCash`);
+      const taxable = readFact(graph, `${path}/taxable`);
+      const box2a = readFact(graph, `${path}/taxableAmount`);
+      const withholding = readFact(graph, `${path}/writableFederalWithholding`);
+      const sixtyDayPlan = readFact(graph, `${path}/sixtyDayPlan`);
+      const pretaxToSixtyDayTraditional = readFact(graph, `${path}/pretaxToSixtyDayTraditional`);
+      const iraBasis = readFact(graph, `${path}/traditionalIraAfterTax`);
+      if (!dateOfBirth.complete || !date.complete || !code.complete || !pretaxCash.complete || !taxable.complete ||
+          !sixtyDayPlan.complete || !pretaxToSixtyDayTraditional.complete || !iraBasis.complete) {
+        throw new Error(`${path}: incomplete retirement distribution inputs. Regenerate persisted facts from the updated input schema.`);
+      }
+      if (Number(pretaxCash.value) > 0 && (code.value === '1' || isUnderAge59AndHalf(dateOfBirth.value, date.value))) {
+        throw new Error(`${path}: pretax cash with code 1 or before age 59½ requires Form 5329 Part I, which is not supported`);
+      }
+      if (Number(sixtyDayPlan.value) > Number(pretaxToSixtyDayTraditional.value)) {
+        throw new Error(`${path}: a 60-day rollover of after-tax amounts into an employer plan is not supported`);
+      }
+      if (box2a.complete && Number(box2a.value) !== Number(taxable.value)) {
+        throw new Error(`${path}: plan allocated pretax differently than traditional-first; not supported`);
+      }
+      if (Number(pretaxCash.value) > 0 && !withholding.complete) {
+        throw new Error(`${path}: federalWithholding (Form 1099-R box 4) is required when pretax cash remains`);
+      }
+    }
+  }
+  if (Object.hasOwn(persisterFacts, '/form1099Qs') &&
+      (concretePaths(graph, '/form1099Qs/*')?.length ?? 0) > 0 &&
+      !readFact(graph, '/qualifiedEducationExpenses').complete) {
+    throw new Error('qualifiedEducationExpenses is required with Forms 1099-Q');
   }
   if (Object.hasOwn(persisterFacts, '/form8960Line9bOverride')) {
     const override = readFact(graph, '/form8960Line9bOverride');

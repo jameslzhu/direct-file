@@ -110,6 +110,36 @@ Otherwise, qualified dividends and eligible net long-term gains use the
 Qualified Dividends and Capital Gain Tax Worksheet. Returns with no
 preferential income use ordinary tax.
 
+## Employer-plan rollovers and 529 distributions
+
+Each `retirementDistributions` item groups disbursements made as one distribution
+under Notice 2014-54. Report the gross and the plan's pretax amount or after-tax
+basis. The optional `taxableAmount` (Form 1099-R box 2a) must agree with the
+item's computed taxable amount. For a sole direct Roth conversion, box 2a can
+supply the pretax amount when pretax and basis are unavailable.
+
+| YAML field | Direct File fact or treatment |
+| --- | --- |
+| `retirementDistributions[].date` | Required distribution date in `YYYY-MM-DD`. The engine compares it with the 59½ birthday calculated from `filer.dateOfBirth`. |
+| `retirementDistributions[].federalWithholding` | Form 1099-R box 4, carried to Form 1040 line 25b. Enter the reported amount whenever pretax cash remains. |
+| `retirementDistributions[].destinations[].account` | `traditionalIra`, `rothIra`, `plan`, or `cash`. For a direct in-plan Roth conversion, use `account: plan` with `roth: true`. |
+| `retirementDistributions[].destinations[].kind` | `direct` or `sixtyDay` for a rollover. Omit for cash. |
+| `form1099Qs[].gross`, `earnings`, `basis` | Form 1099-Q boxes 1, 2, and 3. |
+| `qualifiedEducationExpenses` | Annual adjusted qualified education expenses computed by the filer for the single beneficiary of all supplied Forms 1099-Q. Required with statements, including when zero. |
+
+Pretax fills direct rollovers first, then 60-day rollovers. Within each
+group, the order is employer plans, traditional IRAs, and Roth destinations.
+After-tax amounts can enter an employer plan only by direct rollover. Use an
+employer plan that separately accounts for after-tax contributions when they
+are transferred there. Pretax cash before age 59½ or with code 1 requires
+Form 5329 Part I and is outside scope. The `eval` command warns when a
+traditional IRA rollover creates basis to track for later Form 8606 reporting.
+
+For the 529 calculation, the graph compares the beneficiary's annual adjusted
+expenses with total gross distributions, applies the resulting nonqualified
+fraction to total earnings, and uses the same fraction for each statement's
+display. Taxable earnings flow to Schedule 1 and Form 5329 Part II.
+
 ## Assumptions
 
 For the foreign tax credit election, the engine assumes all foreign-source

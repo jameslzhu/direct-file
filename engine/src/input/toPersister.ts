@@ -1,6 +1,6 @@
 import { v5 as uuidV5 } from 'uuid';
 import type { TaxYear } from '../taxYear.js';
-import { answerDefaults, dividendBoxFacts, interestBoxFacts, scheduleATaxInputs } from './schema.js';
+import { answerDefaults, dividendBoxFacts, interestBoxFacts, rolloverDestinations, scheduleATaxInputs } from './schema.js';
 import type { ReturnInput } from './schema.js';
 
 const namespace = '9ffb5b12-9ef2-49e8-aa21-1ba7aa3f3416';
@@ -204,6 +204,29 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     has1099: wrap('Boolean', true),
   });
   addStatements(facts, '/form1099Divs', input.form1099Divs ?? [], dividendBoxFacts);
+  addCollection(facts, '/retirementDistributions', input.retirementDistributions ?? [], (distribution) => ({
+    payer: wrap('String', distribution.payer),
+    gross: wrap('Dollar', distribution.gross.toFixed(2)),
+    pretax: wrap('Dollar', distribution.pretax.toFixed(2)),
+    date: wrap('Day', { date: distribution.date }),
+    code: wrap('String', distribution.code),
+    directPlan: wrap('Dollar', distribution.directPlan.toFixed(2)),
+    sixtyDayPlan: wrap('Dollar', distribution.sixtyDayPlan.toFixed(2)),
+    ...(distribution.taxableAmount !== undefined && { taxableAmount: wrap('Dollar', distribution.taxableAmount.toFixed(2)) }),
+    ...(distribution.federalWithholding !== undefined && {
+      writableFederalWithholding: wrap('Dollar', distribution.federalWithholding.toFixed(2)),
+    }),
+    ...Object.fromEntries(rolloverDestinations.map((field) => [field, wrap('Dollar', distribution[field].toFixed(2))])),
+  }));
+  addCollection(facts, '/form1099Qs', input.form1099Qs ?? [], ({ payer, gross, earnings, basis }) => ({
+    payer: wrap('String', payer),
+    gross: wrap('Dollar', gross.toFixed(2)),
+    earnings: wrap('Dollar', earnings.toFixed(2)),
+    basis: wrap('Dollar', basis.toFixed(2)),
+  }));
+  if (input.qualifiedEducationExpenses !== undefined) {
+    facts['/qualifiedEducationExpenses'] = wrap('Dollar', input.qualifiedEducationExpenses.toFixed(2));
+  }
   const lots = [
     ...(input.form1099Bs ?? []).flatMap(({ broker, lots }) => lots.map((lot) => ({ ...lot, broker }))),
     ...(input.otherSales ?? []).map((lot) => ({ ...lot, broker: '' })),
