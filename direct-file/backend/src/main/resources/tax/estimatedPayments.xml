@@ -224,6 +224,49 @@
       </Derived>
     </Fact>
 
+    <Fact path="/federalEstimatedPayments">
+      <Description>Dated federal estimated payments designated for this return's tax year.</Description>
+      <Writable><Collection /></Writable>
+    </Fact>
+
+    <Fact path="/federalEstimatedPayments/*/date">
+      <Description>Actual federal estimated payment date.</Description>
+      <Writable><Day /></Writable>
+    </Fact>
+
+    <Fact path="/federalEstimatedPayments/*/amount">
+      <Description>Federal estimated payment amount.</Description>
+      <Writable><Dollar /></Writable>
+    </Fact>
+
+    <Fact path="/federalEstimatedPayments/*/amountFromTaxYearStart">
+      <Description>Payment amount if paid on or after the start of the return year.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThanOrEqual>
+                <Left><Dependency path="../date" /></Left>
+                <Right><Dependency module="yearConstants" path="/scheduleATaxYearStart" /></Right>
+              </GreaterThanOrEqual>
+            </When>
+            <Then><Dependency path="../amount" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/estimatedPayments">
+      <Description>Total dated federal estimated payments before rounding.</Description>
+      <Derived>
+        <CollectionSum><Dependency path="/federalEstimatedPayments/*/amountFromTaxYearStart" /></CollectionSum>
+      </Derived>
+    </Fact>
+
     <Fact path="/estimatedAndFromLastYear">
       <Name>Estimated And From Last Year</Name>
       <Description>2023 estimated tax payments and amount applied from 2022 return (line 26 1040)</Description>
@@ -231,6 +274,10 @@
       <Derived>
         <Round>
           <Switch>
+            <Case>
+              <When><IsComplete><Dependency path="/federalEstimatedPayments" /></IsComplete></When>
+              <Then><Dependency path="/estimatedPayments" /></Then>
+            </Case>
             <Case>
               <When>
                 <All>
@@ -255,6 +302,176 @@
             </Case>
           </Switch>
         </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/federalEstimatedPayments/*/amountInQ1">
+      <Description>Payment amount attributed to installment 1.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <LessThanOrEqual>
+                <Left><Dependency path="../date" /></Left>
+                <Right><Dependency module="yearConstants" path="/form2210Q1DueDate" /></Right>
+              </LessThanOrEqual>
+            </When>
+            <Then><Dependency path="../amountFromTaxYearStart" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/federalEstimatedPaymentsQ1">
+      <Description>Estimates paid for installment 1 before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/federalEstimatedPayments" /></IsComplete></When>
+            <Then><CollectionSum><Dependency path="/federalEstimatedPayments/*/amountInQ1" /></CollectionSum></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/federalEstimatedPayments/*/amountInQ2">
+      <Description>Payment amount attributed to installment 2.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <All>
+                <GreaterThan>
+                  <Left><Dependency path="../date" /></Left>
+                  <Right><Dependency module="yearConstants" path="/form2210Q1DueDate" /></Right>
+                </GreaterThan>
+                <LessThanOrEqual>
+                  <Left><Dependency path="../date" /></Left>
+                  <Right><Dependency module="yearConstants" path="/form2210Q2DueDate" /></Right>
+                </LessThanOrEqual>
+              </All>
+            </When>
+            <Then><Dependency path="../amount" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/federalEstimatedPaymentsQ2">
+      <Description>Estimates paid for installment 2 before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/federalEstimatedPayments" /></IsComplete></When>
+            <Then><CollectionSum><Dependency path="/federalEstimatedPayments/*/amountInQ2" /></CollectionSum></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/federalEstimatedPayments/*/amountInQ3">
+      <Description>Payment amount attributed to installment 3.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <All>
+                <GreaterThan>
+                  <Left><Dependency path="../date" /></Left>
+                  <Right><Dependency module="yearConstants" path="/form2210Q2DueDate" /></Right>
+                </GreaterThan>
+                <LessThanOrEqual>
+                  <Left><Dependency path="../date" /></Left>
+                  <Right><Dependency module="yearConstants" path="/form2210Q3DueDate" /></Right>
+                </LessThanOrEqual>
+              </All>
+            </When>
+            <Then><Dependency path="../amount" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/federalEstimatedPaymentsQ3">
+      <Description>Estimates paid for installment 3 before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/federalEstimatedPayments" /></IsComplete></When>
+            <Then><CollectionSum><Dependency path="/federalEstimatedPayments/*/amountInQ3" /></CollectionSum></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/federalEstimatedPayments/*/amountInQ4">
+      <Description>Payment amount attributed to installment 4.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <All>
+                <GreaterThan>
+                  <Left><Dependency path="../date" /></Left>
+                  <Right><Dependency module="yearConstants" path="/form2210Q3DueDate" /></Right>
+                </GreaterThan>
+                <LessThanOrEqual>
+                  <Left><Dependency path="../date" /></Left>
+                  <Right><Dependency module="yearConstants" path="/form2210Q4DueDate" /></Right>
+                </LessThanOrEqual>
+              </All>
+            </When>
+            <Then><Dependency path="../amount" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/federalEstimatedPaymentsQ4">
+      <Description>Estimates paid for installment 4 before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/federalEstimatedPayments" /></IsComplete></When>
+            <Then><CollectionSum><Dependency path="/federalEstimatedPayments/*/amountInQ4" /></CollectionSum></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
   </Facts>

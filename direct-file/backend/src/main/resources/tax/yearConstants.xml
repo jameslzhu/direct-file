@@ -1141,5 +1141,37 @@
         <Dollar>232600</Dollar>
       </Derived>
     </Fact>
+
+    <Fact path="/form2210Q1DueDate">
+      <Description>Form 2210 regular method installment 1 due date.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Day>2024-04-15</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q2DueDate">
+      <Description>Form 2210 regular method installment 2 due date.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Day>2024-06-17</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q3DueDate">
+      <Description>Form 2210 regular method installment 3 due date.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Day>2024-09-16</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q4DueDate">
+      <Description>Form 2210 regular method installment 4 due date.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Day>2025-01-15</Day>
+      </Derived>
+    </Fact>
   </Facts>
 </FactDictionaryModule>

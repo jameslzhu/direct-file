@@ -178,11 +178,40 @@ Schedule A excludes local income tax (W-2 box 19), state tax withheld on Forms
 1099, mortgage insurance premiums (Form 1098 box 5, Schedule A line 8d), medical
 expenses, investment interest, and the sales-tax election.
 
+## Federal estimated payments and Form 2210
+
+| YAML field | Direct File fact | Form location or treatment |
+| --- | --- | --- |
+| `federalEstimatedPayments[].date` | `/federalEstimatedPayments/#id/date` | Actual payment date in `YYYY-MM-DD` format. YAML rejects dates before the return year. |
+| `federalEstimatedPayments[].amount` | `/federalEstimatedPayments/#id/amount` | Federal estimated tax payment designated for the return year, with up to two decimal places. |
+| `carryoverIn.priorYearTax` | `/priorYearTax` | Prior-year tax calculated under the Form 2210 line 8 instructions. Required with `filedFullYear`. |
+| `carryoverIn.priorYearAgi` | `/priorYearAgi` | Adjusted gross income from the prior year's Form 1040 (line 11a for TY2025). Required with `filedFullYear`. |
+| `carryoverIn.priorYearReturn` | `/priorYearReturnFiledFullYear` | Required to evaluate Form 2210 or supply prior-year tax. Use `filedFullYear` for a filed 12-month return or `notFiledOrShortYear` to skip line 8 and use line 5 on line 9. |
+| `carryoverIn.citizenOrResidentAllPriorYear` | `/citizenOrResidentAllPriorYear` | Required boolean when prior-year tax is zero. The zero-liability exception requires a filed full-year return and U.S. citizenship or resident alien status for the entire prior year. |
+| `returnFiledAndPaidDate` | `/returnFiledAndPaidDate` | Optional date by which you both filed the return and paid the full balance. For TY2026, a date on or before February 1, 2027 waives the fourth-installment penalty. Line 17 still reports the shortfall. |
+
+Record a TY2025 overpayment applied to TY2026 as a federal estimated payment
+dated April 15, 2026. If the payment that generated the overpayment was made
+after April 15, use its actual date. TY2026 payments dated after January 15,
+2027 count only on Form 1040 line 26.
+
+You are responsible for calculating `priorYearTax`. Start with the prior
+Form 1040 line 22 and add the applicable Schedule 2 amounts listed in the
+Form 2210 line 8 instructions. The TY2025 instructions list lines 4, 8
+(additional tax on distributions), 9 (subject to the household employment
+tax exception), 10, 11, 12, 14, 15, 16, 17a, 17c through 17j, 17l, 17z,
+and 19. Subtract the listed refundable credits and enter zero if the result
+is negative. Supply this amount before applying the 110% multiplier.
+[IRS Instructions for Form 2210](https://www.irs.gov/instructions/i2210)
+
 ## Answers
 
 `answers` is optional. The CLI prints each omitted answer and its default
 to stderr when reading YAML. Addresses and flow completion flags can
 remain unset.
+
+When `federalEstimatedPayments` has entries, the CLI also reports the
+assumed answer `paidEstimatedTaxesOrFromLastYearUnderDifferentName: false`.
 
 | YAML field | Direct File fact | Default | Effect |
 | --- | --- | --- | --- |

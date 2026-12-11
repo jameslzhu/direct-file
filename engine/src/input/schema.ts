@@ -24,7 +24,7 @@ type HsaInput = {
   distributions: { gross: number; qualifiedExpenses: number }[];
 };
 
-type StateEstimatedPayment = { date: string; amount: number };
+type EstimatedPayment = { date: string; amount: number };
 type Mortgage = { interest: number; points: number; outstandingPrincipal: number; originationDate: string };
 type CharitableCash = { organization: string; amount: number; type: 'public' | 'daf' };
 type CharitableNoncash = Pick<CharitableCash, 'organization' | 'type'> & {
@@ -88,6 +88,16 @@ type Form1099B = { broker: string; lots: SaleLot[] };
 
 const capitalLossFields = ['shortTermCapitalLoss', 'longTermCapitalLoss'] as const;
 type CapitalLosses = Record<(typeof capitalLossFields)[number], number>;
+const priorYearTaxFields = ['priorYearTax', 'priorYearAgi', 'priorYearReturn', 'citizenOrResidentAllPriorYear'] as const;
+type PriorYearTax = {
+  priorYearTax?: number;
+  priorYearAgi?: number;
+  priorYearReturn: 'filedFullYear' | 'notFiledOrShortYear';
+  citizenOrResidentAllPriorYear?: boolean;
+};
+export const missingForm2210Inputs = 'prior-year tax and AGI required for Form 2210 when a full-year return was filed';
+export const missingPriorYearReturn = 'carryoverIn.priorYearReturn is required for Form 2210';
+export const missingPriorYearResidency = 'carryoverIn.citizenOrResidentAllPriorYear is required when priorYearTax is zero';
 
 const unsupportedDividendBoxes = {
   section1202Gain: '2c',
@@ -123,8 +133,10 @@ export interface ReturnInput {
   form1099Divs?: Form1099Div[];
   form1099Bs?: Form1099B[];
   otherSales?: SaleLot[];
-  carryoverIn?: CapitalLosses;
-  stateEstimatedPayments?: StateEstimatedPayment[];
+  carryoverIn?: CapitalLosses & Partial<PriorYearTax>;
+  stateEstimatedPayments?: EstimatedPayment[];
+  federalEstimatedPayments?: EstimatedPayment[];
+  returnFiledAndPaidDate?: string;
   priorYearStateBalancePaid?: number;
   realEstateTaxes?: number;
   personalPropertyTaxes?: number;
@@ -155,13 +167,16 @@ function mapping(node: unknown, path: string, allowed: readonly string[]) {
   return node;
 }
 
-function amount(node: unknown, field: string): number {
+function amount(node: unknown, field: string, allowNegative = false): number {
   const maxAmount = 100_000_000_000;
+  const format = allowNegative ? /^-?\d+(\.\d{1,2})?$/ : /^\d+(\.\d{1,2})?$/;
   if (!isScalar(node) || node.type !== 'PLAIN' || typeof node.value !== 'number' ||
-      node.format === 'OCT' || !/^\d+(\.\d{1,2})?$/.test(node.source ?? '') || Number(node.source) !== node.value) {
-    throw new Error(`${field} must be a plain nonnegative decimal number with up to two decimal places`);
+      node.format === 'OCT' || !format.test(node.source ?? '') || Number(node.source) !== node.value) {
+    throw new Error(`${field} must be a plain ${allowNegative ? '' : 'nonnegative '}decimal number with up to two decimal places`);
   }
-  if (node.value > maxAmount) throw new Error(`${field} must be at most 100,000,000,000`);
+  if (Math.abs(node.value) > maxAmount) {
+    throw new Error(`${field} must be at most 100,000,000,000${allowNegative ? ' in absolute value' : ''}`);
+  }
   return node.value;
 }
 
@@ -361,7 +376,8 @@ export function parseReturn(yamlText: string): ReturnInput {
   const input = mapping(document.contents, '', [
     'taxYear', 'filingStatus', 'electToItemize', 'filer', 'w2s', 'form1099Ints', 'form1099Divs',
     'form1099Bs', 'otherSales', 'carryoverIn', 'answers', ...scheduleATaxInputs,
-    'stateEstimatedPayments', 'mortgages', 'charitableCash', 'charitableNoncash', 'charitableCarryoverIn', 'hsa',
+    'stateEstimatedPayments', 'federalEstimatedPayments', 'returnFiledAndPaidDate', 'mortgages', 'charitableCash', 'charitableNoncash',
+    'charitableCarryoverIn', 'hsa',
     ...schedule1AInputs, 'form8960Line9bOverride',
   ]);
   if (input.has('charitableCarryoverIn')) {
@@ -428,15 +444,21 @@ export function parseReturn(yamlText: string): ReturnInput {
     throw new Error('hsa coverage is required when W-2 Box 12 code W contributions are reported');
   }
 
-  const stateEstimatedPayments = input.has('stateEstimatedPayments')
-    ? sequence(input.get('stateEstimatedPayments', true), 'stateEstimatedPayments', (item, path) => {
+  const estimatedPayments = (field: 'stateEstimatedPayments' | 'federalEstimatedPayments') => input.has(field)
+    ? sequence(input.get(field, true), field, (item, path) => {
       const entry = mapping(item, path, ['date', 'amount']);
+      const date = calendarDate(entry.get('date'), `${path}.date`);
+      if (field === 'federalEstimatedPayments' && date < `${taxYear}-01-01`) {
+        throw new Error(`${path}.date must be on or after ${taxYear}-01-01`);
+      }
       return {
-        date: calendarDate(entry.get('date'), `${path}.date`),
+        date,
         amount: amount(entry.get('amount', true), `${path}.amount`),
       };
     })
     : [];
+  const stateEstimatedPayments = estimatedPayments('stateEstimatedPayments');
+  const federalEstimatedPayments = estimatedPayments('federalEstimatedPayments');
   const mortgages = input.has('mortgages')
     ? sequence(input.get('mortgages', true), 'mortgages', (item, path) => {
       const entry = mapping(item, path, [
@@ -500,11 +522,36 @@ export function parseReturn(yamlText: string): ReturnInput {
     ? sequence(input.get('otherSales', true), 'otherSales', (lot, path) => parseLot(lot, path, taxYear, false))
     : [];
   const carryoverIn = input.has('carryoverIn')
-    ? mapping(input.get('carryoverIn', true), 'carryoverIn', capitalLossFields)
+    ? mapping(input.get('carryoverIn', true), 'carryoverIn', [...capitalLossFields, ...priorYearTaxFields])
     : undefined;
   const capitalLosses = Object.fromEntries(capitalLossFields.map((field) => [
     field, carryoverIn?.has(field) ? amount(carryoverIn.get(field, true), `carryoverIn.${field}`) : 0,
   ])) as CapitalLosses;
+  let priorYearTax: PriorYearTax | undefined;
+  if (carryoverIn && priorYearTaxFields.some((field) => carryoverIn.has(field))) {
+    const priorYearReturn = carryoverIn.get('priorYearReturn');
+    if (!carryoverIn.has('priorYearReturn')) throw new Error(missingPriorYearReturn);
+    if (priorYearReturn !== 'filedFullYear' && priorYearReturn !== 'notFiledOrShortYear') {
+      throw new Error('carryoverIn.priorYearReturn must be filedFullYear or notFiledOrShortYear');
+    }
+    priorYearTax = { priorYearReturn };
+    if (priorYearReturn === 'filedFullYear' && (!carryoverIn.has('priorYearTax') || !carryoverIn.has('priorYearAgi'))) {
+      throw new Error(missingForm2210Inputs);
+    }
+    if (carryoverIn.has('priorYearTax')) {
+      priorYearTax.priorYearTax = amount(carryoverIn.get('priorYearTax', true), 'carryoverIn.priorYearTax');
+    }
+    if (carryoverIn.has('priorYearAgi')) {
+      priorYearTax.priorYearAgi = amount(carryoverIn.get('priorYearAgi', true), 'carryoverIn.priorYearAgi', true);
+    }
+    if (carryoverIn.has('citizenOrResidentAllPriorYear')) {
+      const residency = carryoverIn.get('citizenOrResidentAllPriorYear');
+      if (typeof residency !== 'boolean') throw new Error('carryoverIn.citizenOrResidentAllPriorYear must be a boolean');
+      priorYearTax.citizenOrResidentAllPriorYear = residency;
+    } else if (priorYearTax.priorYearTax === 0) {
+      throw new Error(missingPriorYearResidency);
+    }
+  }
 
   const interestBoxes = Object.keys(interestBoxFacts) as InterestBoxes[];
   const form1099Ints = parseStatements(input.get('form1099Ints', true), 'form1099Ints', interestBoxes, [],
@@ -564,13 +611,17 @@ export function parseReturn(yamlText: string): ReturnInput {
     : undefined;
   const result: ReturnInput = {
     taxYear, filingStatus, filer: { dateOfBirth, tin }, w2s, form1099Ints, form1099Divs,
-    form1099Bs, otherSales, carryoverIn: capitalLosses, answers,
+    form1099Bs, otherSales, carryoverIn: { ...capitalLosses, ...priorYearTax }, answers,
     stateEstimatedPayments, mortgages, charitableCash, charitableNoncash,
+    ...(input.has('federalEstimatedPayments') && { federalEstimatedPayments }),
     ...(input.has('electToItemize') && { electToItemize }),
     ...(hsa && { hsa }),
   };
   for (const field of scheduleATaxInputs) {
     if (input.has(field)) result[field] = amount(input.get(field, true), field);
+  }
+  if (input.has('returnFiledAndPaidDate')) {
+    result.returnFiledAndPaidDate = calendarDate(input.get('returnFiledAndPaidDate'), 'returnFiledAndPaidDate');
   }
   if (input.has('form8960Line9bOverride')) {
     result.form8960Line9bOverride = amount(input.get('form8960Line9bOverride', true), 'form8960Line9bOverride');

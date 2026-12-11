@@ -6,9 +6,9 @@ import { explain, maxExplainDepth } from './explain.js';
 import type { ExplainNode } from './explain.js';
 import { buildGraph, concretePaths, evaluateKnockouts, readFact, validateHsaScope, validateScheduleAScope } from './graph.js';
 import type { FactGraph } from './graph.js';
-import { answerDefaults, parseReturn } from './input/schema.js';
+import { answerDefaults, missingForm2210Inputs, missingPriorYearResidency, missingPriorYearReturn, parseReturn } from './input/schema.js';
 import type { AnswerName } from './input/schema.js';
-import { headlessScopeFacts, hsaAssumedAnswers, toPersisterReturn } from './input/toPersister.js';
+import { estimatedPaymentsAssumedAnswers, headlessScopeFacts, hsaAssumedAnswers, toPersisterReturn } from './input/toPersister.js';
 import type { PersisterReturn } from './input/toPersister.js';
 import { DEFAULT_TAX_YEAR, requireSupportedTaxYear } from './taxYear.js';
 
@@ -21,11 +21,15 @@ function loadYamlReturn(text: string, writeError: (line: string) => void): Persi
   const assumed = (Object.keys(answerDefaults) as AnswerName[]).filter((name) =>
     !Object.hasOwn(input.answers ?? {}, name)
   );
-  if (assumed.length > 0 || input.hsa) {
+  const hasEstimates = (input.federalEstimatedPayments?.length ?? 0) > 0;
+  if (assumed.length > 0 || input.hsa || hasEstimates) {
     writeError('Assumed answers:');
     for (const name of assumed) writeError(`  ${name}: ${answerDefaults[name]}`);
     if (input.hsa) {
       for (const [name, value] of Object.entries(hsaAssumedAnswers)) writeError(`  hsa.${name}: ${value}`);
+    }
+    if (hasEstimates) {
+      for (const [name, value] of Object.entries(estimatedPaymentsAssumedAnswers)) writeError(`  ${name}: ${value}`);
     }
   }
   return toPersisterReturn(input);
@@ -61,6 +65,23 @@ function loadGraph(file: string, writeError: (line: string) => void) {
   validateScheduleAScope(graph);
   validateHsaScope(graph);
   return { graph, taxYear };
+}
+
+function requireForm2210Inputs(graph: FactGraph, paths: string[]): void {
+  if (!paths.some((path) => /^\/form2210/.test(path))) return;
+  const filedFullYear = readFact(graph, '/priorYearReturnFiledFullYear');
+  if (!filedFullYear.complete) throw new Error(missingPriorYearReturn);
+  const priorYearTax = readFact(graph, '/priorYearTax');
+  if (filedFullYear.value === 'true' && (!priorYearTax.complete || !readFact(graph, '/priorYearAgi').complete)) {
+    throw new Error(missingForm2210Inputs);
+  }
+  if (priorYearTax.complete && Number(priorYearTax.value) === 0 && !readFact(graph, '/citizenOrResidentAllPriorYear').complete) {
+    throw new Error(missingPriorYearResidency);
+  }
+  const estimates = readFact(graph, '/estimatedAndFromLastYear');
+  if (!readFact(graph, '/federalEstimatedPayments').complete && estimates.complete && Number(estimates.value) > 0) {
+    throw new Error('dated federal estimated payments required for Form 2210');
+  }
 }
 
 function reportLine9b(graph: FactGraph, writeError: (line: string) => void): void {
@@ -148,6 +169,7 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
     }
     writeError('Note: shows all static dependencies, including formula branches not taken.');
     const { graph } = loadGraph(file, writeError);
+    requireForm2210Inputs(graph, [path]);
     function print(node: ExplainNode, indent: string): void {
       const value = node.complete ? node.value : 'incomplete';
       writeLine(`${indent}${node.path}\t${value}${node.repeated ? ' (see above)' : ''}`);
@@ -163,6 +185,7 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
   }
 
   const { graph, taxYear } = loadGraph(file, writeError);
+  requireForm2210Inputs(graph, factPaths);
   const lastMonthRule = readFact(graph, '/primaryFiler/hsaLastMonthRuleUsed');
   if (lastMonthRule.complete && lastMonthRule.value === 'true') {
     writeError(`HSA last-month rule used: you must stay HSA-eligible through December 31, ${taxYear + 1} (testing period) or the extra contribution becomes income plus 10% tax in that year`);
