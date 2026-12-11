@@ -1,5 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { runCli } from '../src/cli.js';
 import { loadDictionary } from '../src/dictionary.js';
 import type { FactDictionary } from '../src/dictionary.js';
 import { buildGraph, concretePaths, evaluateKnockouts, readFact } from '../src/graph.js';
@@ -16,25 +19,40 @@ describe('investment income', () => {
   });
 
   it('includes taxable interest and reports exempt interest on line 2a', () => {
-    const graph = buildGraph(dictionary, toPersister(parseReturn(fixture.replace('wages: 60000', 'wages: 200000') + `
+    const input = fixture.replace('wages: 60000', 'wages: 200000') + `
 form1099Ints:
   - payer: Example Bank
     interest: 3000
     treasuryInterest: 1000
     taxExemptInterest: 500
-`)));
+`;
+    const graph = buildGraph(dictionary, toPersister(parseReturn(input)));
     for (const [path, value] of Object.entries({
       '/hasInterestReports': 'true',
       '/interestIncome': '4000.00',
       '/taxExemptInterest': '500.00',
       '/agi': '204000.00',
       '/requiresScheduleB': 'true',
+      '/hasInterestIncomeAndAgiAboveThresholdForSingleOrHoh': 'false',
+      // Form 8960 line 12 is $4,000 taxable interest. Line 15 is $204,000 - $200,000.
+      // Line 17 is $4,000 (the lesser amount on line 16) × 3.8% = $152.
+      '/form8960Line17': '152.00',
     })) {
       expect(readFact(graph, path)).toEqual({ complete: true, value });
     }
     const fired = evaluateKnockouts(graph).fired.map(({ path }) => path);
-    expect(fired).toContain('/hasInterestIncomeAndAgiAboveThresholdForSingleOrHoh');
     expect(fired).not.toContain('/flowKnockoutTaxExemptInterest');
+
+    const directory = mkdtempSync(join(tmpdir(), 'engine-investment-income-'));
+    try {
+      const path = join(directory, 'return.yaml');
+      writeFileSync(path, input);
+      const diagnostics: string[] = [];
+      runCli(['eval', path, '/form8960Line17'], () => {}, (line) => diagnostics.push(line));
+      expect(diagnostics.filter((line) => line.startsWith('Warning: DF tax-scope'))).toEqual([]);
+    } finally {
+      rmSync(directory, { recursive: true });
+    }
   });
 
   it('reports ordinary and qualified dividends and capital gain distributions on their own lines', () => {

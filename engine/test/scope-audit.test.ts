@@ -17,21 +17,25 @@ describe('scope audit of the synthetic $400,000 return', () => {
   it('F3 Knockouts from flow dependencies and submission markers', () => {
     const fired = report.split('### Fired\n')[1].split('### Unresolved')[0];
     const unresolved = report.split('### Unresolved')[1].split('### Clear')[0];
-    expect(fired).toMatch(/`\/knockoutMedicareWages`[^\n]*formW2s\.xml/);
+    expect(fired).not.toContain('`/knockoutMedicareWages`');
     expect(fired).toContain('`/flowIncomplete`');
     expect(unresolved).toContain('`/dependentsRequiredToFile`');
     expect(unresolved).toContain('`/incomeSourcesSupported` (fires when false)');
     expect(report).toMatch(/### Clear \([1-9]\d*\)/);
 
-    for (const fixture of ['single-w2-60k.yaml', 'single-w2-400k.yaml']) {
+    for (const [fixture, medicareTax] of [
+      // Form 8959 line 6 floors $60,000 - $200,000 at zero, so line 7 is $0.
+      ['single-w2-60k.yaml', '0.00'],
+      // Form 8959 line 7 is line 6 ($400,000 - $200,000) × 0.9% = $1,800.
+      ['single-w2-400k.yaml', '1800.00'],
+    ]) {
       const path = fileURLToPath(new URL(`../fixtures/synthetic/${fixture}`, import.meta.url));
+      const output: string[] = [];
       const stderr: string[] = [];
-      runCli(['eval', path, '/totalTax'], () => {}, (line) => stderr.push(line));
-      const warning = stderr.find((line) => line.startsWith('Warning: DF tax-scope knockouts fired:'));
-      expect(warning).toBe(fixture === 'single-w2-400k.yaml'
-        ? 'Warning: DF tax-scope knockouts fired: /flowIsKnockedOut, /knockoutMedicareWages'
-        : undefined);
-      expect(stderr.filter((line) => line.startsWith('Warning:'))).toHaveLength(fixture.includes('400k') ? 1 : 0);
+      runCli(['eval', path, '/knockoutMedicareWages', '/form8959Line7'],
+        (line) => output.push(line), (line) => stderr.push(line));
+      expect(output).toEqual(['/knockoutMedicareWages\tfalse', `/form8959Line7\t${medicareTax}`]);
+      expect(stderr.filter((line) => line.startsWith('Warning:'))).toEqual([]);
       expect(stderr.some((line) => /^[1-9]\d* tax-scope knockout checks unresolved$/.test(line))).toBe(true);
 
       const verbose: string[] = [];
@@ -119,7 +123,12 @@ describe('scope audit of the synthetic $400,000 return', () => {
     for (const path of ['/agi', '/taxableIncome', '/totalTax', '/totalPayments', '/balanceDue']) {
       expect(results).toMatch(new RegExp(`\\x60${path}\\x60[^\\n]*(?:complete|incomplete)`));
     }
-    expect(results).toContain('`/totalTax` = 105265.00 (complete)');
+    const output: string[] = [];
+    runCli(['eval', fileURLToPath(fixture), '/tentativeTaxFromTaxableIncome'],
+      (line) => output.push(line), () => {});
+    expect(output).toEqual(['/tentativeTaxFromTaxableIncome\t105265.00']);
+    // Form 8959 line 7 is ($400,000 - $200,000) × 0.9% = $1,800, carried via Schedule 2 line 21 to Form 1040 line 23.
+    expect(results).toContain('`/totalTax` = 107065.00 (complete)');
     const [, products] = report.split('## Rational multiplied into Dollar\n');
     const scheduleProducts = products.split('\n## ')[0];
     expect(scheduleProducts).toContain('`/ordinaryRateScheduleOnTaxableIncome`');

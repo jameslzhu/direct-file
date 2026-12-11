@@ -41,6 +41,7 @@ function addStatements<Box extends string>(
 }
 
 export const headlessScopeFacts = {
+  // Satisfies the UI gate in /deductionsSectionComplete because the headless engine has no deductions screen.
   '/flowHasSeenDeductions': wrap('Boolean', true),
 };
 
@@ -81,6 +82,7 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     facts[`${path}/writableFederalWithholding`] = wrap('Dollar', w2.federalWithholding.toFixed(2));
     facts[`${path}/writableOasdiWages`] = wrap('Dollar', w2.socialSecurityWages.toFixed(2));
     facts[`${path}/writableMedicareWages`] = wrap('Dollar', w2.medicareWages.toFixed(2));
+    facts[`${path}/writableMedicareWithholding`] = wrap('Dollar', w2.medicareWithheld.toFixed(2));
   });
   addStatements(facts, '/interestReports', input.form1099Ints ?? [], interestBoxFacts, {
     filer: wrap('CollectionItem', { id: filerId }),

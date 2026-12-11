@@ -26,14 +26,15 @@ describe('TY2026 single-filer ordinary tax', () => {
   });
 
   it.each([
-    ['single-w2-60k-ty2026', 43_900, 43_925, 5_023],
-    ['single-w2-400k-ty2026', 383_900, 383_900, 103_134],
-  ])('calculates tax for %s', (name, taxableIncome, scheduleIncome, tax) => {
+    ['single-w2-60k-ty2026', 43_900, 43_925, 5_023, 5_023],
+    // Form 8959 line 7 is ($400,000 - $200,000) × 0.9% = $1,800, carried via Schedule 2 line 21 to Form 1040 line 23.
+    ['single-w2-400k-ty2026', 383_900, 383_900, 103_134, 104_934],
+  ])('calculates tax for %s', (name, taxableIncome, scheduleIncome, ordinaryTax, totalTax) => {
     const graph = buildGraph(dictionary, toPersister(fixture(name)));
     expectDollars(graph, '/taxableIncome', taxableIncome);
     expectDollars(graph, '/roundedTaxableIncome', scheduleIncome);
-    expectDollars(graph, '/tentativeTaxFromTaxableIncome', tax);
-    expectDollars(graph, '/totalTax', tax);
+    expectDollars(graph, '/tentativeTaxFromTaxableIncome', ordinaryTax);
+    expectDollars(graph, '/totalTax', totalTax);
   });
 
   it.each([

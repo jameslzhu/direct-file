@@ -294,31 +294,24 @@
     </Fact>
 
     <Fact path="/maxMFSMedicareWages">
-      <Name>Maximum Medicare Wages for an MFS Filer</Name>
-      <Description>The maximum medicare wages (W-2 Box 5) a MFS filer might have without possibly
-        needing to pay
-        Additional Medicare Tax</Description>
+      <Name>Additional Medicare Tax threshold for MFS</Name>
+      <Description>Form 8959 line 5, the married filing separately threshold under IRC §3101(b)(2).</Description>
       <Derived>
         <Dollar>125000</Dollar>
       </Derived>
     </Fact>
 
     <Fact path="/maxMFJMedicareWages">
-      <Name>Maximum Medicare Wages for an MRJ Filer</Name>
-      <Description>The maximum medicare wages (W-2 Box 5) a MFS filer might have without possibly
-        needing to pay
-        Additional Medicare Tax</Description>
+      <Name>Additional Medicare Tax threshold for MFJ</Name>
+      <Description>Form 8959 line 5, the married filing jointly threshold under IRC §3101(b)(2).</Description>
       <Derived>
         <Dollar>250000</Dollar>
       </Derived>
     </Fact>
 
     <Fact path="/maxNonMFSorMFJMedicareWages">
-      <Name>Maximum Medicare Wages for non-MFS Filer</Name>
-      <Description>The maximum medicare wages (W-2 Box 5) filers with a status other than MFS might
-        have without
-        possibly
-        needing to pay Additional Medicare Tax</Description>
+      <Name>Additional Medicare Tax threshold for single, HOH, or QSS</Name>
+      <Description>Form 8959 line 5, the threshold for filing statuses other than married filing jointly or separately under IRC §3101(b)(2).</Description>
       <Derived>
         <Dollar>200000</Dollar>
       </Derived>
@@ -561,10 +554,9 @@
     </Fact>
 
     <Fact path="/medicareWagesAdditionalTaxThreshhold">
-      <Name>Medicare Wages Additonal Tax Threshhold</Name>
-      <Description>The filing-status based threshold at which a filer might need to pay aditional
-        medicare taxes and
-        thereby requires form 8959</Description>
+      <Name>Additional Medicare Tax threshold</Name>
+      <Description>Form 8959 line 5, the threshold for the return filing status under IRC §3101(b)(2).</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Switch>
           <Case>
@@ -597,23 +589,11 @@
 
     <Fact path="/knockoutMedicareWages">
       <Name>Knockout if Medicare Wages Great Than Max for filing status</Name>
-      <Description>Knockout the filer if their total medicare wages are above the limit for their
-        filing status that
-        might necessitate form 8959</Description>
+      <Description>Retired knockout. Form 8959 computes the tax. This fact is always false for existing Direct File flow references.</Description>
       <Export downstreamFacts="true" />
 
       <Derived>
-        <Any>
-          <Dependency path="/anyFilerExceedsEligibleForMedicareWagesCredit" />
-          <GreaterThan>
-            <Left>
-              <Dependency path="/formW2totalMedicareWages" />
-            </Left>
-            <Right>
-              <Dependency path="/medicareWagesAdditionalTaxThreshhold" />
-            </Right>
-          </GreaterThan>
-        </Any>
+        <False />
       </Derived>
     </Fact>
 
@@ -1314,37 +1294,59 @@
 
       <Derived>
         <Round>
-          <Switch>
-            <Case>
-              <When>
-                <IsComplete>
-                  <Dependency path="../writableMedicareWages" />
-                </IsComplete>
-              </When>
-              <Then>
-                <Dependency path="../writableMedicareWages" />
-              </Then>
-            </Case>
-            <Case>
-              <When>
-                <True />
-              </When>
-              <Then>
-                <Dollar>0</Dollar>
-              </Then>
-            </Case>
-          </Switch>
+          <Dependency path="../medicareWagesWithCents" />
         </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/formW2s/*/medicareWagesWithCents">
+      <Description>Form W-2 Box 5 for the Form 8959 totals, including cents. An empty box counts as zero.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="../writableMedicareWages" />
+              </IsComplete>
+            </When>
+            <Then>
+              <Dependency path="../writableMedicareWages" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 
     <Fact path="/formW2totalMedicareWages">
       <Name>Total Medicare Wages</Name>
-      <Description>The sum of all medicare wages across Form W-2s</Description>
+      <Description>Total Form W-2 Box 5 amounts, rounded after summing with cents</Description>
+      <Export downstreamFacts="true" />
       <Derived>
-        <CollectionSum>
-          <Dependency path="/formW2s/*/medicareWages"></Dependency>
-        </CollectionSum>
+        <Round>
+          <CollectionSum>
+            <Dependency path="/formW2s/*/medicareWagesWithCents" />
+          </CollectionSum>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/formW2TotalMedicareWithholding">
+      <Description>Total Form W-2 Box 6 amounts, rounded after summing with cents.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Round>
+          <CollectionSum>
+            <Dependency path="/formW2s/*/medicareWithholdingWithCents" />
+          </CollectionSum>
+        </Round>
       </Derived>
     </Fact>
 
@@ -1448,27 +1450,34 @@
 
       <Derived>
         <Round>
-          <Switch>
-            <Case>
-              <When>
-                <IsComplete>
-                  <Dependency path="../writableMedicareWithholding" />
-                </IsComplete>
-              </When>
-              <Then>
-                <Dependency path="../writableMedicareWithholding" />
-              </Then>
-            </Case>
-            <Case>
-              <When>
-                <True />
-              </When>
-              <Then>
-                <Dollar>0</Dollar>
-              </Then>
-            </Case>
-          </Switch>
+          <Dependency path="../medicareWithholdingWithCents" />
         </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/formW2s/*/medicareWithholdingWithCents">
+      <Description>Form W-2 Box 6 for the Form 8959 totals, including cents. An empty box counts as zero.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="../writableMedicareWithholding" />
+              </IsComplete>
+            </When>
+            <Then>
+              <Dependency path="../writableMedicareWithholding" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 

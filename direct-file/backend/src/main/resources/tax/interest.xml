@@ -54,210 +54,33 @@
       </Derived>
     </Fact>
 
-    <Fact path="/netInvestmentIncomeThresholdForMfs">
-      <Name>Net investment income threshold for MFS filing status</Name>
-      <Description>The max income before someone is eligible to pay net investment income tax</Description>
-
-      <Derived>
-        <Dollar>125000</Dollar>
-      </Derived>
-    </Fact>
-
-    <Fact path="/netInvestmentIncomeThresholdForMfjOrQss">
-      <Name>Net investment income threshold for MFJ or QSS filing status</Name>
-      <Description>The max income before someone is eligible to pay net investment income tax</Description>
-
-      <Derived>
-        <Dollar>250000</Dollar>
-      </Derived>
-    </Fact>
-
-    <Fact path="/netInvestmentIncomeThresholdForSingleOrHoh">
-      <Name>Net investment income threshold for Single or HOH filing status</Name>
-      <Description>The max income before someone is eligible to pay net investment income tax</Description>
-
-      <Derived>
-        <Dollar>200000</Dollar>
-      </Derived>
-    </Fact>
-
     <Fact path="/hasInterestIncomeAndAgiAboveThresholdForMfs">
       <Name>Net investment income disqualifier for MFS</Name>
-      <Description>Checks to see if you may need to file for net investment income taxes and thus disqualifies you for
-        Direct File</Description>
+      <Description>Retired knockout. Form 8960 computes the tax. This fact is always false for existing Direct File flow references.</Description>
       <Export downstreamFacts="true" />
 
       <Derived>
-        <All>
-          <!-- We only knockout the filer after they've seen the deduction screens, since that's when they verify their
-                final AGI -->
-          <Dependency module="flow" path="/flowHasSeenDeductions" />
-          <Dependency module="filingStatus" path="/isFilingStatusMFS" />
-          <Any>
-            <GreaterThan>
-              <Left>
-                <Dependency path="/interestIncome" />
-              </Left>
-              <Right>
-                <Dollar>0</Dollar>
-              </Right>
-            </GreaterThan>
-            <GreaterThan>
-              <Left>
-                <Dependency module="dividends" path="/form1099DivOrdinaryDividends" />
-              </Left>
-              <Right>
-                <Dollar>0</Dollar>
-              </Right>
-            </GreaterThan>
-            <GreaterThan>
-              <Left>
-                <Dependency module="dividends" path="/form1099DivCapitalGainDistributions" />
-              </Left>
-              <Right>
-                <Dollar>0</Dollar>
-              </Right>
-            </GreaterThan>
-            <GreaterThan>
-              <Left>
-                <Dependency module="capitalGains" path="/scheduleDLine16" />
-              </Left>
-              <Right>
-                <Dollar>0</Dollar>
-              </Right>
-            </GreaterThan>
-          </Any>
-          <GreaterThan>
-            <Left>
-              <Dependency module="taxCalculations" path="/agi" />
-            </Left>
-            <Right>
-              <Dependency path="/netInvestmentIncomeThresholdForMfs" />
-            </Right>
-          </GreaterThan>
-        </All>
+        <False />
       </Derived>
     </Fact>
 
     <Fact path="/hasInterestIncomeAndAgiAboveThresholdForMfjOrQss">
       <Name>Net investment income disqualifier for MFJ or QSS</Name>
-      <Description>Checks to see if you may need to file for net investment income taxes and thus disqualifies you for
-        Direct File</Description>
+      <Description>Retired knockout. Form 8960 computes the tax. This fact is always false for existing Direct File flow references.</Description>
       <Export downstreamFacts="true" />
 
       <Derived>
-        <All>
-          <!-- We only knockout the filer after they've seen the deduction screens, since that's when they verify their
-                final AGI -->
-          <Dependency module="flow" path="/flowHasSeenDeductions" />
-          <Any>
-            <Dependency module="filingStatus" path="/isFilingStatusMFJ" />
-            <Dependency module="filingStatus" path="/isFilingStatusQSS" />
-          </Any>
-          <Any>
-            <GreaterThan>
-              <Left>
-                <Dependency path="/interestIncome" />
-              </Left>
-              <Right>
-                <Dollar>0</Dollar>
-              </Right>
-            </GreaterThan>
-            <GreaterThan>
-              <Left>
-                <Dependency module="dividends" path="/form1099DivOrdinaryDividends" />
-              </Left>
-              <Right>
-                <Dollar>0</Dollar>
-              </Right>
-            </GreaterThan>
-            <GreaterThan>
-              <Left>
-                <Dependency module="dividends" path="/form1099DivCapitalGainDistributions" />
-              </Left>
-              <Right>
-                <Dollar>0</Dollar>
-              </Right>
-            </GreaterThan>
-            <GreaterThan>
-              <Left>
-                <Dependency module="capitalGains" path="/scheduleDLine16" />
-              </Left>
-              <Right>
-                <Dollar>0</Dollar>
-              </Right>
-            </GreaterThan>
-          </Any>
-          <GreaterThan>
-            <Left>
-              <Dependency module="taxCalculations" path="/agi" />
-            </Left>
-            <Right>
-              <Dependency path="/netInvestmentIncomeThresholdForMfjOrQss" />
-            </Right>
-          </GreaterThan>
-        </All>
+        <False />
       </Derived>
     </Fact>
 
     <Fact path="/hasInterestIncomeAndAgiAboveThresholdForSingleOrHoh">
       <Name>Net investment income disqualifier for or Single or HOH</Name>
-      <Description>Checks to see if you may need to file for net investment income taxes and thus disqualifies you for
-        Direct File</Description>
+      <Description>Retired knockout. Form 8960 computes the tax. This fact is always false for existing Direct File flow references.</Description>
       <Export downstreamFacts="true" />
 
       <Derived>
-        <All>
-          <!-- We only knockout the filer after they've seen the deduction screens, since that's when they verify their
-                final AGI -->
-          <Dependency module="flow" path="/flowHasSeenDeductions" />
-          <Any>
-            <Dependency module="filingStatus" path="/isFilingStatusSingle" />
-            <Dependency module="filingStatus" path="/isFilingStatusHOH" />
-          </Any>
-          <Any>
-            <GreaterThan>
-              <Left>
-                <Dependency path="/interestIncome" />
-              </Left>
-              <Right>
-                <Dollar>0</Dollar>
-              </Right>
-            </GreaterThan>
-            <GreaterThan>
-              <Left>
-                <Dependency module="dividends" path="/form1099DivOrdinaryDividends" />
-              </Left>
-              <Right>
-                <Dollar>0</Dollar>
-              </Right>
-            </GreaterThan>
-            <GreaterThan>
-              <Left>
-                <Dependency module="dividends" path="/form1099DivCapitalGainDistributions" />
-              </Left>
-              <Right>
-                <Dollar>0</Dollar>
-              </Right>
-            </GreaterThan>
-            <GreaterThan>
-              <Left>
-                <Dependency module="capitalGains" path="/scheduleDLine16" />
-              </Left>
-              <Right>
-                <Dollar>0</Dollar>
-              </Right>
-            </GreaterThan>
-          </Any>
-          <GreaterThan>
-            <Left>
-              <Dependency module="taxCalculations" path="/agi" />
-            </Left>
-            <Right>
-              <Dependency path="/netInvestmentIncomeThresholdForSingleOrHoh" />
-            </Right>
-          </GreaterThan>
-        </All>
+        <False />
       </Derived>
     </Fact>
 
