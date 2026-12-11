@@ -118,6 +118,14 @@
                 <Dollar>0</Dollar>
               </Right>
             </GreaterThan>
+            <GreaterThan>
+              <Left>
+                <Dependency module="capitalGains" path="/scheduleDLine16" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
           </Any>
           <GreaterThan>
             <Left>
@@ -171,6 +179,14 @@
                 <Dollar>0</Dollar>
               </Right>
             </GreaterThan>
+            <GreaterThan>
+              <Left>
+                <Dependency module="capitalGains" path="/scheduleDLine16" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
           </Any>
           <GreaterThan>
             <Left>
@@ -219,6 +235,14 @@
             <GreaterThan>
               <Left>
                 <Dependency module="dividends" path="/form1099DivCapitalGainDistributions" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
+            <GreaterThan>
+              <Left>
+                <Dependency module="capitalGains" path="/scheduleDLine16" />
               </Left>
               <Right>
                 <Dollar>0</Dollar>

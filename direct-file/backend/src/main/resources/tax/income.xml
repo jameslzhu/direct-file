@@ -723,7 +723,7 @@
       <Derived>
         <All>
           <Not>
-            <Dependency module="dividends" path="/form1099DivDistributionsRequireScheduleD" />
+            <Dependency module="capitalGains" path="/scheduleDRequired" />
           </Not>
           <GreaterThan>
             <Left>
@@ -739,23 +739,53 @@
 
     <Fact path="/capitalGainsOrLosses">
       <Name>Capital Gains or Losses</Name>
-      <Description>Form 1040 line 7. Only capital gain distributions that can be reported without Schedule D are supported.</Description>
+      <Description>Form 1040 line 7, net capital gain or deductible capital loss.</Description>
       <Export downstreamFacts="true" />
       <Derived>
-        <Switch>
-          <Case>
-            <When>
-              <Not>
-                <Dependency module="dividends" path="/form1099DivDistributionsRequireScheduleD" />
-              </Not>
-            </When>
-            <Then>
-              <Round>
+        <Round>
+          <Switch>
+            <Case>
+              <When>
+                <Dependency module="capitalGains" path="/scheduleDRequired" />
+              </When>
+              <Then>
+                <Switch>
+                  <Case>
+                    <When>
+                      <LessThan>
+                        <Left>
+                          <Dependency module="capitalGains" path="/scheduleDLine16" />
+                        </Left>
+                        <Right>
+                          <Dollar>0</Dollar>
+                        </Right>
+                      </LessThan>
+                    </When>
+                    <Then>
+                      <Dependency module="capitalGains" path="/scheduleDLine21" />
+                    </Then>
+                  </Case>
+                  <Case>
+                    <When>
+                      <True />
+                    </When>
+                    <Then>
+                      <Dependency module="capitalGains" path="/scheduleDLine16" />
+                    </Then>
+                  </Case>
+                </Switch>
+              </Then>
+            </Case>
+            <Case>
+              <When>
+                <True />
+              </When>
+              <Then>
                 <Dependency module="dividends" path="/form1099DivCapitalGainDistributions" />
-              </Round>
-            </Then>
-          </Case>
-        </Switch>
+              </Then>
+            </Case>
+          </Switch>
+        </Round>
       </Derived>
     </Fact>
 

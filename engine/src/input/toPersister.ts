@@ -87,5 +87,37 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     has1099: wrap('Boolean', true),
   });
   addStatements(facts, '/form1099Divs', input.form1099Divs ?? [], dividendBoxFacts);
+  const lots = [
+    ...(input.form1099Bs ?? []).flatMap(({ broker, lots }) => lots.map((lot) => ({ ...lot, broker }))),
+    ...(input.otherSales ?? []).map((lot) => ({ ...lot, broker: '' })),
+  ];
+  const lotIds = lots.map((_, index) => uuidV5(`/form8949Lots/${index}`, namespace));
+  facts['/form8949Lots'] = wrap('Collection', { items: lotIds });
+  lots.forEach((lot, index) => {
+    const path = `/form8949Lots/#${lotIds[index]}`;
+    // The graph has no string concatenation. Form 8949 orders combined codes alphabetically.
+    const codes = [
+      lot.broker !== '' && lot.reportedBasis !== null &&
+        lot.correctBasis !== undefined && lot.reportedBasis !== lot.correctBasis ? 'B' : '',
+      lot.collectible ? 'C' : '',
+      lot.broker !== '' && lot.sellingExpenses > 0 ? 'E' : '',
+      lot.washSaleDisallowed > 0 ? 'W' : '',
+    ];
+    facts[`${path}/code`] = wrap('String', codes.join(''));
+    for (const field of ['broker', 'description', 'dateAcquired'] as const) {
+      facts[`${path}/${field}`] = wrap('String', lot[field]);
+    }
+    facts[`${path}/dateSold`] = wrap('Day', { date: lot.dateSold });
+    facts[`${path}/isBrokerSale`] = wrap('Boolean', lot.broker !== '');
+    facts[`${path}/isLongTerm`] = wrap('Boolean', lot.term === 'long');
+    facts[`${path}/basisReportedToIrs`] = wrap('Boolean', lot.basisReportedToIrs);
+    facts[`${path}/collectible`] = wrap('Boolean', lot.collectible);
+    for (const field of ['proceeds', 'reportedBasis', 'correctBasis', 'accruedMarketDiscount', 'washSaleDisallowed', 'sellingExpenses'] as const) {
+      const value = lot[field];
+      if (value !== null && value !== undefined) facts[`${path}/${field}`] = wrap('Dollar', value.toFixed(2));
+    }
+  });
+  facts['/priorShortTermCapitalLoss'] = wrap('Dollar', (input.carryoverIn?.shortTermCapitalLoss ?? 0).toFixed(2));
+  facts['/priorLongTermCapitalLoss'] = wrap('Dollar', (input.carryoverIn?.longTermCapitalLoss ?? 0).toFixed(2));
   return facts;
 }

@@ -91,7 +91,10 @@ it.each([
   expect(evaluateKnockouts(graph).fired.filter(({ category }) => category === 'tax-scope')).toEqual([]);
 });
 
-it('keeps the ordinary tax computation for qdcgWorksheet identical to the single-filer branch of the original', () => {
+it.each([
+  ['qdcgWorksheet', '/qdcgLine5', 'QdcgLine5'],
+  ['scheduleDTaxWorksheet', '/sdtwLine21', 'SdtwLine21'],
+])('keeps the ordinary tax computation for %s identical to the single-filer branch of the original', (module, inputPath, suffix) => {
   const xml = readFileSync(join(defaultXmlDir, 'taxCalculations.xml'), 'utf8');
   const parser = new XMLParser({ preserveOrder: true, ignoreAttributes: false, parseTagValue: false });
 
@@ -113,17 +116,15 @@ it('keeps the ordinary tax computation for qdcgWorksheet identical to the single
 
   // Follow the midpoint and schedule inputs in addition to comparing the final tax formulas.
   // All other references, attributes, and ordered branches are compared as written.
-  for (const [taxableIncomeFact, line5Fact] of [
-    ['/ordinaryTaxOnTaxableIncome', '/ordinaryTaxOnQdcgLine5'],
-    ['/ordinaryRateScheduleOnTaxableIncome', '/ordinaryRateScheduleOnQdcgLine5'],
-    ['/roundedTaxableIncome', '/roundedQdcgLine5'],
-  ]) {
+  for (const prefix of ['/ordinaryTaxOn', '/ordinaryRateScheduleOn', '/rounded']) {
+    const taxableIncomeFact = `${prefix}TaxableIncome`;
+    const worksheetFact = `${prefix}${suffix}`;
     const original = derived(taxableIncomeFact);
-    const substituted = (line5Fact === '/ordinaryRateScheduleOnQdcgLine5' ? singleBranch(original) : original)
-      .replaceAll('<Dependency path="/taxableIncome" />', '<Dependency module="qdcgWorksheet" path="/qdcgLine5" />')
-      .replaceAll('path="/roundedTaxableIncome"', 'path="/roundedQdcgLine5"')
-      .replaceAll('path="/ordinaryRateScheduleOnTaxableIncome"', 'path="/ordinaryRateScheduleOnQdcgLine5"');
-    expect(parser.parse(derived(line5Fact)), line5Fact).toEqual(parser.parse(substituted));
-    expect(derived(line5Fact), line5Fact).not.toContain('filingStatus');
+    const substituted = (prefix === '/ordinaryRateScheduleOn' ? singleBranch(original) : original)
+      .replaceAll('<Dependency path="/taxableIncome" />', `<Dependency module="${module}" path="${inputPath}" />`)
+      .replaceAll('path="/roundedTaxableIncome"', `path="/rounded${suffix}"`)
+      .replaceAll('path="/ordinaryRateScheduleOnTaxableIncome"', `path="/ordinaryRateScheduleOn${suffix}"`);
+    expect(parser.parse(derived(worksheetFact)), worksheetFact).toEqual(parser.parse(substituted));
+    expect(derived(worksheetFact), worksheetFact).not.toContain('filingStatus');
   }
 });

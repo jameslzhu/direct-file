@@ -37,9 +37,9 @@ to two decimal places and the FATCA checkbox as a boolean.
 | `form1099Divs[].ordinaryDividends` | `/form1099Divs/#id/writableOrdinaryDividends` | Box 1a, Form 1040 line 3b |
 | `form1099Divs[].qualifiedDividends` | `/form1099Divs/#id/writableQualifiedDividends` | Box 1b, part of box 1a, Form 1040 line 3a |
 | `form1099Divs[].capitalGainDistributions` | `/form1099Divs/#id/writableCapitalGainDistributions` | Box 2a, Form 1040 line 7 when Schedule D is unnecessary |
-| `form1099Divs[].unrecapturedSection1250Gain` | `/form1099Divs/#id/writableUnrecapturedSection1250Gain` | Box 2b, positive values error until M3b |
+| `form1099Divs[].unrecapturedSection1250Gain` | `/form1099Divs/#id/writableUnrecapturedSection1250Gain` | Box 2b, part of box 2a, feeds Schedule D line 19 |
 | `form1099Divs[].section1202Gain` | | Box 2c, positive values error |
-| `form1099Divs[].collectiblesGain` | `/form1099Divs/#id/writableCollectiblesGain` | Box 2d, positive values error until M3b |
+| `form1099Divs[].collectiblesGain` | `/form1099Divs/#id/writableCollectiblesGain` | Box 2d, part of box 2a, feeds Schedule D line 18 |
 | `form1099Divs[].nondividendDistributions` | `/form1099Divs/#id/writableNondividendDistributions` | Box 3, recorded for basis tracking |
 | `form1099Divs[].federalWithholding` | `/form1099Divs/#id/writableFederalWithholding` | Box 4, Form 1040 line 25b. Defaults to zero |
 | `form1099Divs[].section199ADividends` | `/form1099Divs/#id/writableSection199ADividends` | Box 5, `eval` warns when the deduction is deferred to M5 |
@@ -53,12 +53,55 @@ to two decimal places and the FATCA checkbox as a boolean.
 Each interest item is linked to the primary filer and marked as a 1099.
 `/hasInterestReports` is derived from the list. An older YAML file may still
 include `answers.hasInterestReports` if its value agrees with the list.
-YAML rejects box 1b above box 1a. The tax calculation uses the Qualified
-Dividends and Capital Gain Tax Worksheet when qualified dividends or
-capital gain distributions are present. YAML rejects potential Form 8615
+YAML rejects box 1b above box 1a and boxes 2b and 2d together above
+box 2a. YAML rejects potential Form 8615
 cases when the filer is under 24 on December 31 and their taxable interest,
-ordinary dividends and capital gain distributions together exceed the tax
+ordinary dividends and net capital gains together exceed the tax
 year's threshold. The guard applies regardless of student status or support.
+
+## Capital sales and carryovers
+
+`form1099Bs`, `otherSales` and `carryoverIn` are optional. Each 1099-B
+has a broker name and a `lots` sequence. Each entry in `otherSales` is
+a lot without a broker statement. Both lists map to one `/form8949Lots`
+collection, with broker lots first.
+
+| YAML field | Direct File fact | Form location or treatment |
+| --- | --- | --- |
+| `form1099Bs[].broker` | `/form8949Lots/#id/broker` | Broker name |
+| Lot `description` | `/form8949Lots/#id/description` | Form 8949 column (a) |
+| Lot `dateAcquired` | `/form8949Lots/#id/dateAcquired` | Column (b), YYYY-MM-DD or `various` |
+| Lot `dateSold` | `/form8949Lots/#id/dateSold` | Column (c), YYYY-MM-DD in the return's tax year |
+| Lot `proceeds` | `/form8949Lots/#id/proceeds` | Form 1099-B box 1d |
+| Lot `reportedBasis` | `/form8949Lots/#id/reportedBasis` | Box 1e. Use `null` with `correctBasis` when no basis was reported |
+| Lot `accruedMarketDiscount` | `/form8949Lots/#id/accruedMarketDiscount` | Box 1f, defaults to zero. Positive amounts are unsupported |
+| Lot `washSaleDisallowed` | `/form8949Lots/#id/washSaleDisallowed` | Box 1g, defaults to zero. Must fit within the loss after basis and expenses |
+| Lot `term` | `/form8949Lots/#id/isLongTerm` | Required `short` or `long`, including when box 2 is blank |
+| Lot `basisReportedToIrs` | `/form8949Lots/#id/basisReportedToIrs` | Box 12, required boolean for broker lots. False for other sales |
+| Lot `collectible` | `/form8949Lots/#id/collectible` | Defaults to false. Long-term collectible gains and losses feed Schedule D line 18 |
+| Lot `correctBasis` | `/form8949Lots/#id/correctBasis` | Optional corrected or taxpayer-provided basis |
+| Lot `sellingExpenses` | `/form8949Lots/#id/sellingExpenses` | Expenses absent from broker proceeds or basis, defaults to zero |
+| `carryoverIn.shortTermCapitalLoss` | `/priorShortTermCapitalLoss` | Schedule D line 6, supply a positive loss amount. Defaults to zero |
+| `carryoverIn.longTermCapitalLoss` | `/priorLongTermCapitalLoss` | Schedule D line 14, supply a positive loss amount. Defaults to zero |
+
+Form 8949 column (e) uses corrected noncovered basis. For covered lots the
+reported basis stays in column (e) and the correction goes into column (g).
+`/form8949Lots/#id/columnG` holds the reportable adjustment for column (g).
+
+`eval` warns when a lot's dates suggest a different holding period from the
+supplied term. Wash-sale tacking and inheritance can legitimately affect the
+holding period. The supplied term still controls the calculation.
+
+Schedule D nets short- and long-term gains before carrying the net gain or
+limited deductible loss to Form 1040 line 7. The engine derives
+`/shortTermCapitalLossCarryover` and `/longTermCapitalLossCarryover` for the
+next tax year.
+
+When Schedule D shows both a net long-term gain and an overall net gain,
+positive amounts on line 18 or 19 select the Schedule D Tax Worksheet.
+Otherwise, qualified dividends and eligible net long-term gains use the
+Qualified Dividends and Capital Gain Tax Worksheet. Returns with no
+preferential income use ordinary tax.
 
 ## Assumptions
 
