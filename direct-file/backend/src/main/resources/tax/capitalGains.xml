@@ -989,6 +989,7 @@
 
     <Fact path="/scheduleDLine17">
       <Description>Schedule D line 17 is Yes when both net long-term and combined capital gains are positive.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <All>
           <GreaterThan>

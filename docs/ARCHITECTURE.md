@@ -328,6 +328,30 @@ income. That share is (investment income ÷ AGI) × state income tax
 deducted after the SALT cap. `eval` prints the computed value and the
 method, and `form8960Line9bOverride` replaces it.
 
+### Worked example: alternative minimum tax (Form 6251)
+
+AMT is a second tax calculation. It disallows some deductions and taxes
+some exempt income, then applies 26% and 28% rates above an exemption.
+You pay the larger of regular tax and this "tentative minimum tax".
+`tax/form6251.xml` implements the 2026 draft Form 6251.
+
+For this filer two items get added back:
+
+- **State and local taxes**, or the standard deduction if you don't
+  itemize.
+- **Private activity bond interest.** It is tax-free for regular tax but
+  not for AMT. Municipal bond funds report it in 1099-DIV box 13 (box 9
+  on a 1099-INT).
+
+Qualified dividends and long-term gains keep their 0/15/20% rates under
+AMT (Part III). The 2026 exemption is $90,100 single. It phases out at
+50% above $500,000 (OBBBA doubled the rate from 25%).
+
+Example: $150,000 wages and $50,000 of private activity bond interest
+from a muni fund. AMT income is $200,000, and 26% × ($200,000 − $90,100)
+= $28,574 against regular tax of $24,734, so AMT is $3,840. Without that
+bond interest, this filer's capped SALT rarely triggers AMT.
+
 ### How the XML reaches the engine (DF's path)
 
 1. `df-client-app/src/fact-dictionary/generate-src/xml-src` is a symlink to

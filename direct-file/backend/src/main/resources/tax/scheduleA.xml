@@ -3,6 +3,14 @@
   <!-- Supported Schedule A amounts and worksheets. -->
   <Facts>
 
+    <Fact path="/electToItemize">
+      <Description>Schedule A election to itemize even when itemized deductions are less than the standard deduction.</Description>
+      <Export downstreamFacts="true" />
+      <Writable>
+        <Boolean />
+      </Writable>
+    </Fact>
+
     <Fact path="/priorYearStateBalancePaid">
       <Description>Prior-year state income tax paid during the return year.</Description>
       <Writable>
@@ -116,6 +124,7 @@
 
     <Fact path="/scheduleALine5a">
       <Description>State income tax paid, including W-2 box 17, current-year payments and prior-year balances.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Round>
           <Add>
@@ -204,6 +213,7 @@
 
     <Fact path="/scheduleALine5d">
       <Description>Total state and local taxes before the cap.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Add>
           <Dependency path="/scheduleALine5a" />
@@ -361,6 +371,7 @@
 
     <Fact path="/scheduleALine5e">
       <Description>Deductible state and local taxes after the cap and its phase-down.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Switch>
           <Case>
@@ -397,6 +408,7 @@
 
     <Fact path="/scheduleALine7">
       <Description>Total deductible taxes in scope.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Dependency path="/scheduleALine5e" />
       </Derived>
@@ -1832,6 +1844,7 @@
 
     <Fact path="/scheduleAItemizedWorksheetLine5">
       <Description>Start of the 37% ordinary-income bracket for this filing status.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Switch>
           <Case>

@@ -154,6 +154,16 @@ personalPropertyTaxes: 100.49
     });
   });
 
+  it('zeros line 12f for a cash gift when the taxpayer elects to itemize', () => {
+    const yaml = returnWithWages(60_000) + 'realEstateTaxes: 3000\n' + gift(1500, 'public');
+    expectFacts(yaml + 'electToItemize: false\n', {
+      wantsStandardDeduction: true, nonItemizerCharitableDeduction: 1_000,
+    });
+    expectFacts(yaml + 'electToItemize: true\n', {
+      wantsStandardDeduction: false, standardOrItemizedDeductions: 4_200, nonItemizerCharitableDeduction: 0,
+    });
+  });
+
   it('chooses the standard deduction on a tie', () => {
     expectFacts(returnWithWages(60_000) + mortgage(16_100), {
       scheduleALine18: 16_100, standardOrItemizedDeductions: 16_100, wantsStandardDeduction: true,

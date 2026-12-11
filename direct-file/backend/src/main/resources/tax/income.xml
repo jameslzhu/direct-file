@@ -720,6 +720,7 @@
     <Fact path="/capitalGainsScheduleDNotRequired">
       <Name>Capital Gains Schedule D Not Required</Name>
       <Description>Form 1040 line 7 checkbox for reportable capital gain distributions that do not require Schedule D.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <All>
           <Not>

@@ -268,22 +268,17 @@
               <Dollar>0</Dollar>
             </Right>
           </GreaterThan>
-          <GreaterThan>
-            <Left>
-              <Dependency module="capitalGains" path="/scheduleDLine15" />
-            </Left>
-            <Right>
-              <Dollar>0</Dollar>
-            </Right>
-          </GreaterThan>
-          <GreaterThan>
-            <Left>
-              <Dependency module="capitalGains" path="/scheduleDLine16" />
-            </Left>
-            <Right>
-              <Dollar>0</Dollar>
-            </Right>
-          </GreaterThan>
+          <Dependency path="/sdtwHasSpecialRateGains" />
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwHasSpecialRateGains">
+      <Description>Positive net long-term and overall gains, with positive Schedule D line 18 or 19.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <All>
+          <Dependency module="capitalGains" path="/scheduleDLine17" />
           <Any>
             <GreaterThan>
               <Left>
@@ -472,6 +467,7 @@
 
     <Fact path="/sdtwLine10">
       <Description>Schedule D Tax Worksheet line 10. Add lines 6 and 9.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Add>
           <Dependency path="/sdtwLine6" />
@@ -502,6 +498,7 @@
 
     <Fact path="/sdtwLine13">
       <Description>Schedule D Tax Worksheet line 13. Subtract line 12 from line 10.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Subtract>
           <Minuend>
@@ -516,6 +513,7 @@
 
     <Fact path="/sdtwLine14">
       <Description>Schedule D Tax Worksheet line 14. Subtract line 13 from line 1 and floor at zero.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <GreaterOf>
           <Subtract>

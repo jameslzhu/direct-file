@@ -38,6 +38,10 @@ describe('YAML return input', () => {
     expect(() => parseReturn(yaml().replace('wages: 60000', `wages: ${amount}`))).toThrow('w2s[0].wages');
   });
 
+  it('requires the itemizing election to be a YAML boolean', () => {
+    expect(() => parseReturn(yaml() + 'electToItemize: "true"\n')).toThrow('electToItemize must be a boolean');
+  });
+
   it('preserves cents in the persister dollar wrapper', () => {
     const facts = toPersister(parseReturn(yaml().replace('wages: 60000', 'wages: 60000.56')));
     const wages = Object.entries(facts).find(([path]) => path.endsWith('/writableWages'));

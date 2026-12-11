@@ -123,8 +123,7 @@
                 <Round>
                   <Dependency path="/foreignTaxPaidOn1099s" />
                 </Round>
-                <!-- Form 1040 line 18 currently adds only the Schedule 2 line 1a repayment to line 16. -->
-                <Dependency module="taxCalculations" path="/totalTentativeTax" />
+                <Dependency module="taxCalculations" path="/regularTaxIncludingPtcRepayment" />
               </LesserOf>
             </Then>
           </Case>

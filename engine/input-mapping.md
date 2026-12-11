@@ -9,6 +9,7 @@ collection path and the zero-based item index.
 | --- | --- | --- |
 | `taxYear` | `/taxYear` comes from the selected year dictionary. The parser accepts `2024` and `2026`. | Form 1040 tax year |
 | `filingStatus` | `/filingStatus` | Form 1040 filing status |
+| `electToItemize` | `/electToItemize` | Schedule A election checkbox. Set to `true` to itemize regardless of the standard deduction comparison. Form 1040 line 12f is then zero in TY2026. |
 | `filer.dateOfBirth` | `/filers/#id/dateOfBirth` | Date of birth for age-based calculations, with no separate Form 1040 line |
 | `filer.tin` | `/filers/#id/tin` | Form 1040 taxpayer SSN and Form W-2 Box a |
 | `w2s[].employer` | `/formW2s/#id/employerName` | Form W-2 Box c, employer name |
@@ -37,7 +38,7 @@ to two decimal places and the FATCA checkbox as a boolean.
 | `form1099Ints[].federalWithholding` | `/interestReports/#id/writableTaxWithheld` | Box 4, Form 1040 line 25b |
 | `form1099Ints[].foreignTaxPaid` | `/interestReports/#id/writableForeignTaxPaid` | Box 6, included in the Schedule 3 line 1 credit under the election |
 | `form1099Ints[].taxExemptInterest` | `/interestReports/#id/writableTaxExemptInterest` | Box 8, Form 1040 line 2a |
-| `form1099Ints[].privateActivityBondInterest` | `/interestReports/#id/writableSpecifiedPrivateActivityBondInterest` | Box 9, alternative minimum tax outside scope |
+| `form1099Ints[].privateActivityBondInterest` | `/interestReports/#id/writableSpecifiedPrivateActivityBondInterest` | Box 9, at most box 8 on each statement, carried to Form 6251 line 2g |
 | `form1099Divs[].payer` | `/form1099Divs/#id/payer` | Form 1099-DIV payer name |
 | `form1099Divs[].ordinaryDividends` | `/form1099Divs/#id/writableOrdinaryDividends` | Box 1a, Form 1040 line 3b |
 | `form1099Divs[].qualifiedDividends` | `/form1099Divs/#id/writableQualifiedDividends` | Box 1b, part of box 1a, Form 1040 line 3a |
@@ -53,7 +54,7 @@ to two decimal places and the FATCA checkbox as a boolean.
 | `form1099Divs[].noncashLiquidation` | | Box 10, positive values error |
 | `form1099Divs[].fatcaFilingRequired` | `/form1099Divs/#id/writableFatcaFilingRequired` | Box 11, defaults to false. A checked box gives a Form 8938 scope error |
 | `form1099Divs[].exemptInterestDividends` | `/form1099Divs/#id/writableExemptInterestDividends` | Box 12, Form 1040 line 2a |
-| `form1099Divs[].privateActivityBondInterestDividends` | | Box 13, positive values error |
+| `form1099Divs[].privateActivityBondInterestDividends` | `/form1099Divs/#id/writablePrivateActivityBondInterestDividends` | Box 13, at most box 12 on each statement, carried to Form 6251 line 2g |
 
 Each interest item is linked to the primary filer and marked as a 1099.
 `/hasInterestReports` is derived from the list. An older YAML file may still

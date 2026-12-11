@@ -10,6 +10,10 @@
             <Dependency module="ptc" path="/netPtcAmountWhenNegative" />
           </IsComplete>
           <GreaterThan>
+            <Left><Dependency path="/schedule2Line2" /></Left>
+            <Right><Dollar>0</Dollar></Right>
+          </GreaterThan>
+          <GreaterThan>
             <Left><Dependency path="/schedule2Line21" /></Left>
             <Right><Dollar>0</Dollar></Right>
           </GreaterThan>
@@ -43,8 +47,27 @@
     </Fact>
 
     <Fact path="/totalAdditionalTaxesOwed">
-      <Description>Line 3 of schedule 2 for line 17 of form 1040</Description>
+      <Description>Schedule 2 line 3, total Part I additions to Form 1040 line 17.</Description>
       <Export mef="true" downstreamFacts="true" />
+      <Derived>
+        <Add>
+          <Dependency path="/schedule2Line1z" />
+          <Dependency path="/schedule2Line2" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/schedule2Line2">
+      <Description>Alternative minimum tax from Form 6251 line 11, reported on 2026 draft Schedule 2 line 2.
+        https://www.irs.gov/pub/irs-dft/f1040s2--dft.pdf</Description>
+      <Derived>
+        <Dependency module="form6251" path="/form6251Line11" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/schedule2Line1z">
+      <Description>Schedule 2 line 1z. Only excess advance premium tax credit repayment is modeled.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Switch>
           <Case>

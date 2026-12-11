@@ -60,6 +60,7 @@ export const dividendBoxFacts = {
   foreignTaxPaid: 'writableForeignTaxPaid',
   fatcaFilingRequired: 'writableFatcaFilingRequired',
   exemptInterestDividends: 'writableExemptInterestDividends',
+  privateActivityBondInterestDividends: 'writablePrivateActivityBondInterestDividends',
 } as const;
 
 type InterestBoxes = keyof typeof interestBoxFacts;
@@ -92,7 +93,6 @@ const unsupportedDividendBoxes = {
   section1202Gain: '2c',
   cashLiquidation: '9',
   noncashLiquidation: '10',
-  privateActivityBondInterestDividends: '13',
 };
 
 export const answerDefaults = {
@@ -114,6 +114,7 @@ export type AnswerName = keyof typeof answerDefaults;
 export interface ReturnInput {
   taxYear: TaxYear;
   filingStatus: 'single';
+  electToItemize?: boolean;
   filer: { dateOfBirth: string; tin: string };
   w2s: W2Input[];
   hsa?: HsaInput;
@@ -358,7 +359,7 @@ export function parseReturn(yamlText: string): ReturnInput {
   if (issue) throw issue;
 
   const input = mapping(document.contents, '', [
-    'taxYear', 'filingStatus', 'filer', 'w2s', 'form1099Ints', 'form1099Divs',
+    'taxYear', 'filingStatus', 'electToItemize', 'filer', 'w2s', 'form1099Ints', 'form1099Divs',
     'form1099Bs', 'otherSales', 'carryoverIn', 'answers', ...scheduleATaxInputs,
     'stateEstimatedPayments', 'mortgages', 'charitableCash', 'charitableNoncash', 'charitableCarryoverIn', 'hsa',
     ...schedule1AInputs, 'form8960Line9bOverride',
@@ -373,6 +374,8 @@ export function parseReturn(yamlText: string): ReturnInput {
   }
   const filingStatus = input.get('filingStatus');
   if (filingStatus !== 'single') throw new Error('filingStatus must be single');
+  const electToItemize = input.has('electToItemize') ? input.get('electToItemize') : false;
+  if (typeof electToItemize !== 'boolean') throw new Error('electToItemize must be a boolean');
 
   const filer = mapping(input.get('filer', true), 'filer', ['dateOfBirth', 'tin']);
   const dateOfBirth = calendarDate(filer.get('dateOfBirth'), 'filer.dateOfBirth');
@@ -505,7 +508,12 @@ export function parseReturn(yamlText: string): ReturnInput {
 
   const interestBoxes = Object.keys(interestBoxFacts) as InterestBoxes[];
   const form1099Ints = parseStatements(input.get('form1099Ints', true), 'form1099Ints', interestBoxes, [],
-    (statement) => statement);
+    (statement, path) => {
+      if (statement.privateActivityBondInterest > statement.taxExemptInterest) {
+        throw new Error(`${path} box 9 must not exceed box 8`);
+      }
+      return statement;
+    });
   const dividendBoxes = (Object.keys(dividendBoxFacts) as (keyof typeof dividendBoxFacts)[])
     .filter((box) => box !== 'fatcaFilingRequired');
   const form1099Divs = parseStatements(
@@ -527,6 +535,9 @@ export function parseReturn(yamlText: string): ReturnInput {
       if (Math.round(statement.unrecapturedSection1250Gain * 100) + Math.round(statement.collectiblesGain * 100) >
           Math.round(statement.capitalGainDistributions * 100)) {
         throw new Error(`${path}: boxes 2b and 2d together must not exceed box 2a`);
+      }
+      if (statement.privateActivityBondInterestDividends > statement.exemptInterestDividends) {
+        throw new Error(`${path} box 13 must not exceed box 12`);
       }
       for (const [field, box] of Object.entries(unsupportedDividendBoxes)) {
         if (entry.has(field) && amount(entry.get(field, true), `${path}.${field}`) > 0) {
@@ -555,6 +566,7 @@ export function parseReturn(yamlText: string): ReturnInput {
     taxYear, filingStatus, filer: { dateOfBirth, tin }, w2s, form1099Ints, form1099Divs,
     form1099Bs, otherSales, carryoverIn: capitalLosses, answers,
     stateEstimatedPayments, mortgages, charitableCash, charitableNoncash,
+    ...(input.has('electToItemize') && { electToItemize }),
     ...(hsa && { hsa }),
   };
   for (const field of scheduleATaxInputs) {

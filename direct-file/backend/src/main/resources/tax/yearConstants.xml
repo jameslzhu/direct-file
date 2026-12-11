@@ -1068,5 +1068,78 @@
         <Dollar>0</Dollar>
       </Derived>
     </Fact>
+
+    <!-- Rev. Proc. 2023-34 §3.11: https://www.irs.gov/pub/irs-drop/rp-23-34.pdf -->
+    <Fact path="/amtExemptionSingleOrHoh">
+      <Description>AMT exemption for single or head of household. Rev. Proc. 2023-34 §3.11.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>85700</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionJoint">
+      <Description>AMT exemption for married filing jointly or qualifying surviving spouse. Rev. Proc. 2023-34 §3.11.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>133300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionMfs">
+      <Description>AMT exemption for married filing separately. Rev. Proc. 2023-34 §3.11.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>66650</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionPhaseoutJoint">
+      <Description>AMT exemption phaseout threshold for married filing jointly or qualifying surviving spouse. Rev. Proc. 2023-34 §3.11.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>1218700</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionPhaseoutOther">
+      <Description>AMT exemption phaseout threshold for other filing statuses. Rev. Proc. 2023-34 §3.11.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>609350</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionPhaseoutRate">
+      <Description>Fraction of AMTI above the threshold that reduces the exemption under IRC §55(d)(3). Rev. Proc. 2023-34 §3.11.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Rational>1/4</Rational>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtRateBreakpointMfs">
+      <Description>Amount where the AMT rate changes from 26 to 28 percent for married filing separately. Rev. Proc. 2023-34 §3.11.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>116300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtRateBreakpointOther">
+      <Description>Amount where the AMT rate changes from 26 to 28 percent for other filing statuses. Rev. Proc. 2023-34 §3.11.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>232600</Dollar>
+      </Derived>
+    </Fact>
   </Facts>
 </FactDictionaryModule>
