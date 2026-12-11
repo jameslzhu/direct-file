@@ -1,0 +1,1354 @@
+<?xml-model href="./FactDictionaryModule.rng"?>
+<FactDictionaryModule>
+  <!-- Form 8949 and Schedule D (Form 1040).
+    https://www.irs.gov/pub/irs-dft/i8949--dft.pdf
+    https://www.irs.gov/pub/irs-dft/i1040sd--dft.pdf -->
+  <Facts>
+    <Fact path="/form8949Lots">
+      <Description>Sale lots reported on Form 8949.</Description>
+      <Writable>
+        <Collection />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/broker">
+      <Description>Broker name, blank for sales without a broker statement.</Description>
+      <Writable>
+        <String />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/description">
+      <Description>Form 8949 column (a), description of property.</Description>
+      <Writable>
+        <String />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/dateAcquired">
+      <Description>Form 8949 column (b), acquisition date or various.</Description>
+      <Writable>
+        <String />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/dateSold">
+      <Description>Form 8949 column (c), date sold.</Description>
+      <Writable>
+        <Day />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/proceeds">
+      <Description>Form 8949 column (d), sale proceeds.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/reportedBasis">
+      <Description>Cost or other basis as reported on the broker statement, if available.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/correctBasis">
+      <Description>Taxpayer cost or other basis when the reported basis is missing or incorrect.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/accruedMarketDiscount">
+      <Description>Form 1099-B box 1f. Accrued market discount is outside scope.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/washSaleDisallowed">
+      <Description>Form 1099-B box 1g or the taxpayer-calculated wash sale disallowance.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/sellingExpenses">
+      <Description>Selling expenses excluded from reported proceeds.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/isBrokerSale">
+      <Description>Whether the sale was reported on Form 1099-B.</Description>
+      <Writable>
+        <Boolean />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/isLongTerm">
+      <Description>Whether the sale is long-term.</Description>
+      <Writable>
+        <Boolean />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/basisReportedToIrs">
+      <Description>Whether the broker reported basis to the IRS (Form 1099-B box 12).</Description>
+      <Writable>
+        <Boolean />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/collectible">
+      <Description>Whether the sold property is a collectible.</Description>
+      <Writable>
+        <Boolean />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/code">
+      <Description>Form 8949 column (f), applicable adjustment codes in alphabetical order.</Description>
+      <Writable>
+        <String />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/box">
+      <Description>Form 8949 reporting category (A through F).</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="../isLongTerm" />
+            </When>
+            <Then>
+              <Switch>
+                <Case>
+                  <When>
+                    <Dependency path="../isBrokerSale" />
+                  </When>
+                  <Then>
+                    <Switch>
+                      <Case>
+                        <When>
+                          <Dependency path="../basisReportedToIrs" />
+                        </When>
+                        <Then>
+                          <String>D</String>
+                        </Then>
+                      </Case>
+                      <Case>
+                        <When>
+                          <True />
+                        </When>
+                        <Then>
+                          <String>E</String>
+                        </Then>
+                      </Case>
+                    </Switch>
+                  </Then>
+                </Case>
+                <Case>
+                  <When>
+                    <True />
+                  </When>
+                  <Then>
+                    <String>F</String>
+                  </Then>
+                </Case>
+              </Switch>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Switch>
+                <Case>
+                  <When>
+                    <Dependency path="../isBrokerSale" />
+                  </When>
+                  <Then>
+                    <Switch>
+                      <Case>
+                        <When>
+                          <Dependency path="../basisReportedToIrs" />
+                        </When>
+                        <Then>
+                          <String>A</String>
+                        </Then>
+                      </Case>
+                      <Case>
+                        <When>
+                          <True />
+                        </When>
+                        <Then>
+                          <String>B</String>
+                        </Then>
+                      </Case>
+                    </Switch>
+                  </Then>
+                </Case>
+                <Case>
+                  <When>
+                    <True />
+                  </When>
+                  <Then>
+                    <String>C</String>
+                  </Then>
+                </Case>
+              </Switch>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/basisAdjustment">
+      <Description>Reported basis minus corrected basis when both values are supplied.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <All>
+                <IsComplete>
+                  <Dependency path="../reportedBasis" />
+                </IsComplete>
+                <IsComplete>
+                  <Dependency path="../correctBasis" />
+                </IsComplete>
+              </All>
+            </When>
+            <Then>
+              <Subtract>
+                <Minuend>
+                  <Dependency path="../reportedBasis" />
+                </Minuend>
+                <Subtrahends>
+                  <Dependency path="../correctBasis" />
+                </Subtrahends>
+              </Subtract>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/columnD">
+      <Description>Form 8949 column (d), broker proceeds or net sale proceeds for a sale without a statement.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="../isBrokerSale" />
+            </When>
+            <Then>
+              <Dependency path="../proceeds" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Subtract>
+                <Minuend>
+                  <Dependency path="../proceeds" />
+                </Minuend>
+                <Subtrahends>
+                  <Dependency path="../sellingExpenses" />
+                </Subtrahends>
+              </Subtract>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/basis">
+      <Description>Form 8949 column (e), IRS-reported basis if covered, otherwise taxpayer basis.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <All>
+                <Not>
+                  <Dependency path="../basisReportedToIrs" />
+                </Not>
+                <IsComplete>
+                  <Dependency path="../correctBasis" />
+                </IsComplete>
+              </All>
+            </When>
+            <Then>
+              <Dependency path="../correctBasis" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency path="../reportedBasis" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/columnG">
+      <Description>Form 8949 column (g), adjustments for covered basis, wash sales, and expenses excluded from reported proceeds.</Description>
+      <Derived>
+        <Add>
+          <Switch>
+            <Case>
+              <When>
+                <Dependency path="../basisReportedToIrs" />
+              </When>
+              <Then>
+                <Dependency path="../basisAdjustment" />
+              </Then>
+            </Case>
+            <Case>
+              <When>
+                <True />
+              </When>
+              <Then>
+                <Dollar>0</Dollar>
+              </Then>
+            </Case>
+          </Switch>
+          <Dependency path="../washSaleDisallowed" />
+          <Subtract>
+            <Minuend>
+              <Dollar>0</Dollar>
+            </Minuend>
+            <Subtrahends>
+              <Switch>
+                <Case>
+                  <When>
+                    <Dependency path="../isBrokerSale" />
+                  </When>
+                  <Then>
+                    <Dependency path="../sellingExpenses" />
+                  </Then>
+                </Case>
+                <Case>
+                  <When>
+                    <True />
+                  </When>
+                  <Then>
+                    <Dollar>0</Dollar>
+                  </Then>
+                </Case>
+              </Switch>
+            </Subtrahends>
+          </Subtract>
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/gain">
+      <Description>Form 8949 column (h), proceeds less basis plus the reportable adjustment.</Description>
+      <Derived>
+        <Add>
+          <Subtract>
+            <Minuend>
+              <Dependency path="../columnD" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="../basis" />
+            </Subtrahends>
+          </Subtract>
+          <Dependency path="../columnG" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/priorShortTermCapitalLoss">
+      <Description>Prior-year short-term loss carryover as a positive amount.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/scheduleDLine6">
+      <Description>Schedule D line 6, short-term loss carryover as a positive amount.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/priorShortTermCapitalLoss" />
+              </IsComplete>
+            </When>
+            <Then>
+              <Dependency path="/priorShortTermCapitalLoss" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/priorLongTermCapitalLoss">
+      <Description>Prior-year long-term loss carryover as a positive amount.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/scheduleDLine14">
+      <Description>Schedule D line 14, long-term loss carryover as a positive amount.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/priorLongTermCapitalLoss" />
+              </IsComplete>
+            </When>
+            <Then>
+              <Dependency path="/priorLongTermCapitalLoss" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/gainForBoxA">
+      <Description>Form 8949 column (h) for box A.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Equal>
+                <Left>
+                  <Dependency path="../box" />
+                </Left>
+                <Right>
+                  <String>A</String>
+                </Right>
+              </Equal>
+            </When>
+            <Then>
+              <Dependency path="../gain" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine1b">
+      <Description>Schedule D line 1b, total gain or loss from Form 8949 box A.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form8949Lots" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form8949Lots/*/gainForBoxA" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/gainForBoxB">
+      <Description>Form 8949 column (h) for box B.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Equal>
+                <Left>
+                  <Dependency path="../box" />
+                </Left>
+                <Right>
+                  <String>B</String>
+                </Right>
+              </Equal>
+            </When>
+            <Then>
+              <Dependency path="../gain" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine2">
+      <Description>Schedule D line 2, total gain or loss from Form 8949 box B.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form8949Lots" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form8949Lots/*/gainForBoxB" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/gainForBoxC">
+      <Description>Form 8949 column (h) for box C.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Equal>
+                <Left>
+                  <Dependency path="../box" />
+                </Left>
+                <Right>
+                  <String>C</String>
+                </Right>
+              </Equal>
+            </When>
+            <Then>
+              <Dependency path="../gain" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine3">
+      <Description>Schedule D line 3, total gain or loss from Form 8949 box C.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form8949Lots" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form8949Lots/*/gainForBoxC" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/gainForBoxD">
+      <Description>Form 8949 column (h) for box D.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Equal>
+                <Left>
+                  <Dependency path="../box" />
+                </Left>
+                <Right>
+                  <String>D</String>
+                </Right>
+              </Equal>
+            </When>
+            <Then>
+              <Dependency path="../gain" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine8b">
+      <Description>Schedule D line 8b, total gain or loss from Form 8949 box D.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form8949Lots" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form8949Lots/*/gainForBoxD" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/gainForBoxE">
+      <Description>Form 8949 column (h) for box E.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Equal>
+                <Left>
+                  <Dependency path="../box" />
+                </Left>
+                <Right>
+                  <String>E</String>
+                </Right>
+              </Equal>
+            </When>
+            <Then>
+              <Dependency path="../gain" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine9">
+      <Description>Schedule D line 9, total gain or loss from Form 8949 box E.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form8949Lots" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form8949Lots/*/gainForBoxE" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/gainForBoxF">
+      <Description>Form 8949 column (h) for box F.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Equal>
+                <Left>
+                  <Dependency path="../box" />
+                </Left>
+                <Right>
+                  <String>F</String>
+                </Right>
+              </Equal>
+            </When>
+            <Then>
+              <Dependency path="../gain" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine10">
+      <Description>Schedule D line 10, total gain or loss from Form 8949 box F.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form8949Lots" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form8949Lots/*/gainForBoxF" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine4">
+      <Description>Schedule D line 4, short-term gain or loss from other forms. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine5">
+      <Description>Schedule D line 5, net short-term gain or loss from pass-through entities. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine1a">
+      <Description>Schedule D line 1a. All covered short-term sales are reported on Form 8949.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/netShortTermCapitalGainOrLossBeforeRounding">
+      <Description>Net short-term capital gain or loss, including cents.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Add>
+              <Dependency path="/scheduleDLine1a" />
+              <Dependency path="/scheduleDLine1b" />
+              <Dependency path="/scheduleDLine2" />
+              <Dependency path="/scheduleDLine3" />
+              <Dependency path="/scheduleDLine4" />
+              <Dependency path="/scheduleDLine5" />
+            </Add>
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/scheduleDLine6" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine7">
+      <Description>Schedule D line 7, net short-term capital gain or loss rounded after summing.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Round>
+          <Dependency path="/netShortTermCapitalGainOrLossBeforeRounding" />
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine8a">
+      <Description>Schedule D line 8a. All covered long-term sales are reported on Form 8949.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine11">
+      <Description>Schedule D line 11, long-term gain from other forms. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine12">
+      <Description>Schedule D line 12, net long-term gain or loss from pass-through entities. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine13">
+      <Description>Schedule D line 13, capital gain distributions.</Description>
+      <Derived>
+        <Dependency module="dividends" path="/form1099DivCapitalGainDistributions" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/netLongTermCapitalGainOrLossBeforeRounding">
+      <Description>Net long-term capital gain or loss, including cents.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Add>
+              <Dependency path="/scheduleDLine8a" />
+              <Dependency path="/scheduleDLine8b" />
+              <Dependency path="/scheduleDLine9" />
+              <Dependency path="/scheduleDLine10" />
+              <Dependency path="/scheduleDLine11" />
+              <Dependency path="/scheduleDLine12" />
+              <Dependency path="/scheduleDLine13" />
+            </Add>
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/scheduleDLine14" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine15">
+      <Description>Schedule D line 15, net long-term capital gain or loss rounded after summing.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Round>
+          <Dependency path="/netLongTermCapitalGainOrLossBeforeRounding" />
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine16">
+      <Description>Schedule D line 16, combined short-term and long-term gain or loss.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Add>
+          <Dependency path="/scheduleDLine7" />
+          <Dependency path="/scheduleDLine15" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/netCapitalGainOrLossBeforeRounding">
+      <Description>Combined capital gain or loss, including cents, for the engine's Form 8615 scope check.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/netShortTermCapitalGainOrLossBeforeRounding" />
+          <Dependency path="/netLongTermCapitalGainOrLossBeforeRounding" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949Lots/*/longTermCollectibleGain">
+      <Description>Form 8949 Part II gain or loss on collectibles.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <All>
+                <Dependency path="../isLongTerm" />
+                <Dependency path="../collectible" />
+              </All>
+            </When>
+            <Then>
+              <Dependency path="../gain" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8949LongTermCollectibleGain">
+      <Description>Net Form 8949 Part II gain or loss on collectibles.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form8949Lots" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form8949Lots/*/longTermCollectibleGain" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine17">
+      <Description>Schedule D line 17 is Yes when both net long-term and combined capital gains are positive.</Description>
+      <Derived>
+        <All>
+          <GreaterThan>
+            <Left>
+              <Dependency path="/scheduleDLine15" />
+            </Left>
+            <Right>
+              <Dollar>0</Dollar>
+            </Right>
+          </GreaterThan>
+          <GreaterThan>
+            <Left>
+              <Dependency path="/scheduleDLine16" />
+            </Left>
+            <Right>
+              <Dollar>0</Dollar>
+            </Right>
+          </GreaterThan>
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine18">
+      <Description>Schedule D line 18, net gain from the 28% Rate Gain Worksheet.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/scheduleDLine17" />
+            </When>
+            <Then>
+              <Dependency module="scheduleDTaxWorksheet" path="/rateGain28Line7" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine19">
+      <Description>Schedule D line 19, net gain from the Unrecaptured Section 1250 Gain Worksheet.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/scheduleDLine17" />
+            </When>
+            <Then>
+              <Dependency module="scheduleDTaxWorksheet" path="/unrecaptured1250Line18" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDRequired">
+      <Description>Whether lots, capital loss carryovers, or special-rate distributions require Schedule D.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Any>
+          <Switch>
+            <Case>
+              <When>
+                <IsComplete>
+                  <Dependency path="/form8949Lots" />
+                </IsComplete>
+              </When>
+              <Then>
+                <GreaterThan>
+                  <Left>
+                    <CollectionSize>
+                      <Dependency path="/form8949Lots" />
+                    </CollectionSize>
+                  </Left>
+                  <Right>
+                    <Int>0</Int>
+                  </Right>
+                </GreaterThan>
+              </Then>
+            </Case>
+            <Case>
+              <When>
+                <True />
+              </When>
+              <Then>
+                <False />
+              </Then>
+            </Case>
+          </Switch>
+          <GreaterThan>
+            <Left>
+              <Dependency path="/scheduleDLine6" />
+            </Left>
+            <Right>
+              <Dollar>0</Dollar>
+            </Right>
+          </GreaterThan>
+          <GreaterThan>
+            <Left>
+              <Dependency path="/scheduleDLine14" />
+            </Left>
+            <Right>
+              <Dollar>0</Dollar>
+            </Right>
+          </GreaterThan>
+          <Dependency module="dividends" path="/form1099DivDistributionsRequireScheduleD" />
+        </Any>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDCapitalLossLimit">
+      <Description>Capital loss deduction limit under IRC section 1211(b).</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusMFS" />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/capitalLossLimitMfs" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/capitalLossLimit" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleDLine21">
+      <Description>Schedule D line 21, net loss limited to the deductible amount, entered as a negative amount.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <GreaterOf>
+          <LesserOf>
+            <Dependency path="/scheduleDLine16" />
+            <Dollar>0</Dollar>
+          </LesserOf>
+          <Subtract>
+            <Minuend>
+              <Dollar>0</Dollar>
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/scheduleDCapitalLossLimit" />
+            </Subtrahends>
+          </Subtract>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine1">
+      <Description>Capital Loss Carryover Worksheet line 1. Unfloored taxable income from Form 1040 line 15.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency module="taxCalculations" path="/agi" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency module="taxCalculations" path="/totalDeductions" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine2">
+      <Description>Capital Loss Carryover Worksheet line 2. Schedule D line 21 loss as a positive amount.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dollar>0</Dollar>
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/scheduleDLine21" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine3">
+      <Description>Capital Loss Carryover Worksheet line 3. Positive taxable income before the Schedule D loss deduction.</Description>
+      <Derived>
+        <GreaterOf>
+          <Add>
+            <Dependency path="/capitalLossCarryoverLine1" />
+            <Dependency path="/capitalLossCarryoverLine2" />
+          </Add>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine4">
+      <Description>Capital Loss Carryover Worksheet line 4. Loss deduction used to offset taxable income.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/capitalLossCarryoverLine2" />
+          <Dependency path="/capitalLossCarryoverLine3" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine5">
+      <Description>Capital Loss Carryover Worksheet line 5. Schedule D line 7 loss as a positive amount.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dollar>0</Dollar>
+          </Minuend>
+          <Subtrahends>
+            <LesserOf>
+              <Dependency path="/scheduleDLine7" />
+              <Dollar>0</Dollar>
+            </LesserOf>
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine6">
+      <Description>Capital Loss Carryover Worksheet line 6. Schedule D line 15 gain, floored at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Dependency path="/scheduleDLine15" />
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine7">
+      <Description>Capital Loss Carryover Worksheet line 7. Add the used loss deduction and the long-term gain.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/capitalLossCarryoverLine4" />
+          <Dependency path="/capitalLossCarryoverLine6" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine8">
+      <Description>Capital Loss Carryover Worksheet line 8. Subtract line 7 from line 5 and floor at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/capitalLossCarryoverLine5" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/capitalLossCarryoverLine7" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine9">
+      <Description>Capital Loss Carryover Worksheet line 9. Schedule D line 15 loss as a positive amount.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dollar>0</Dollar>
+          </Minuend>
+          <Subtrahends>
+            <LesserOf>
+              <Dependency path="/scheduleDLine15" />
+              <Dollar>0</Dollar>
+            </LesserOf>
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine10">
+      <Description>Capital Loss Carryover Worksheet line 10. Schedule D line 7 gain, floored at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Dependency path="/scheduleDLine7" />
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine11">
+      <Description>Capital Loss Carryover Worksheet line 11. Part of the used loss deduction left after short-term losses.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/capitalLossCarryoverLine4" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/capitalLossCarryoverLine5" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine12">
+      <Description>Capital Loss Carryover Worksheet line 12. Add the short-term gain and remaining used loss deduction.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/capitalLossCarryoverLine10" />
+          <Dependency path="/capitalLossCarryoverLine11" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossCarryoverLine13">
+      <Description>Capital Loss Carryover Worksheet line 13. Subtract line 12 from line 9 and floor at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/capitalLossCarryoverLine9" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/capitalLossCarryoverLine12" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/shortTermCapitalLossCarryover">
+      <Description>Short-term capital loss available to carry into the next tax year.</Description>
+      <Derived>
+        <Dependency path="/capitalLossCarryoverLine8" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/longTermCapitalLossCarryover">
+      <Description>Long-term capital loss available to carry into the next tax year.</Description>
+      <Derived>
+        <Dependency path="/capitalLossCarryoverLine13" />
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

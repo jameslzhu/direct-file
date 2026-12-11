@@ -183,6 +183,19 @@ through assignments, from sources the Coordinator has extracted. Any
 figure Codex finds on its own is checked against the primary source
 before it is accepted.
 
+### J13. When Codex hits its usage limit, code work pauses
+
+On 2026-12-10 at 7:31 PM PST, Codex hit its plan's usage limit partway
+through M3b, with a reset at 10:41 PM. The owner splits work between
+Codex and Claude to spread usage, so implementation was not moved to
+Claude subagents. Codex's partial work stayed uncommitted in the M3b
+worktree.
+
+The scheduled resume failed. A `send_later` reminder for 10:50 PM fired
+but was denied (`ACCESS_DENIED`), because it targets a cloud session and
+can't reach a local one. The owner noticed, and the lane was resumed by
+hand at 1:03 AM on 2026-12-11. Future waits use an in-session timer.
+
 ## Tax treatment decisions
 
 ### T2. Add amounts with cents and round once (review: pending; fixed in M3a)
@@ -234,6 +247,37 @@ threshold is $2,700 for 2026 (draft 1040 instructions) and $2,600 for
 2024. The guard ignores the student and support tests, so it is
 conservative: it can refuse a return that doesn't need Form 8615, but it
 never silently computes one that does. This filer is past the age limit.
+
+### T6. Collectibles, term and noncovered basis on Form 8949 (review: pending)
+
+- **Collectibles are flagged per lot.** A 1099-B may not mark sales of
+  gold or silver grantor-trust ETF shares as collectibles, so each lot
+  carries `collectible: true` from the input. Long-term collectible gain
+  goes to the 28% Rate Gain Worksheet (code C).
+- **A lot needs an explicit term.** When the 1099-B leaves holding period
+  blank (box 2), the YAML must give one. The engine never guesses.
+- **Noncovered lots with wrong basis.** Enter the correct basis in
+  column (e) and $0 in column (g) with code B, as the Form 8949
+  instructions direct for boxes B and E. Covered lots (A and D) use a
+  negative column (g) adjustment instead.
+
+The trust's monthly metal sales for expenses (reported on its annual
+grantor trust statement) are not modeled yet. That approach needs owner
+approval in Phase 5.
+
+### T7. Schedule D totals are rounded once; worksheets read the rounded lines (review: pending)
+
+Schedule D line 7 (net short-term) and line 15 (net long-term) are each
+rounded to whole dollars after adding their rows with cents. Line 16 is
+their sum. Every worksheet that reads lines 7, 15 or 16 uses these
+rounded values, so the worksheets agree with Form 1040 line 7. This
+follows the rounding rule in the 2026 draft Schedule D instructions:
+if you round, round every amount, but add with cents and round only the
+total.
+
+Before this fix, worksheets read the unrounded totals. A gain of
+$20,000.40 could then shift the tax-table row and understate tax by about
+$6. Found by the M3b review.
 
 ### T1. OBBBA's Schedule 1-A deductions are not modeled (review: pending)
 

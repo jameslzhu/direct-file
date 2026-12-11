@@ -267,8 +267,8 @@ form1099Divs:
 
   it.each([
     ['ordinaryDividends: 1000, qualifiedDividends: 1001', /box 1b.*box 1a/i],
-    ['collectiblesGain: 1', /box 2d.*not supported until M3b/i],
-    ['unrecapturedSection1250Gain: 1', /box 2b.*not supported until M3b/i],
+    ['collectiblesGain: 1', /boxes 2b and 2d.*box 2a/i],
+    ['capitalGainDistributions: 1, unrecapturedSection1250Gain: 0.75, collectiblesGain: 0.26', /boxes 2b and 2d.*box 2a/i],
     ['foreignTaxPaid: 301', /box 7.*Form 1116 not supported/i],
     ['unknownBox: 1', /Unknown field 'form1099Divs\[0\].unknownBox'/],
   ])('rejects invalid or unsupported dividends with %s', (boxes, message) => {

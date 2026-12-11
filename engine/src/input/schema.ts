@@ -3,6 +3,7 @@ import { loadDictionary } from '../dictionary.js';
 import { buildGraph, readFact } from '../graph.js';
 import { requireSupportedTaxYear } from '../taxYear.js';
 import type { TaxYear } from '../taxYear.js';
+import { toPersister } from './toPersister.js';
 
 export interface W2Input {
   employer: string;
@@ -42,6 +43,26 @@ type Statement<Box extends string> = { payer: string } & Record<Box, number>;
 type Form1099Int = Statement<InterestBoxes>;
 type Form1099Div = Statement<DividendBoxes> & { fatcaFilingRequired: boolean };
 
+export interface SaleLot {
+  description: string;
+  dateAcquired: string;
+  dateSold: string;
+  proceeds: number;
+  reportedBasis: number | null;
+  accruedMarketDiscount: number;
+  washSaleDisallowed: number;
+  term: 'short' | 'long';
+  basisReportedToIrs: boolean;
+  collectible: boolean;
+  correctBasis?: number;
+  sellingExpenses: number;
+}
+
+type Form1099B = { broker: string; lots: SaleLot[] };
+
+const capitalLossFields = ['shortTermCapitalLoss', 'longTermCapitalLoss'] as const;
+type CapitalLosses = Record<(typeof capitalLossFields)[number], number>;
+
 const unsupportedDividendBoxes = {
   section1202Gain: '2c',
   cashLiquidation: '9',
@@ -72,6 +93,9 @@ export interface ReturnInput {
   w2s: W2Input[];
   form1099Ints?: Form1099Int[];
   form1099Divs?: Form1099Div[];
+  form1099Bs?: Form1099B[];
+  otherSales?: SaleLot[];
+  carryoverIn?: CapitalLosses;
   answers?: Partial<Record<Exclude<AnswerName, 'wasK12Educators'>, boolean>> & {
     wasK12Educators?: 'neither' | 'tpDid';
   };
@@ -102,6 +126,75 @@ function amount(node: unknown, field: string): number {
   }
   if (node.value > maxAmount) throw new Error(`${field} must be at most 100,000,000,000`);
   return node.value;
+}
+
+function sequence<T>(node: unknown, path: string, parseItem: (item: unknown, path: string) => T): T[] {
+  if (!isSeq(node)) throw new Error(`${path} must be a sequence`);
+  return node.items.map((item, index) => parseItem(item, `${path}[${index}]`));
+}
+
+function calendarDate(value: unknown, path: string): string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error(`${path} must be a date in YYYY-MM-DD format`);
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw new Error(`${path} must be a valid date`);
+  }
+  return value;
+}
+
+function parseLot(node: unknown, path: string, taxYear: TaxYear, hasBroker: boolean): SaleLot {
+  const lot = mapping(node, path, [
+    'description', 'dateAcquired', 'dateSold', 'proceeds', 'reportedBasis', 'accruedMarketDiscount',
+    'washSaleDisallowed', 'term', 'basisReportedToIrs', 'collectible', 'correctBasis', 'sellingExpenses',
+  ]);
+  const description = lot.get('description');
+  if (typeof description !== 'string' || description.trim() === '') {
+    throw new Error(`${path}.description must be a nonempty string`);
+  }
+  const term = lot.get('term');
+  if (term !== 'short' && term !== 'long') {
+    throw new Error(`${path}.term must be short or long, including for Form 1099-B with an undetermined term`);
+  }
+  const acquired = lot.get('dateAcquired');
+  const dateAcquired = acquired === 'various' ? acquired : calendarDate(acquired, `${path}.dateAcquired`);
+  const dateSold = calendarDate(lot.get('dateSold'), `${path}.dateSold`);
+  if (!dateSold.startsWith(`${taxYear}-`)) throw new Error(`${path}.dateSold must be in TY${taxYear}`);
+  if (dateAcquired !== 'various' && dateAcquired > dateSold) {
+    throw new Error(`${path}.dateAcquired must be on or before the sale date`);
+  }
+  const basisReportedToIrs = lot.has('basisReportedToIrs') ? lot.get('basisReportedToIrs') : false;
+  if (typeof basisReportedToIrs !== 'boolean' || (hasBroker && !lot.has('basisReportedToIrs'))) {
+    throw new Error(`${path}.basisReportedToIrs must be a boolean`);
+  }
+  if (!hasBroker && basisReportedToIrs) throw new Error(`${path} has no broker to report basis to the IRS`);
+  const collectible = lot.has('collectible') ? lot.get('collectible') : false;
+  if (typeof collectible !== 'boolean') throw new Error(`${path}.collectible must be a boolean`);
+  const proceeds = amount(lot.get('proceeds', true), `${path}.proceeds`);
+  const basisNode = lot.get('reportedBasis', true);
+  const reportedBasis = isScalar(basisNode) && basisNode.value === null
+    ? null : amount(basisNode, `${path}.reportedBasis`);
+  const correctBasis = lot.has('correctBasis') ? amount(lot.get('correctBasis', true), `${path}.correctBasis`) : undefined;
+  if (reportedBasis === null && (basisReportedToIrs || correctBasis === undefined)) {
+    throw new Error(`${path}: a null reportedBasis requires noncovered basis and a correctBasis`);
+  }
+  const accruedMarketDiscount = lot.has('accruedMarketDiscount')
+    ? amount(lot.get('accruedMarketDiscount', true), `${path}.accruedMarketDiscount`) : 0;
+  if (accruedMarketDiscount > 0) throw new Error(`${path}: Form 1099-B box 1f market discount is not supported`);
+  const washSaleDisallowed = lot.has('washSaleDisallowed')
+    ? amount(lot.get('washSaleDisallowed', true), `${path}.washSaleDisallowed`) : 0;
+  const sellingExpenses = lot.has('sellingExpenses')
+    ? amount(lot.get('sellingExpenses', true), `${path}.sellingExpenses`) : 0;
+  const lossCents = Math.round((correctBasis ?? reportedBasis ?? 0) * 100) +
+    Math.round(sellingExpenses * 100) - Math.round(proceeds * 100);
+  if (washSaleDisallowed > 0 && Math.round(washSaleDisallowed * 100) > lossCents) {
+    throw new Error(`${path}.washSaleDisallowed must not exceed the lot's loss after basis and expenses`);
+  }
+  return {
+    description, dateAcquired, dateSold, term, basisReportedToIrs, collectible, proceeds,
+    reportedBasis, correctBasis, accruedMarketDiscount, washSaleDisallowed, sellingExpenses,
+  };
 }
 
 function parseAnswers(node: unknown, taxYear: TaxYear, hasInterestReports: boolean): NonNullable<ReturnInput['answers']> {
@@ -167,7 +260,8 @@ export function parseReturn(yamlText: string): ReturnInput {
   if (issue) throw issue;
 
   const input = mapping(document.contents, '', [
-    'taxYear', 'filingStatus', 'filer', 'w2s', 'form1099Ints', 'form1099Divs', 'answers',
+    'taxYear', 'filingStatus', 'filer', 'w2s', 'form1099Ints', 'form1099Divs',
+    'form1099Bs', 'otherSales', 'carryoverIn', 'answers',
   ]);
   const yearNode = input.get('taxYear', true);
   const taxYear = requireSupportedTaxYear(isScalar(yearNode) ? yearNode.value : undefined);
@@ -178,15 +272,9 @@ export function parseReturn(yamlText: string): ReturnInput {
   if (filingStatus !== 'single') throw new Error('filingStatus must be single');
 
   const filer = mapping(input.get('filer', true), 'filer', ['dateOfBirth', 'tin']);
-  const dateOfBirth = filer.get('dateOfBirth');
+  const dateOfBirth = calendarDate(filer.get('dateOfBirth'), 'filer.dateOfBirth');
   const tin = filer.get('tin');
-  if (typeof dateOfBirth !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) {
-    throw new Error('filer.dateOfBirth must be a date in YYYY-MM-DD format');
-  }
   const date = new Date(dateOfBirth);
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== dateOfBirth) {
-    throw new Error('filer.dateOfBirth must be a valid date');
-  }
   if (typeof tin !== 'string' || !/^\d{9}$/.test(tin)) {
     throw new Error('filer.tin must be a quoted string of nine digits');
   }
@@ -211,6 +299,25 @@ export function parseReturn(yamlText: string): ReturnInput {
     };
   });
 
+  const form1099Bs = input.has('form1099Bs')
+    ? sequence(input.get('form1099Bs', true), 'form1099Bs', (item, path) => {
+      const entry = mapping(item, path, ['broker', 'lots']);
+      const broker = entry.get('broker');
+      if (typeof broker !== 'string' || broker.trim() === '') throw new Error(`${path}.broker must be a nonempty string`);
+      const lots = sequence(entry.get('lots', true), `${path}.lots`, (lot, lotPath) => parseLot(lot, lotPath, taxYear, true));
+      return { broker, lots };
+    })
+    : [];
+  const otherSales = input.has('otherSales')
+    ? sequence(input.get('otherSales', true), 'otherSales', (lot, path) => parseLot(lot, path, taxYear, false))
+    : [];
+  const carryoverIn = input.has('carryoverIn')
+    ? mapping(input.get('carryoverIn', true), 'carryoverIn', capitalLossFields)
+    : undefined;
+  const capitalLosses = Object.fromEntries(capitalLossFields.map((field) => [
+    field, carryoverIn?.has(field) ? amount(carryoverIn.get(field, true), `carryoverIn.${field}`) : 0,
+  ])) as CapitalLosses;
+
   const interestBoxes = Object.keys(interestBoxFacts) as InterestBoxes[];
   const form1099Ints = parseStatements(input.get('form1099Ints', true), 'form1099Ints', interestBoxes, [],
     (statement) => statement);
@@ -223,8 +330,10 @@ export function parseReturn(yamlText: string): ReturnInput {
       if (statement.qualifiedDividends > statement.ordinaryDividends) {
         throw new Error(`${path} box 1b must not exceed box 1a`);
       }
-      if (statement.unrecapturedSection1250Gain > 0) throw new Error(`${path} box 2b not supported until M3b`);
-      if (statement.collectiblesGain > 0) throw new Error(`${path} box 2d not supported until M3b`);
+      if (Math.round(statement.unrecapturedSection1250Gain * 100) + Math.round(statement.collectiblesGain * 100) >
+          Math.round(statement.capitalGainDistributions * 100)) {
+        throw new Error(`${path}: boxes 2b and 2d together must not exceed box 2a`);
+      }
       for (const [field, box] of Object.entries(unsupportedDividendBoxes)) {
         if (entry.has(field) && amount(entry.get(field, true), `${path}.${field}`) > 0) {
           throw new Error(`${path} box ${box} not supported`);
@@ -245,15 +354,26 @@ export function parseReturn(yamlText: string): ReturnInput {
     throw new Error(`${reportedBox}: total foreign tax exceeds $300. Form 1116 not supported`);
   }
 
+  const answers = input.has('answers')
+    ? parseAnswers(input.get('answers', true), taxYear, form1099Ints.length > 0)
+    : undefined;
+  const result: ReturnInput = {
+    taxYear, filingStatus, filer: { dateOfBirth, tin }, w2s, form1099Ints, form1099Divs,
+    form1099Bs, otherSales, carryoverIn: capitalLosses, answers,
+  };
   if (taxYear - date.getUTCFullYear() < 24) {
     const taxableInterest = form1099Ints.reduce((sum, form) =>
       sum + Math.round(form.interest * 100) + Math.round(form.treasuryInterest * 100), 0);
-    const dividendsAndGains = form1099Divs.reduce((sum, form) =>
-      sum + Math.round(form.ordinaryDividends * 100) + Math.round(form.capitalGainDistributions * 100), 0);
-    const unearnedIncomeCents = taxableInterest + dividendsAndGains;
-    if (unearnedIncomeCents > 0) {
-      const constants = buildGraph(loadDictionary({ taxYear }), {});
-      const threshold = readFact(constants, '/form8615UnearnedIncomeThreshold');
+    const ordinaryDividends = form1099Divs.reduce((sum, form) => sum + Math.round(form.ordinaryDividends * 100), 0);
+    const hasCapitalIncome = form1099Bs.some(({ lots }) => lots.length > 0) || otherSales.length > 0 ||
+      form1099Divs.some(({ capitalGainDistributions }) => capitalGainDistributions > 0);
+    if (hasCapitalIncome || taxableInterest + ordinaryDividends > 0) {
+      const dictionary = loadDictionary({ taxYear });
+      const graph = buildGraph(dictionary, toPersister(result));
+      const capitalIncome = readFact(graph, '/netCapitalGainOrLossBeforeRounding');
+      if (!capitalIncome.complete) throw new Error('Incomplete capital income for Form 8615 check');
+      const unearnedIncomeCents = taxableInterest + ordinaryDividends + Math.max(0, Math.round(Number(capitalIncome.value) * 100));
+      const threshold = readFact(graph, '/form8615UnearnedIncomeThreshold');
       if (!threshold.complete) throw new Error(`Missing Form 8615 unearned income threshold for ${taxYear}`);
       if (unearnedIncomeCents > Math.round(Number(threshold.value) * 100)) {
         throw new Error('Form 8615 (tax for certain children with unearned income) not supported');
@@ -261,8 +381,5 @@ export function parseReturn(yamlText: string): ReturnInput {
     }
   }
 
-  const answers = input.has('answers')
-    ? parseAnswers(input.get('answers', true), taxYear, form1099Ints.length > 0)
-    : undefined;
-  return { taxYear, filingStatus, filer: { dateOfBirth, tin }, w2s, form1099Ints, form1099Divs, answers };
+  return result;
 }

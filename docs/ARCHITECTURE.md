@@ -177,6 +177,39 @@ twice: once for taxable income (`/ordinaryTaxOnTaxableIncome`) and once
 for worksheet line 5 (`/ordinaryTaxOnQdcgLine5`). A test fails if the two
 copies differ anywhere except their input (DECISIONS.md J11).
 
+### Worked example: from broker lots to Schedule D
+
+`tax/capitalGains.xml` turns each lot into a Form 8949 row:
+
+- **Box:** short or long term, crossed with whether basis was reported to
+  the IRS (A/D yes, B/E no) or there was no 1099-B (C/F).
+- **Gain:** column (h) = proceeds − basis + adjustment.
+- **Codes:**
+  - **W (wash sale):** adds back the loss the broker disallowed.
+  - **B (wrong basis):** typical for RSUs. A broker reports $0 basis for
+    shares whose value was already taxed on your W-2; the correct basis
+    is the fair market value at vest. For covered lots the fix is a
+    negative adjustment. For noncovered lots the correct basis goes
+    straight in column (e).
+  - **C (collectible):** marks gold and silver ETF lots for the 28% rate.
+
+Schedule D then nets the short-term rows (line 7) and the long-term rows
+plus fund capital gain distributions (line 15):
+
+- A net loss is deductible only up to $3,000. The rest carries to next
+  year, split into short-term and long-term.
+- Lines 18 and 19 pull out the gains taxed at higher capped rates:
+  collectibles at 28% and unrecaptured §1250 gain from REITs at 25%.
+
+When either is positive, line 16 comes from the 47-line Schedule D Tax
+Worksheet (`tax/scheduleDTaxWorksheet.xml`) instead of the shorter QDCG
+worksheet. It stacks the layers on top of ordinary income: 0/15/20%
+gains, then 25%, then 28%.
+
+Example: $300,000 wages plus a $20,000 long-term gain on a gold ETF.
+Ordinary tax on everything would be $75,134.25. Taxing the $20,000 at
+28% instead of the 35% bracket saves $1,400, so line 16 is $73,734.
+
 ### How the XML reaches the engine (DF's path)
 
 1. `df-client-app/src/fact-dictionary/generate-src/xml-src` is a symlink to

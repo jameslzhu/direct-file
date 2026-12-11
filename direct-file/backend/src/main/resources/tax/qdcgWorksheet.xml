@@ -2,7 +2,7 @@
 <FactDictionaryModule>
   <!-- 2026 Form 1040 draft instructions, Qualified Dividends and Capital Gain Tax Worksheet.
     https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf
-    This worksheet covers returns without Schedule D or Form 2555. -->
+    This worksheet covers returns without special-rate gains or Form 2555. -->
   <Facts>
     <Fact path="/qdcgLine1">
       <Description>Enter the amount from Form 1040 or 1040-SR, line 15.</Description>
@@ -19,9 +19,32 @@
     </Fact>
 
     <Fact path="/qdcgLine3">
-      <Description>Are you filing Schedule D? No. Enter the amount from Form 1040 or 1040-SR, line 7a.</Description>
+      <Description>With Schedule D, enter the smaller gain from lines 15 and 16, floored at zero. Otherwise use Form 1040 line 7a.</Description>
       <Derived>
-        <Dependency module="income" path="/capitalGainsOrLosses" />
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="capitalGains" path="/scheduleDRequired" />
+            </When>
+            <Then>
+              <GreaterOf>
+                <LesserOf>
+                  <Dependency module="capitalGains" path="/scheduleDLine15" />
+                  <Dependency module="capitalGains" path="/scheduleDLine16" />
+                </LesserOf>
+                <Dollar>0</Dollar>
+              </GreaterOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency module="income" path="/capitalGainsOrLosses" />
+            </Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 
@@ -58,6 +81,7 @@
       <Description>Enter: $49,450 if single or married filing separately,
         $98,900 if married filing jointly or qualifying surviving spouse,
         $66,200 if head of household. (Amounts shown are for 2026.)</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Switch>
           <Case>
@@ -169,6 +193,7 @@
         $306,850 if married filing separately,
         $613,700 if married filing jointly or qualifying surviving spouse,
         $579,600 if head of household. (Amounts shown are for 2026.)</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Switch>
           <Case>

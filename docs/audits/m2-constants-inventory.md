@@ -6,8 +6,12 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 
 | Location | Fact | Type | Value | In closure |
 |---|---|---|---|---|
-| [qdcgWorksheet.xml:264](../../direct-file/backend/src/main/resources/tax/qdcgWorksheet.xml#L264) | `/qdcgLine18` | Rational | `15/100` | Yes |
-| [qdcgWorksheet.xml:298](../../direct-file/backend/src/main/resources/tax/qdcgWorksheet.xml#L298) | `/qdcgLine21` | Rational | `20/100` | Yes |
+| [qdcgWorksheet.xml:289](../../direct-file/backend/src/main/resources/tax/qdcgWorksheet.xml#L289) | `/qdcgLine18` | Rational | `15/100` | Yes |
+| [qdcgWorksheet.xml:323](../../direct-file/backend/src/main/resources/tax/qdcgWorksheet.xml#L323) | `/qdcgLine21` | Rational | `20/100` | Yes |
+| [scheduleDTaxWorksheet.xml:893](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L893) | `/sdtwLine31` | Rational | `15/100` | Yes |
+| [scheduleDTaxWorksheet.xml:978](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L978) | `/sdtwLine34` | Rational | `20/100` | Yes |
+| [scheduleDTaxWorksheet.xml:1151](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L1151) | `/sdtwLine40` | Rational | `25/100` | Yes |
+| [scheduleDTaxWorksheet.xml:1239](../../direct-file/backend/src/main/resources/tax/scheduleDTaxWorksheet.xml#L1239) | `/sdtwLine43` | Rational | `28/100` | Yes |
 | [taxCalculations.xml:314](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L314) | `/roundedTaxableIncome` | Dollar | `5` | Yes |
 | [taxCalculations.xml:319](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L319) | `/roundedTaxableIncome` | Dollar | `2.50` | Yes |
 | [taxCalculations.xml:329](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L329) | `/roundedTaxableIncome` | Dollar | `15` | Yes |
@@ -92,6 +96,48 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [taxCalculations.xml:2286](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2286) | `/ordinaryRateScheduleOnQdcgLine5` | Rational | `37/100` | Yes |
 | [taxCalculations.xml:2318](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2318) | `/ordinaryTaxOnTaxableIncome` | Dollar | `100000` | Yes |
 | [taxCalculations.xml:2352](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2352) | `/ordinaryTaxOnQdcgLine5` | Dollar | `100000` | Yes |
+| [taxCalculations.xml:2403](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2403) | `/roundedSdtwLine21` | Dollar | `5` | Yes |
+| [taxCalculations.xml:2408](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2408) | `/roundedSdtwLine21` | Dollar | `2.50` | Yes |
+| [taxCalculations.xml:2418](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2418) | `/roundedSdtwLine21` | Dollar | `15` | Yes |
+| [taxCalculations.xml:2423](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2423) | `/roundedSdtwLine21` | Dollar | `10` | Yes |
+| [taxCalculations.xml:2433](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2433) | `/roundedSdtwLine21` | Dollar | `25` | Yes |
+| [taxCalculations.xml:2438](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2438) | `/roundedSdtwLine21` | Dollar | `20` | Yes |
+| [taxCalculations.xml:2449](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2449) | `/roundedSdtwLine21` | Dollar | `3000` | Yes |
+| [taxCalculations.xml:2460](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2460) | `/roundedSdtwLine21` | Rational | `25/25` | Yes |
+| [taxCalculations.xml:2463](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2463) | `/roundedSdtwLine21` | Dollar | `12.50` | Yes |
+| [taxCalculations.xml:2475](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2475) | `/roundedSdtwLine21` | Dollar | `100000` | Yes |
+| [taxCalculations.xml:2486](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2486) | `/roundedSdtwLine21` | Rational | `50/50` | Yes |
+| [taxCalculations.xml:2489](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2489) | `/roundedSdtwLine21` | Dollar | `25` | Yes |
+| [taxCalculations.xml:2501](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2501) | `/roundedSdtwLine21` | Dollar | `100000` | Yes |
+| [taxCalculations.xml:2541](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2541) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `10/100` | Yes |
+| [taxCalculations.xml:2564](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2564) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `12/100` | Yes |
+| [taxCalculations.xml:2595](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2595) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `22/100` | Yes |
+| [taxCalculations.xml:2626](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2626) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `24/100` | Yes |
+| [taxCalculations.xml:2657](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2657) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `32/100` | Yes |
+| [taxCalculations.xml:2688](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2688) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `35/100` | Yes |
+| [taxCalculations.xml:2718](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2718) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `37/100` | Yes |
+| [taxCalculations.xml:2756](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2756) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `10/100` | Yes |
+| [taxCalculations.xml:2779](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2779) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `12/100` | Yes |
+| [taxCalculations.xml:2810](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2810) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `22/100` | Yes |
+| [taxCalculations.xml:2841](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2841) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `24/100` | Yes |
+| [taxCalculations.xml:2872](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2872) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `32/100` | Yes |
+| [taxCalculations.xml:2903](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2903) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `35/100` | Yes |
+| [taxCalculations.xml:2933](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2933) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `37/100` | Yes |
+| [taxCalculations.xml:2971](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2971) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `10/100` | Yes |
+| [taxCalculations.xml:2994](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L2994) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `12/100` | Yes |
+| [taxCalculations.xml:3025](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3025) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `22/100` | Yes |
+| [taxCalculations.xml:3056](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3056) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `24/100` | Yes |
+| [taxCalculations.xml:3087](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3087) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `32/100` | Yes |
+| [taxCalculations.xml:3118](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3118) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `35/100` | Yes |
+| [taxCalculations.xml:3148](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3148) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `37/100` | Yes |
+| [taxCalculations.xml:3186](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3186) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `10/100` | Yes |
+| [taxCalculations.xml:3209](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3209) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `12/100` | Yes |
+| [taxCalculations.xml:3240](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3240) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `22/100` | Yes |
+| [taxCalculations.xml:3271](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3271) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `24/100` | Yes |
+| [taxCalculations.xml:3302](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3302) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `32/100` | Yes |
+| [taxCalculations.xml:3333](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3333) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `35/100` | Yes |
+| [taxCalculations.xml:3363](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3363) | `/ordinaryRateScheduleOnSdtwLine21` | Rational | `37/100` | Yes |
+| [taxCalculations.xml:3395](../../direct-file/backend/src/main/resources/tax/taxCalculations.xml#L3395) | `/ordinaryTaxOnSdtwLine21` | Dollar | `100000` | Yes |
 | [yearConstants.xml:221](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L221) | `/ordinaryRateMfjBracket1Ceiling` | Dollar | `23200` | Yes |
 | [yearConstants.xml:232](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L232) | `/ordinaryRateMfjBracket2Ceiling` | Dollar | `94300` | Yes |
 | [yearConstants.xml:243](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L243) | `/ordinaryRateMfjBracket2BaseTax` | Dollar | `2320` | Yes |
@@ -644,17 +690,17 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [imported.xml:452](../../direct-file/backend/src/main/resources/tax/imported.xml#L452) | `/hasOneImportedW2` | Int | `1` | No |
 | [imported.xml:465](../../direct-file/backend/src/main/resources/tax/imported.xml#L465) | `/hasMultipleImportedW2s` | Int | `1` | No |
 | [imported.xml:571](../../direct-file/backend/src/main/resources/tax/imported.xml#L571) | `/interestReports/*/importedPayer` | Int | `75` | No |
-| [income.xml:1745](../../direct-file/backend/src/main/resources/tax/income.xml#L1745) | `/cdccDisabledOrInSchoolIncomePerMonthWithMultipleQps` | Dollar | `500` | No |
-| [income.xml:1754](../../direct-file/backend/src/main/resources/tax/income.xml#L1754) | `/cdccDisabledOrInSchoolIncomePerMonthWithOneQp` | Dollar | `250` | No |
-| [income.xml:1771](../../direct-file/backend/src/main/resources/tax/income.xml#L1771) | `/monthlyIncomeIfDisabledOrInSchool` | Int | `1` | No |
-| [income.xml:1786](../../direct-file/backend/src/main/resources/tax/income.xml#L1786) | `/monthlyIncomeIfDisabledOrInSchool` | Int | `1` | No |
+| [income.xml:1775](../../direct-file/backend/src/main/resources/tax/income.xml#L1775) | `/cdccDisabledOrInSchoolIncomePerMonthWithMultipleQps` | Dollar | `500` | No |
+| [income.xml:1784](../../direct-file/backend/src/main/resources/tax/income.xml#L1784) | `/cdccDisabledOrInSchoolIncomePerMonthWithOneQp` | Dollar | `250` | No |
+| [income.xml:1801](../../direct-file/backend/src/main/resources/tax/income.xml#L1801) | `/monthlyIncomeIfDisabledOrInSchool` | Int | `1` | No |
+| [income.xml:1816](../../direct-file/backend/src/main/resources/tax/income.xml#L1816) | `/monthlyIncomeIfDisabledOrInSchool` | Int | `1` | No |
 | [interest.xml:62](../../direct-file/backend/src/main/resources/tax/interest.xml#L62) | `/netInvestmentIncomeThresholdForMfs` | Dollar | `125000` | Yes |
 | [interest.xml:71](../../direct-file/backend/src/main/resources/tax/interest.xml#L71) | `/netInvestmentIncomeThresholdForMfjOrQss` | Dollar | `250000` | Yes |
 | [interest.xml:80](../../direct-file/backend/src/main/resources/tax/interest.xml#L80) | `/netInvestmentIncomeThresholdForSingleOrHoh` | Dollar | `200000` | Yes |
-| [interest.xml:254](../../direct-file/backend/src/main/resources/tax/interest.xml#L254) | `/minimumInterestIncome` | Dollar | `10` | No |
-| [interest.xml:263](../../direct-file/backend/src/main/resources/tax/interest.xml#L263) | `/maximumTaxableInterestIncomeBeforeScheduleB` | Dollar | `1500` | Yes |
-| [interest.xml:552](../../direct-file/backend/src/main/resources/tax/interest.xml#L552) | `/interestReports/*/payer` | Int | `75` | No |
-| [interest.xml:567](../../direct-file/backend/src/main/resources/tax/interest.xml#L567) | `/interestReports/*/writablePayerNameLine2` | Int | `75` | No |
+| [interest.xml:278](../../direct-file/backend/src/main/resources/tax/interest.xml#L278) | `/minimumInterestIncome` | Dollar | `10` | No |
+| [interest.xml:287](../../direct-file/backend/src/main/resources/tax/interest.xml#L287) | `/maximumTaxableInterestIncomeBeforeScheduleB` | Dollar | `1500` | Yes |
+| [interest.xml:576](../../direct-file/backend/src/main/resources/tax/interest.xml#L576) | `/interestReports/*/payer` | Int | `75` | No |
+| [interest.xml:591](../../direct-file/backend/src/main/resources/tax/interest.xml#L591) | `/interestReports/*/writablePayerNameLine2` | Int | `75` | No |
 | [paymentMethod.xml:301](../../direct-file/backend/src/main/resources/tax/paymentMethod.xml#L301) | `/xmlRefundDisbursementCd` | Int | `2` | No |
 | [paymentMethod.xml:314](../../direct-file/backend/src/main/resources/tax/paymentMethod.xml#L314) | `/xmlRefundDisbursementCd` | Int | `3` | No |
 | [paymentMethod.xml:351](../../direct-file/backend/src/main/resources/tax/paymentMethod.xml#L351) | `/xmlHasUltimateBankAccount` | Int | `3` | No |
@@ -702,6 +748,8 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [yearConstants.xml:175](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L175) | `/hdhpMaxOOPExpensesSelf` | Dollar | `8050` | No |
 | [yearConstants.xml:186](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L186) | `/hdhpMaxOOPExpensesFamily` | Dollar | `16100` | No |
 | [yearConstants.xml:895](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L895) | `/form8615UnearnedIncomeThreshold` | Dollar | `2600` | No |
+| [yearConstants.xml:911](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L911) | `/capitalLossLimit` | Dollar | `3000` | Yes |
+| [yearConstants.xml:919](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L919) | `/capitalLossLimitMfs` | Dollar | `1500` | Yes |
 
 ## TY2026 stale facts
 

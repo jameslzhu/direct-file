@@ -903,5 +903,21 @@
         <Dollar>300</Dollar>
       </Derived>
     </Fact>
+
+    <Fact path="/capitalLossLimit">
+      <Description>Net capital loss deduction limit. IRC section 1211(b)(1).</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Dollar>3000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossLimitMfs">
+      <Description>Net capital loss deduction limit for married filing separately. IRC section 1211(b)(1).</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Dollar>1500</Dollar>
+      </Derived>
+    </Fact>
   </Facts>
 </FactDictionaryModule>

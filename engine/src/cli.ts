@@ -5,6 +5,7 @@ import { loadDictionary } from './dictionary.js';
 import { explain, maxExplainDepth } from './explain.js';
 import type { ExplainNode } from './explain.js';
 import { buildGraph, concretePaths, evaluateKnockouts, readFact } from './graph.js';
+import type { FactGraph } from './graph.js';
 import { answerDefaults, parseReturn } from './input/schema.js';
 import type { AnswerName } from './input/schema.js';
 import { headlessScopeFacts, toPersisterReturn } from './input/toPersister.js';
@@ -50,6 +51,24 @@ function loadGraph(file: string, writeError: (line: string) => void) {
   return buildGraph(loadDictionary({ taxYear }), { ...facts, ...headlessScopeFacts });
 }
 
+function warnAboutLotTerms(graph: FactGraph, writeError: (line: string) => void): void {
+  for (const path of concretePaths(graph, '/form8949Lots/*') ?? []) {
+    const acquired = readFact(graph, `${path}/dateAcquired`);
+    const sold = readFact(graph, `${path}/dateSold`);
+    const term = readFact(graph, `${path}/isLongTerm`);
+    if (!acquired.complete || !sold.complete || !term.complete) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(acquired.value)) continue;
+
+    const acquisitionYear = Number(acquired.value.slice(0, 4));
+    const anniversary = String(acquisitionYear + 1).padStart(4, '0') + acquired.value.slice(4);
+    const datesIndicateLongTerm = sold.value > anniversary;
+    const markedLongTerm = term.value === 'true';
+    if (datesIndicateLongTerm !== markedLongTerm) {
+      writeError(`Warning: ${path} is marked ${markedLongTerm ? 'long-term' : 'short-term'}, but its dates (${acquired.value} to ${sold.value}) suggest ${datesIndicateLongTerm ? 'long-term' : 'short-term'} treatment. Wash-sale tacking and inheritance can legitimately affect the holding period.`);
+    }
+  }
+}
+
 export function runCli([command, file, ...paths]: string[], writeLine = console.log, writeError = console.error): void {
   if (command === 'persist') {
     if (!file || paths.length !== 0) throw new Error('Usage: tsx src/cli.ts persist <return.yaml>');
@@ -86,6 +105,7 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
   }
 
   const graph = loadGraph(file, writeError);
+  warnAboutLotTerms(graph, writeError);
   const { fired, unresolved } = evaluateKnockouts(graph);
   if (!readFact(graph, '/totalTax').complete) {
     const blocker = fired.find(({ path }) => path === '/totalTaxIsIncomplete');
