@@ -11,6 +11,7 @@ export interface W2Input {
   federalWithholding: number;
   socialSecurityWages: number;
   medicareWages: number;
+  medicareWithheld: number;
 }
 
 export const interestBoxFacts = {
@@ -285,17 +286,24 @@ export function parseReturn(yamlText: string): ReturnInput {
 
   const w2s = w2Entries.items.map((entry, index): W2Input => {
     const path = `w2s[${index}]`;
-    const w2 = mapping(entry, path, ['employer', 'wages', 'federalWithholding', 'socialSecurityWages', 'medicareWages']);
+    const w2 = mapping(entry, path, [
+      'employer', 'wages', 'federalWithholding', 'socialSecurityWages', 'medicareWages', 'medicareWithheld',
+    ]);
     const employer = w2.get('employer');
     if (typeof employer !== 'string' || employer.trim() === '') {
       throw new Error(`${path}.employer must be a nonempty string`);
     }
+    const medicareWages = amount(w2.get('medicareWages', true), `${path}.medicareWages`);
+    const medicareWithheld = medicareWages > 0 || w2.has('medicareWithheld')
+      ? amount(w2.get('medicareWithheld', true), `${path}.medicareWithheld`)
+      : 0;
     return {
       employer,
       wages: amount(w2.get('wages', true), `${path}.wages`),
       federalWithholding: amount(w2.get('federalWithholding', true), `${path}.federalWithholding`),
       socialSecurityWages: amount(w2.get('socialSecurityWages', true), `${path}.socialSecurityWages`),
-      medicareWages: amount(w2.get('medicareWages', true), `${path}.medicareWages`),
+      medicareWages,
+      medicareWithheld,
     };
   });
 

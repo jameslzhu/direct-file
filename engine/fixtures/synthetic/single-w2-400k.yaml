@@ -9,3 +9,4 @@ w2s:
     federalWithholding: 90000
     socialSecurityWages: 168600
     medicareWages: 400000
+    medicareWithheld: 7600

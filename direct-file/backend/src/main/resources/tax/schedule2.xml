@@ -9,7 +9,36 @@
           <IsComplete>
             <Dependency module="ptc" path="/netPtcAmountWhenNegative" />
           </IsComplete>
+          <GreaterThan>
+            <Left><Dependency path="/schedule2Line21" /></Left>
+            <Right><Dollar>0</Dollar></Right>
+          </GreaterThan>
         </Any>
+      </Derived>
+    </Fact>
+
+    <Fact path="/schedule2Line6">
+      <Description>2026 draft Schedule 2 line 6, Net Investment Income Tax from Form 8960 line 17.</Description>
+      <Derived>
+        <Dependency module="form8960" path="/form8960Line17" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/schedule2Line17b">
+      <Description>2026 draft Schedule 2 line 17b, Additional Medicare Tax on wages from Form 8959 line 12.</Description>
+      <Derived>
+        <Dependency module="form8959" path="/form8959Line12" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/schedule2Line21">
+      <Description>2026 draft Schedule 2 line 21, total Part II additional taxes for Form 1040 line 23.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Add>
+          <Dependency path="/schedule2Line6" />
+          <Dependency path="/schedule2Line17b" />
+        </Add>
       </Derived>
     </Fact>
 

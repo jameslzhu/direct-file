@@ -70,25 +70,22 @@ it.each([
 });
 
 it.each([
-  [180_000, 230_000, true],
-  [100_000, 150_000, false],
-] as const)('checks the NIIT threshold on wages of $%i plus a $50,000 gain', (wages, agi, knockedOut) => {
+  // Form 8960 line 16 is the lesser of line 12 ($50,000 gain) and line 15 ($230,000 - $200,000).
+  // Line 17 is $30,000 × 3.8% = $1,140.
+  [180_000, 230_000, 1_140],
+  // At $150,000 MAGI, line 15 is zero, so Form 8960 line 17 is $0.
+  [100_000, 150_000, 0],
+] as const)('calculates NIIT on wages of $%i plus a $50,000 gain', (wages, agi, tax) => {
   const sales = brokerSales('proceeds: 60000, reportedBasis: 10000, term: long, basisReportedToIrs: true');
   const niitPath = '/hasInterestIncomeAndAgiAboveThresholdForSingleOrHoh';
-  const paths = knockedOut ? ['/agi', niitPath, '/flowIsKnockedOut'] : ['/agi', niitPath];
-  const { output, diagnostics } = evalReturn(returnWith(sales, wages), ...paths);
+  const { output, diagnostics } = evalReturn(returnWith(sales, wages),
+    '/agi', niitPath, '/form8960Line17');
   expect(output).toEqual([
     `/agi\t${agi.toFixed(2)}`,
-    `${niitPath}\t${knockedOut}`,
-    ...(knockedOut ? ['/flowIsKnockedOut\ttrue'] : []),
+    `${niitPath}\tfalse`,
+    `/form8960Line17\t${tax.toFixed(2)}`,
   ]);
-  const warning = diagnostics.find((line) => line.startsWith('Warning: DF tax-scope'));
-  if (knockedOut) {
-    expect(warning).toContain('/flowIsKnockedOut');
-    expect(warning).toContain(niitPath);
-  } else {
-    expect(warning).toBeUndefined();
-  }
+  expect(diagnostics.filter((line) => line.startsWith('Warning: DF tax-scope'))).toEqual([]);
 }, 10_000);
 
 it('uses the whole-dollar Schedule D total in Form 1040 and QDCG', () => {

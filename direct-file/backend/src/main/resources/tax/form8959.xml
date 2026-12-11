@@ -1,0 +1,251 @@
+<?xml-model href="./FactDictionaryModule.rng"?>
+<FactDictionaryModule>
+  <Facts>
+    <Fact path="/form8959Line1">
+      <Description>2026 draft Form 8959 line 1, total Medicare wages and tips from W-2 Box 5.</Description>
+      <Derived>
+        <Dependency module="formW2s" path="/formW2totalMedicareWages" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line4">
+      <Description>2026 draft Form 8959 line 4, total Medicare wages and tips. Form 4137 and Form 8919 wages are outside scope.</Description>
+      <Derived>
+        <Dependency path="/form8959Line1" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line5">
+      <Description>2026 draft Form 8959 line 5, the filing status threshold under IRC §3101(b)(2).</Description>
+      <Derived>
+        <Dependency module="formW2s" path="/medicareWagesAdditionalTaxThreshhold" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line6">
+      <Description>2026 draft Form 8959 line 6, Medicare wages and tips above the filing status threshold.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form8959Line4" /></Minuend>
+            <Subtrahends><Dependency path="/form8959Line5" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line7ScaledProduct">
+      <Description>Multiply the base by the rate numerator, keeping the product exact.</Description>
+      <Derived>
+        <Multiply>
+          <Dependency path="/form8959Line6" />
+          <Int>9</Int>
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line7WholeDollarCandidate">
+      <Description>Candidate whole-dollar result from the cent-rounded product.</Description>
+      <Derived>
+        <Round>
+          <Divide>
+            <Dividend><Dependency path="/form8959Line7ScaledProduct" /></Dividend>
+            <Divisors><Int>1000</Int></Divisors>
+          </Divide>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line7WholeDollarFloor">
+      <Description>Floor of the exact rate product. The candidate is the floor or one dollar higher.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThanOrEqual>
+                <Left><Dependency path="/form8959Line7ScaledProduct" /></Left>
+                <Right>
+                  <Multiply>
+                    <Dependency path="/form8959Line7WholeDollarCandidate" />
+                    <Int>1000</Int>
+                  </Multiply>
+                </Right>
+              </GreaterThanOrEqual>
+            </When>
+            <Then><Dependency path="/form8959Line7WholeDollarCandidate" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then>
+              <Subtract>
+                <Minuend><Dependency path="/form8959Line7WholeDollarCandidate" /></Minuend>
+                <Subtrahends><Dollar>1</Dollar></Subtrahends>
+              </Subtract>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line7">
+      <Description>2026 draft Form 8959 line 7, Additional Medicare Tax on wages at 0.9% under IRC §3101(b)(2).</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form8959Line7WholeDollarFloor" />
+          <Switch>
+            <Case>
+              <When>
+                <GreaterThanOrEqual>
+                  <Left><Dependency path="/form8959Line7ScaledProduct" /></Left>
+                  <Right>
+                    <Multiply>
+                      <Add>
+                        <Dependency path="/form8959Line7WholeDollarFloor" />
+                        <Dollar>0.50</Dollar>
+                      </Add>
+                      <Int>1000</Int>
+                    </Multiply>
+                  </Right>
+                </GreaterThanOrEqual>
+              </When>
+              <Then><Dollar>1</Dollar></Then>
+            </Case>
+            <Case>
+              <When><True /></When>
+              <Then><Dollar>0</Dollar></Then>
+            </Case>
+          </Switch>
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line12">
+      <Description>2026 draft Form 8959 line 12, Additional Medicare Tax for Schedule 2 line 17b (2026 numbering; TY2024 Schedule 2 lines 11 and 12). RRTA compensation is outside scope.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Dependency path="/form8959Line7" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line19">
+      <Description>2026 draft Form 8959 line 19, total Medicare tax withheld from W-2 Box 6.</Description>
+      <Derived>
+        <Dependency module="formW2s" path="/formW2TotalMedicareWithholding" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line20">
+      <Description>2026 draft Form 8959 line 20, Medicare wages and tips from line 1.</Description>
+      <Derived>
+        <Dependency path="/form8959Line1" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line21ScaledProduct">
+      <Description>Multiply the base by the rate numerator, keeping the product exact.</Description>
+      <Derived>
+        <Multiply>
+          <Dependency path="/form8959Line20" />
+          <Int>29</Int>
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line21WholeDollarCandidate">
+      <Description>Candidate whole-dollar result from the cent-rounded product.</Description>
+      <Derived>
+        <Round>
+          <Divide>
+            <Dividend><Dependency path="/form8959Line21ScaledProduct" /></Dividend>
+            <Divisors><Int>2000</Int></Divisors>
+          </Divide>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line21WholeDollarFloor">
+      <Description>Floor of the exact rate product. The candidate is the floor or one dollar higher.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThanOrEqual>
+                <Left><Dependency path="/form8959Line21ScaledProduct" /></Left>
+                <Right>
+                  <Multiply>
+                    <Dependency path="/form8959Line21WholeDollarCandidate" />
+                    <Int>2000</Int>
+                  </Multiply>
+                </Right>
+              </GreaterThanOrEqual>
+            </When>
+            <Then><Dependency path="/form8959Line21WholeDollarCandidate" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then>
+              <Subtract>
+                <Minuend><Dependency path="/form8959Line21WholeDollarCandidate" /></Minuend>
+                <Subtrahends><Dollar>1</Dollar></Subtrahends>
+              </Subtract>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line21">
+      <Description>2026 draft Form 8959 line 21, regular Medicare tax at 1.45% under IRC §3101(b)(1).</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form8959Line21WholeDollarFloor" />
+          <Switch>
+            <Case>
+              <When>
+                <GreaterThanOrEqual>
+                  <Left><Dependency path="/form8959Line21ScaledProduct" /></Left>
+                  <Right>
+                    <Multiply>
+                      <Add>
+                        <Dependency path="/form8959Line21WholeDollarFloor" />
+                        <Dollar>0.50</Dollar>
+                      </Add>
+                      <Int>2000</Int>
+                    </Multiply>
+                  </Right>
+                </GreaterThanOrEqual>
+              </When>
+              <Then><Dollar>1</Dollar></Then>
+            </Case>
+            <Case>
+              <When><True /></When>
+              <Then><Dollar>0</Dollar></Then>
+            </Case>
+          </Switch>
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line22">
+      <Description>2026 draft Form 8959 line 22, Medicare tax withheld in excess of regular Medicare tax on wages.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form8959Line19" /></Minuend>
+            <Subtrahends><Dependency path="/form8959Line21" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8959Line24">
+      <Description>2026 draft Form 8959 line 24, Additional Medicare Tax withholding credited on Form 1040 line 25c. RRTA withholding is outside scope.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Dependency path="/form8959Line22" />
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

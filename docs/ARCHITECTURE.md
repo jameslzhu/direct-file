@@ -45,12 +45,22 @@ outside the graph (see DECISIONS.md).
 
 Money is `Dollar` (`types/Dollar.scala`): 2 decimal places, HALF_EVEN on
 arithmetic; the `Round` node rounds to whole dollars HALF_UP.
-`Multiply` of a `Rational` and a `Dollar` is exact: it multiplies by the
-numerator, then divides by the denominator (`compnodes/Multiply.scala:165-176`).
-So rate-schedule lines like "12% of the excess" do not lose precision.
-A separate implicit conversion from `Rational` to `Dollar` does pass
-through a 32-bit float (`Dollar.scala:57`). Any new rule that relies on
-that conversion needs a test with six-figure amounts.
+`Multiply` of a `Rational` and a `Dollar` multiplies by the numerator,
+then divides by the denominator (`compnodes/Multiply.scala:165-176`), and
+stores the result to the cent, rounded half to even.
+
+- **Bracket rates and 15/20/25/28% are exact.** They have at most two
+  decimal places and apply to whole-dollar amounts, so nothing is lost.
+- **Rates with more decimal places can double-round.** 0.9%, 1.45% and
+  3.8% can produce, say, $9.495. That is first stored as $9.50, and
+  `Round` then gives $10, while the IRS rule (drop amounts under 50
+  cents) gives $9. Form 8959 and 8960 therefore compute the whole-dollar
+  result exactly: take the whole dollars, then add 1 only if the exact
+  remainder is at least half a dollar. Found by the M4 review.
+
+A separate implicit conversion from `Rational` to `Dollar` passes through
+a 32-bit float (`Dollar.scala:57`). Any new rule that relies on it needs a
+test with six-figure amounts.
 
 The engine has tutorials worth reading first:
 `fact-graph-scala/shared/src/main/scala/_tutorial/01_introduction.worksheet.sc`
@@ -209,6 +219,27 @@ gains, then 25%, then 28%.
 Example: $300,000 wages plus a $20,000 long-term gain on a gold ETF.
 Ordinary tax on everything would be $75,134.25. Taxing the $20,000 at
 28% instead of the 35% bracket saves $1,400, so line 16 is $73,734.
+
+### Worked example: the two surtaxes (Forms 8959 and 8960)
+
+High earners owe two flat surtaxes on top of income tax. Both thresholds
+are set by statute and not indexed: $200,000 single, $250,000 MFJ.
+
+- **Additional Medicare Tax** (`tax/form8959.xml`): 0.9% of Medicare wages
+  (W-2 box 5) over the threshold, on Schedule 2 line 17b (2026). Employers
+  withhold the extra 0.9% only on what they themselves pay above $200,000.
+  So Form 8959 also works out how much of W-2 box 6 was extra (box 6 minus
+  1.45% of box 5) and credits it as a payment on Form 1040 line 25c. On a
+  $400,000 W-2 the tax is $1,800, and the withholding credit is $1,800.
+- **Net Investment Income Tax** (`tax/form8960.xml`): 3.8% of the smaller
+  of net investment income and the amount AGI exceeds the threshold.
+  Investment income is taxable interest, ordinary dividends and net capital
+  gain; a net loss counts only up to $3,000. The result goes on Schedule 2
+  line 6 (2026). With $180,000 of wages and a $50,000 stock gain, AGI is
+  $30,000 over the threshold, so NIIT is 3.8% × $30,000 = $1,140.
+
+Before M4, Direct File refused such returns with knockouts. Those facts
+remain but always evaluate to false (DECISIONS.md J14).
 
 ### How the XML reaches the engine (DF's path)
 

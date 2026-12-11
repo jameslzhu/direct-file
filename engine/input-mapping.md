@@ -16,6 +16,11 @@ collection path and the zero-based item index.
 | `w2s[].federalWithholding` | `/formW2s/#id/writableFederalWithholding` | Form W-2 Box 2, carried to Form 1040 line 25a |
 | `w2s[].socialSecurityWages` | `/formW2s/#id/writableOasdiWages` | Form W-2 Box 3 |
 | `w2s[].medicareWages` | `/formW2s/#id/writableMedicareWages` | Form W-2 Box 5 |
+| `w2s[].medicareWithheld` | `/formW2s/#id/writableMedicareWithholding` | Form W-2 Box 6, used by Form 8959 to calculate additional withholding for Form 1040 line 25c |
+| Headless default | `/flowHasSeenDeductions` = `true` | Satisfies the UI gate in `/deductionsSectionComplete` because the headless engine has no deductions screen |
+
+Box 6 is required when Box 5 is positive. If Box 5 is zero, omitted Box 6
+defaults to zero.
 
 ## Investment income
 
@@ -160,7 +165,5 @@ flow completeness and missing display fields. The scope audit shows both.
 
 `eval` warns when a tax-scope check fires and includes the aggregate
 `/flowIsKnockedOut` when it fires. It prints a count of unresolved tax-scope
-checks and lists their paths with `--verbose`. Headless inputs mark the
-deduction-entry stage complete so the net investment income check can use
-the return's AGI. `eval` separately warns whenever `/totalTax` is
+checks and lists their paths with `--verbose`. `eval` separately warns whenever `/totalTax` is
 incomplete and names `/totalTaxIsIncomplete` when the submission check fires.

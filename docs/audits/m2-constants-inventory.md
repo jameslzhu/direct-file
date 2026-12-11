@@ -223,12 +223,12 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 
 | Location | Fact | Type | Value | In closure |
 |---|---|---|---|---|
-| [formW2s.xml:302](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L302) | `/maxMFSMedicareWages` | Dollar | `125000` | Yes |
-| [formW2s.xml:312](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L312) | `/maxMFJMedicareWages` | Dollar | `250000` | Yes |
-| [formW2s.xml:323](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L323) | `/maxNonMFSorMFJMedicareWages` | Dollar | `200000` | Yes |
-| [formW2s.xml:333](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L333) | `/maxIndividualMedicareWages` | Dollar | `200000` | Yes |
-| [formW2s.xml:634](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L634) | `/primaryFilerExceedsMaxOasdiWages` | Int | `1` | Yes |
-| [formW2s.xml:664](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L664) | `/secondaryFilerExceedsMaxOasdiWages` | Int | `1` | Yes |
+| [formW2s.xml:300](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L300) | `/maxMFSMedicareWages` | Dollar | `125000` | Yes |
+| [formW2s.xml:308](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L308) | `/maxMFJMedicareWages` | Dollar | `250000` | Yes |
+| [formW2s.xml:316](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L316) | `/maxNonMFSorMFJMedicareWages` | Dollar | `200000` | Yes |
+| [formW2s.xml:326](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L326) | `/maxIndividualMedicareWages` | Dollar | `200000` | No |
+| [formW2s.xml:614](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L614) | `/primaryFilerExceedsMaxOasdiWages` | Int | `1` | Yes |
+| [formW2s.xml:644](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L644) | `/secondaryFilerExceedsMaxOasdiWages` | Int | `1` | Yes |
 | [yearConstants.xml:210](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L210) | `/maxOasdiWagesOnMultipleW2sForOnePerson` | Dollar | `168600` | Yes |
 
 ## credit
@@ -676,12 +676,36 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [form1099Rs.xml:2525](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L2525) | `/form1099Rs/*/writablePayerStateNumber` | Int | `16` | No |
 | [form1099Rs.xml:2645](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L2645) | `/form1099Rs/*/writableLocality` | Int | `20` | No |
 | [form1099Rs.xml:3384](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L3384) | `/form1099Rs/*/writableAccountNumber` | Int | `30` | No |
+| [form8959.xml:43](../../direct-file/backend/src/main/resources/tax/form8959.xml#L43) | `/form8959Line7ScaledProduct` | Int | `9` | Yes |
+| [form8959.xml:54](../../direct-file/backend/src/main/resources/tax/form8959.xml#L54) | `/form8959Line7WholeDollarCandidate` | Int | `1000` | Yes |
+| [form8959.xml:71](../../direct-file/backend/src/main/resources/tax/form8959.xml#L71) | `/form8959Line7WholeDollarFloor` | Int | `1000` | Yes |
+| [form8959.xml:83](../../direct-file/backend/src/main/resources/tax/form8959.xml#L83) | `/form8959Line7WholeDollarFloor` | Dollar | `1` | Yes |
+| [form8959.xml:105](../../direct-file/backend/src/main/resources/tax/form8959.xml#L105) | `/form8959Line7` | Dollar | `0.50` | Yes |
+| [form8959.xml:107](../../direct-file/backend/src/main/resources/tax/form8959.xml#L107) | `/form8959Line7` | Int | `1000` | Yes |
+| [form8959.xml:112](../../direct-file/backend/src/main/resources/tax/form8959.xml#L112) | `/form8959Line7` | Dollar | `1` | Yes |
+| [form8959.xml:150](../../direct-file/backend/src/main/resources/tax/form8959.xml#L150) | `/form8959Line21ScaledProduct` | Int | `29` | Yes |
+| [form8959.xml:161](../../direct-file/backend/src/main/resources/tax/form8959.xml#L161) | `/form8959Line21WholeDollarCandidate` | Int | `2000` | Yes |
+| [form8959.xml:178](../../direct-file/backend/src/main/resources/tax/form8959.xml#L178) | `/form8959Line21WholeDollarFloor` | Int | `2000` | Yes |
+| [form8959.xml:190](../../direct-file/backend/src/main/resources/tax/form8959.xml#L190) | `/form8959Line21WholeDollarFloor` | Dollar | `1` | Yes |
+| [form8959.xml:212](../../direct-file/backend/src/main/resources/tax/form8959.xml#L212) | `/form8959Line21` | Dollar | `0.50` | Yes |
+| [form8959.xml:214](../../direct-file/backend/src/main/resources/tax/form8959.xml#L214) | `/form8959Line21` | Int | `2000` | Yes |
+| [form8959.xml:219](../../direct-file/backend/src/main/resources/tax/form8959.xml#L219) | `/form8959Line21` | Dollar | `1` | Yes |
+| [form8960.xml:83](../../direct-file/backend/src/main/resources/tax/form8960.xml#L83) | `/form8960Line14` | Dollar | `125000` | Yes |
+| [form8960.xml:92](../../direct-file/backend/src/main/resources/tax/form8960.xml#L92) | `/form8960Line14` | Dollar | `250000` | Yes |
+| [form8960.xml:96](../../direct-file/backend/src/main/resources/tax/form8960.xml#L96) | `/form8960Line14` | Dollar | `200000` | Yes |
+| [form8960.xml:130](../../direct-file/backend/src/main/resources/tax/form8960.xml#L130) | `/form8960Line17ScaledProduct` | Int | `19` | Yes |
+| [form8960.xml:141](../../direct-file/backend/src/main/resources/tax/form8960.xml#L141) | `/form8960Line17WholeDollarCandidate` | Int | `500` | Yes |
+| [form8960.xml:158](../../direct-file/backend/src/main/resources/tax/form8960.xml#L158) | `/form8960Line17WholeDollarFloor` | Int | `500` | Yes |
+| [form8960.xml:170](../../direct-file/backend/src/main/resources/tax/form8960.xml#L170) | `/form8960Line17WholeDollarFloor` | Dollar | `1` | Yes |
+| [form8960.xml:193](../../direct-file/backend/src/main/resources/tax/form8960.xml#L193) | `/form8960Line17` | Dollar | `0.50` | Yes |
+| [form8960.xml:195](../../direct-file/backend/src/main/resources/tax/form8960.xml#L195) | `/form8960Line17` | Int | `500` | Yes |
+| [form8960.xml:200](../../direct-file/backend/src/main/resources/tax/form8960.xml#L200) | `/form8960Line17` | Dollar | `1` | Yes |
 | [formW2s.xml:292](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L292) | `/w2MinAmount` | Dollar | `600` | No |
-| [formW2s.xml:854](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L854) | `/filersHaveExactlyOneW2` | Int | `1` | Yes |
-| [formW2s.xml:962](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L962) | `/formW2s/*/employerName` | Int | `75` | Yes |
-| [formW2s.xml:1000](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L1000) | `/formW2s/*/writableEmployerNameLine2` | Int | `75` | No |
-| [formW2s.xml:5668](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L5668) | `/formW2s/*/writableStateEmployerId` | Int | `16` | No |
-| [formW2s.xml:5916](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L5916) | `/formW2s/*/writableLocality` | Int | `20` | Yes |
+| [formW2s.xml:834](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L834) | `/filersHaveExactlyOneW2` | Int | `1` | Yes |
+| [formW2s.xml:942](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L942) | `/formW2s/*/employerName` | Int | `75` | Yes |
+| [formW2s.xml:980](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L980) | `/formW2s/*/writableEmployerNameLine2` | Int | `75` | No |
+| [formW2s.xml:5677](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L5677) | `/formW2s/*/writableStateEmployerId` | Int | `16` | No |
+| [formW2s.xml:5925](../../direct-file/backend/src/main/resources/tax/formW2s.xml#L5925) | `/formW2s/*/writableLocality` | Int | `20` | Yes |
 | [imported.xml:14](../../direct-file/backend/src/main/resources/tax/imported.xml#L14) | `/importedPrimaryFilerFirstName` | Int | `20` | No |
 | [imported.xml:29](../../direct-file/backend/src/main/resources/tax/imported.xml#L29) | `/importedPrimaryFilerMiddleInitial` | Int | `1` | No |
 | [imported.xml:44](../../direct-file/backend/src/main/resources/tax/imported.xml#L44) | `/importedPrimaryFilerLastName` | Int | `20` | No |
@@ -694,13 +718,10 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [income.xml:1784](../../direct-file/backend/src/main/resources/tax/income.xml#L1784) | `/cdccDisabledOrInSchoolIncomePerMonthWithOneQp` | Dollar | `250` | No |
 | [income.xml:1801](../../direct-file/backend/src/main/resources/tax/income.xml#L1801) | `/monthlyIncomeIfDisabledOrInSchool` | Int | `1` | No |
 | [income.xml:1816](../../direct-file/backend/src/main/resources/tax/income.xml#L1816) | `/monthlyIncomeIfDisabledOrInSchool` | Int | `1` | No |
-| [interest.xml:62](../../direct-file/backend/src/main/resources/tax/interest.xml#L62) | `/netInvestmentIncomeThresholdForMfs` | Dollar | `125000` | Yes |
-| [interest.xml:71](../../direct-file/backend/src/main/resources/tax/interest.xml#L71) | `/netInvestmentIncomeThresholdForMfjOrQss` | Dollar | `250000` | Yes |
-| [interest.xml:80](../../direct-file/backend/src/main/resources/tax/interest.xml#L80) | `/netInvestmentIncomeThresholdForSingleOrHoh` | Dollar | `200000` | Yes |
-| [interest.xml:278](../../direct-file/backend/src/main/resources/tax/interest.xml#L278) | `/minimumInterestIncome` | Dollar | `10` | No |
-| [interest.xml:287](../../direct-file/backend/src/main/resources/tax/interest.xml#L287) | `/maximumTaxableInterestIncomeBeforeScheduleB` | Dollar | `1500` | Yes |
-| [interest.xml:576](../../direct-file/backend/src/main/resources/tax/interest.xml#L576) | `/interestReports/*/payer` | Int | `75` | No |
-| [interest.xml:591](../../direct-file/backend/src/main/resources/tax/interest.xml#L591) | `/interestReports/*/writablePayerNameLine2` | Int | `75` | No |
+| [interest.xml:101](../../direct-file/backend/src/main/resources/tax/interest.xml#L101) | `/minimumInterestIncome` | Dollar | `10` | No |
+| [interest.xml:110](../../direct-file/backend/src/main/resources/tax/interest.xml#L110) | `/maximumTaxableInterestIncomeBeforeScheduleB` | Dollar | `1500` | Yes |
+| [interest.xml:399](../../direct-file/backend/src/main/resources/tax/interest.xml#L399) | `/interestReports/*/payer` | Int | `75` | No |
+| [interest.xml:414](../../direct-file/backend/src/main/resources/tax/interest.xml#L414) | `/interestReports/*/writablePayerNameLine2` | Int | `75` | No |
 | [paymentMethod.xml:301](../../direct-file/backend/src/main/resources/tax/paymentMethod.xml#L301) | `/xmlRefundDisbursementCd` | Int | `2` | No |
 | [paymentMethod.xml:314](../../direct-file/backend/src/main/resources/tax/paymentMethod.xml#L314) | `/xmlRefundDisbursementCd` | Int | `3` | No |
 | [paymentMethod.xml:351](../../direct-file/backend/src/main/resources/tax/paymentMethod.xml#L351) | `/xmlHasUltimateBankAccount` | Int | `3` | No |

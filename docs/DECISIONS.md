@@ -196,6 +196,22 @@ but was denied (`ACCESS_DENIED`), because it targets a cloud session and
 can't reach a local one. The owner noticed, and the lane was resumed by
 hand at 1:03 AM on 2026-12-11. Future waits use an in-session timer.
 
+### J14. DF's UI flow tests are not maintained when a knockout is retired
+
+DF's functional flow tests (`df-client-app/src/test/functionalFlowTests/`)
+check which screen the web app shows next. Retiring a knockout, as M4
+does for Additional Medicare Tax and NIIT, changes that routing:
+
+- six Medicare-wage cases in `income.test.ts` now go to W-2 boxes 10–11
+  instead of a knockout screen;
+- five NIIT cases in `deductions.test.ts`, one per filing status, no
+  longer reach `net-investment-*-ko`.
+
+The Medicare filter needs `NODE_OPTIONS=--max-old-space-size=8192` and
+`--pool=forks` to avoid running out of memory. This engine has no UI, so those tests are
+left failing and unedited. The tax-logic baseline (the five suites in
+J7) and DF's dictionary checks remain the regression gates.
+
 ## Tax treatment decisions
 
 ### T2. Add amounts with cents and round once (review: pending; fixed in M3a)
@@ -278,6 +294,14 @@ total.
 Before this fix, worksheets read the unrounded totals. A gain of
 $20,000.40 could then shift the tax-table row and understate tax by about
 $6. Found by the M3b review.
+
+### T8. Form 8960 line 9b (state tax on investment income) waits for M6 (review: pending)
+
+Form 8960 line 9b lets an itemizer subtract the part of state and local
+income tax that is allocable to investment income. It can only apply
+once itemized deductions exist (M6), so M4 sets it to 0. That overstates
+NIIT only if you itemize. M6 revisits it with the allocation method in
+the Form 8960 instructions.
 
 ### T1. OBBBA's Schedule 1-A deductions are not modeled (review: pending)
 

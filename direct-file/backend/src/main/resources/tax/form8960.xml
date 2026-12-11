@@ -1,0 +1,211 @@
+<?xml-model href="./FactDictionaryModule.rng"?>
+<FactDictionaryModule>
+  <Facts>
+    <Fact path="/form8960Line1">
+      <Description>2026 draft Form 8960 line 1, taxable interest reported on Form 1040 line 2b.</Description>
+      <Derived>
+        <Dependency module="interest" path="/interestIncome" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line2">
+      <Description>2026 draft Form 8960 line 2, ordinary dividends reported on Form 1040 line 3b, including qualified dividends.</Description>
+      <Derived>
+        <Dependency module="income" path="/ordinaryDividends" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line5a">
+      <Description>2026 draft Form 8960 line 5a, capital gains or deductible capital loss reported on Form 1040, using the rounded Schedule D amounts when applicable.</Description>
+      <Derived>
+        <Dependency module="income" path="/capitalGainsOrLosses" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line5d">
+      <Description>2026 draft Form 8960 line 5d, net gain or loss on dispositions. Lines 5b and 5c adjustments are outside scope.</Description>
+      <Derived>
+        <Dependency path="/form8960Line5a" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line8">
+      <Description>2026 draft Form 8960 line 8, total investment income from taxable interest, ordinary dividends, and net gains or deductible capital losses.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form8960Line1" />
+          <Dependency path="/form8960Line2" />
+          <Dependency path="/form8960Line5d" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line9b">
+      <Description>2026 draft Form 8960 line 9b, state and local income taxes allocable to investment income. Zero while itemized deductions are deferred to M6 (decision T8).</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line11">
+      <Description>2026 draft Form 8960 line 11, total deductions and modifications. Line 9b is the only planned deduction for the supported income types.</Description>
+      <Derived>
+        <Dependency path="/form8960Line9b" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line12">
+      <Description>2026 draft Form 8960 line 12, net investment income after deductions, floored at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form8960Line8" /></Minuend>
+            <Subtrahends><Dependency path="/form8960Line11" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line13">
+      <Description>2026 draft Form 8960 line 13, modified adjusted gross income. AGI is unmodified for the supported income types.</Description>
+      <Derived>
+        <Dependency module="taxCalculations" path="/agi" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line14">
+      <Description>2026 draft Form 8960 line 14, filing status threshold under IRC §1411(b).</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><Dependency module="filingStatus" path="/isFilingStatusMFS" /></When>
+            <Then><Dollar>125000</Dollar></Then>
+          </Case>
+          <Case>
+            <When>
+              <Any>
+                <Dependency module="filingStatus" path="/isFilingStatusMFJ" />
+                <Dependency module="filingStatus" path="/isFilingStatusQSS" />
+              </Any>
+            </When>
+            <Then><Dollar>250000</Dollar></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>200000</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line15">
+      <Description>2026 draft Form 8960 line 15, modified adjusted gross income above the filing status threshold.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form8960Line13" /></Minuend>
+            <Subtrahends><Dependency path="/form8960Line14" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line16">
+      <Description>2026 draft Form 8960 line 16, the lesser of net investment income and modified AGI above the threshold.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/form8960Line12" />
+          <Dependency path="/form8960Line15" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line17ScaledProduct">
+      <Description>Multiply the base by the rate numerator, keeping the product exact.</Description>
+      <Derived>
+        <Multiply>
+          <Dependency path="/form8960Line16" />
+          <Int>19</Int>
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line17WholeDollarCandidate">
+      <Description>Candidate whole-dollar result from the cent-rounded product.</Description>
+      <Derived>
+        <Round>
+          <Divide>
+            <Dividend><Dependency path="/form8960Line17ScaledProduct" /></Dividend>
+            <Divisors><Int>500</Int></Divisors>
+          </Divide>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line17WholeDollarFloor">
+      <Description>Floor of the exact rate product. The candidate is the floor or one dollar higher.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThanOrEqual>
+                <Left><Dependency path="/form8960Line17ScaledProduct" /></Left>
+                <Right>
+                  <Multiply>
+                    <Dependency path="/form8960Line17WholeDollarCandidate" />
+                    <Int>500</Int>
+                  </Multiply>
+                </Right>
+              </GreaterThanOrEqual>
+            </When>
+            <Then><Dependency path="/form8960Line17WholeDollarCandidate" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then>
+              <Subtract>
+                <Minuend><Dependency path="/form8960Line17WholeDollarCandidate" /></Minuend>
+                <Subtrahends><Dollar>1</Dollar></Subtrahends>
+              </Subtract>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line17">
+      <Description>2026 draft Form 8960 line 17, Net Investment Income Tax at 3.8% under IRC §1411(a)(1), carried to Schedule 2 line 6 (2026 numbering; TY2024 Schedule 2 lines 11 and 12).</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Add>
+          <Dependency path="/form8960Line17WholeDollarFloor" />
+          <Switch>
+            <Case>
+              <When>
+                <GreaterThanOrEqual>
+                  <Left><Dependency path="/form8960Line17ScaledProduct" /></Left>
+                  <Right>
+                    <Multiply>
+                      <Add>
+                        <Dependency path="/form8960Line17WholeDollarFloor" />
+                        <Dollar>0.50</Dollar>
+                      </Add>
+                      <Int>500</Int>
+                    </Multiply>
+                  </Right>
+                </GreaterThanOrEqual>
+              </When>
+              <Then><Dollar>1</Dollar></Then>
+            </Case>
+            <Case>
+              <When><True /></When>
+              <Then><Dollar>0</Dollar></Then>
+            </Case>
+          </Switch>
+        </Add>
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>
