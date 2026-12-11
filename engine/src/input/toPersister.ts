@@ -118,6 +118,16 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     amount: wrap('Dollar', gift.amount.toFixed(2)),
     isDonorAdvisedFund: wrap('Boolean', gift.type === 'daf'),
   }));
+  addCollection(facts, '/charitableNoncash', input.charitableNoncash ?? [], (gift) => ({
+    organization: wrap('String', gift.organization),
+    isDonorAdvisedFund: wrap('Boolean', gift.type === 'daf'),
+    description: wrap('String', gift.description),
+    dateAcquired: wrap('Day', { date: gift.dateAcquired }),
+    dateGiven: wrap('Day', { date: gift.dateGiven }),
+    fairMarketValue: wrap('Dollar', gift.fairMarketValue.toFixed(2)),
+    basis: wrap('Dollar', gift.basis.toFixed(2)),
+    publiclyTraded: wrap('Boolean', gift.publiclyTraded),
+  }));
   addStatements(facts, '/interestReports', input.form1099Ints ?? [], interestBoxFacts, {
     filer: wrap('CollectionItem', { id: filerId }),
     has1099: wrap('Boolean', true),

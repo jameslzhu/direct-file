@@ -277,9 +277,18 @@ never silently computes one that does. This filer is past the age limit.
   instructions direct for boxes B and E. Covered lots (A and D) use a
   negative column (g) adjustment instead.
 
-The trust's monthly metal sales for expenses (reported on its annual
-grantor trust statement) are not modeled yet. That approach needs owner
-approval in Phase 5.
+Owner, 2026-12-11: the gold and silver ETF positions were held short
+term and sold quickly. Short-term collectible gain is ordinary
+short-term gain, taxed at ordinary rates. It never reaches the 28%
+worksheet, which applies only to long-term collectibles. M3b already
+handles this (box A/B, code C, a test).
+
+Still to do in Phase 5: the trust's monthly metal sales for expenses.
+You owe tax on your share for each month you held shares. They are
+reported on the 1099-B or the trust's grantor trust statement, often
+without basis. Your basis for each is a slice of your purchase cost, and
+that slice also reduces the basis of the shares you sold. The amounts
+are small for short holdings but will be computed, not ignored.
 
 ### T7. Schedule D totals are rounded once; worksheets read the rounded lines (review: pending)
 
@@ -295,14 +304,21 @@ Before this fix, worksheets read the unrounded totals. A gain of
 $20,000.40 could then shift the tax-table row and understate tax by about
 $6. Found by the M3b review.
 
-### T8. Form 8960 line 9b (state tax on investment income) waits for M6 (review: pending)
+### T8. Form 8960 line 9b (state tax on investment income): ratio method (owner decided 2026-12-11)
 
 Form 8960 line 9b lets an itemizer subtract the part of state and local
 income tax that is allocable to investment income. It can only apply
 once itemized deductions exist (M6), so M4 sets it to 0. That overstates
 NIIT only if you itemize.
 
-**Owner decision needed (still 0 after M6a).** The Form 8960 instructions
+**Owner decision (2026-12-11): use the ratio method, with an override.**
+Line 9b = (net investment income ÷ AGI) × state income tax actually
+deducted on Schedule A. Where the SALT cap applies, the state income
+tax counted is its pro rata share of the capped amount. Output shows the
+method and the numbers. A YAML field can override the result, to match
+the filing software. To be implemented after M6b.
+
+Earlier note: The Form 8960 instructions
 allow "any reasonable method" to allocate state income tax to investment
 income. A common choice is the ratio of investment income to AGI, times
 the state income tax deducted on Schedule A after the SALT cap. That is
@@ -319,7 +335,7 @@ it takes box 1b (qualified dividends), which has a similar test. For
 long-held fund positions this is safe. Short-term trading around
 ex-dividend dates would need box 5 reduced by hand.
 
-### T11. Schedule A modeling choices in M6a (review: pending)
+### T11. Schedule A modeling choices in M6a (owner 2026-12-11: no mortgage or HELOC, so the mortgage rules don't apply)
 
 - **Debt measure.** Mortgage acquisition debt uses Form 1098 box 2 (the
   balance on January 1, or at origination). Interest is fully deductible
@@ -340,7 +356,42 @@ ex-dividend dates would need box 5 reduced by hand.
   mortgage insurance (line 8d; errors if entered), medical expenses,
   investment interest and the sales-tax election.
 
-### T1. OBBBA's Schedule 1-A deductions are not modeled (review: pending)
+### T10. How the 2026 0.5% charitable floor meets the AGI limits (owner decided 2026-12-11)
+
+The 2026 draft Schedule A instructions say gifts disallowed by the 0.5%
+floor "are permanently lost, unless your contributions for this year
+exceed other deduction limitation amounts. See Pub. 526." The 2026
+Pub 526 isn't published yet. The engine follows the statute
+(https://www.law.cornell.edu/uscode/text/26/170). The M6b reviewer read
+its full text:
+
+- **Ordering.** §170(b)(1)(I) applies the floor to gifts "otherwise
+  allowable" after the AGI limits. It reduces them in a fixed order:
+  (D), (C), (B), (E), (A), (G). For this filer that means appreciated
+  stock to a public charity or DAF (C) first, then other noncash gifts
+  (A), then cash (G).
+- **Carryover is decided per year, not per category.** §170(d)(1)(C)(i)
+  applies "in the case of any taxable year from which an excess is
+  carried forward ... under any carryover rule". If any category
+  exceeds its AGI limit that year, each category's floor-disallowed
+  amount joins that category's own carryover. If no category exceeds
+  its limit, the floor amount is lost.
+
+  The first version of this entry gated carryover per category, from a
+  fetch that cut that sentence off. The M6b review corrected it.
+
+Example (2026, single, $300,000 AGI): $120,000 of long-held stock given
+to a DAF. The 30% limit allows $90,000. The floor removes $1,500 from
+that same category. Deduction $88,500, carryover $31,500.
+
+**Owner decision (2026-12-11):** in a year the standard deduction is
+taken, floor-disallowed amounts are treated as lost, and the warning
+stays. Previously open: whether a floor amount carries forward from a
+year in which you took the standard deduction. Pub 526 defers its
+standard-deduction carryover rules to a tax practitioner. The engine
+computes the carryover and warns.
+
+### T1. OBBBA's Schedule 1-A deductions are not modeled (owner confirmed 2026-12-11: under 65, no tips or overtime)
 
 OBBBA added deductions for 2025–2028 on the new Schedule 1-A: qualified
 tips, qualified overtime, car loan interest, and an extra $6,000 for
@@ -356,7 +407,14 @@ non-itemizers (IRC §170(p)). It is not modeled yet; M6 handles it with
 Schedule A, because it applies only when the standard deduction is
 taken. DAF gifts don't qualify for it.
 
-Confirm the filer is under 65, has no qualified tips, and is not far
+The owner confirmed on 2026-12-11: under 65, no tip or overtime income.
+They asked that other cases be handled gracefully. Planned: the engine
+errors with "Schedule 1-A not supported yet" for a filer 65 or older at
+year end, or for any tip, overtime or car-loan input, instead of
+silently using $0. Modeling Schedule 1-A fully is an optional later
+milestone.
+
+Originally: confirm the filer is under 65, has no qualified tips, and is not far
 below the expected income. If any of these fail, Schedule 1-A needs a
 milestone. Source to verify the phaseouts against: the 2026 Schedule 1-A
 instructions, once published. The thresholds above are from the agent's

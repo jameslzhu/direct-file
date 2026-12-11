@@ -719,36 +719,178 @@
       </Derived>
     </Fact>
 
-    <Fact path="/scheduleACashCharityLimitExceeded">
-      <Description>Whether cash gifts exceed the 60%-of-AGI limit before rounding.</Description>
+    <Fact path="/charitableNoncash">
+      <Description>Noncash gifts to 50% limit organizations.</Description>
+      <Writable>
+        <Collection />
+      </Writable>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/organization">
+      <Description>Name of the charity or donor-advised fund sponsor.</Description>
+      <Writable>
+        <String />
+      </Writable>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/isDonorAdvisedFund">
+      <Description>Whether the gift went to a donor-advised fund.</Description>
+      <Writable>
+        <Boolean />
+      </Writable>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/description">
+      <Description>Description of the donated property.</Description>
+      <Writable>
+        <String />
+      </Writable>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/dateAcquired">
+      <Description>Date the taxpayer acquired the property.</Description>
+      <Writable>
+        <Day />
+      </Writable>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/dateGiven">
+      <Description>Date the taxpayer donated the property.</Description>
+      <Writable>
+        <Day />
+      </Writable>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/fairMarketValue">
+      <Description>Fair market value on the date of the gift.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/basis">
+      <Description>Taxpayer basis in the donated property.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/publiclyTraded">
+      <Description>Whether the property is publicly traded securities.</Description>
+      <Writable>
+        <Boolean />
+      </Writable>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/holdingYearDifference">
+      <Description>Calendar year of donation minus calendar year of acquisition.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="../dateGiven/year" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="../dateAcquired/year" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/isLongTerm">
+      <Description>Whether the donation date is strictly after the first anniversary of acquisition.</Description>
+      <Derived>
+        <Any>
+          <GreaterThan>
+            <Left>
+              <Dependency path="../holdingYearDifference" />
+            </Left>
+            <Right>
+              <Int>1</Int>
+            </Right>
+          </GreaterThan>
+          <All>
+            <Equal>
+              <Left>
+                <Dependency path="../holdingYearDifference" />
+              </Left>
+              <Right>
+                <Int>1</Int>
+              </Right>
+            </Equal>
+            <Any>
+              <GreaterThan>
+                <Left>
+                  <Dependency path="../dateGiven/month" />
+                </Left>
+                <Right>
+                  <Dependency path="../dateAcquired/month" />
+                </Right>
+              </GreaterThan>
+              <All>
+                <Equal>
+                  <Left>
+                    <Dependency path="../dateGiven/month" />
+                  </Left>
+                  <Right>
+                    <Dependency path="../dateAcquired/month" />
+                  </Right>
+                </Equal>
+                <GreaterThan>
+                  <Left>
+                    <Dependency path="../dateGiven/day" />
+                  </Left>
+                  <Right>
+                    <Dependency path="../dateAcquired/day" />
+                  </Right>
+                </GreaterThan>
+              </All>
+            </Any>
+          </All>
+        </Any>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/isCapitalGainProperty">
+      <Description>In-scope property that would produce a long-term gain if sold at fair market value.</Description>
+      <Derived>
+        <All>
+          <Dependency path="../isLongTerm" />
+          <GreaterThan>
+            <Left>
+              <Dependency path="../fairMarketValue" />
+            </Left>
+            <Right>
+              <Dependency path="../basis" />
+            </Right>
+          </GreaterThan>
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/isLossProperty">
+      <Description>Whether fair market value is below basis.</Description>
+      <Derived>
+        <LessThan>
+          <Left>
+            <Dependency path="../fairMarketValue" />
+          </Left>
+          <Right>
+            <Dependency path="../basis" />
+          </Right>
+        </LessThan>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/deductionBeforeLimits">
+      <Description>Contribution value before applying the AGI limits and floor.</Description>
       <Derived>
         <Switch>
           <Case>
             <When>
-              <GreaterThan>
-                <Left>
-                  <Dependency path="/scheduleACashGifts" />
-                </Left>
-                <Right>
-                  <Dollar>0</Dollar>
-                </Right>
-              </GreaterThan>
+              <Dependency path="../isCapitalGainProperty" />
             </When>
             <Then>
-              <GreaterThan>
-                <Left>
-                  <Dependency path="/scheduleACashGifts" />
-                </Left>
-                <Right>
-                  <Multiply>
-                    <GreaterOf>
-                      <Dollar>0</Dollar>
-                      <Dependency module="taxCalculations" path="/agi" />
-                    </GreaterOf>
-                    <Rational>3/5</Rational>
-                  </Multiply>
-                </Right>
-              </GreaterThan>
+              <Dependency path="../fairMarketValue" />
             </Then>
           </Case>
           <Case>
@@ -756,19 +898,456 @@
               <True />
             </When>
             <Then>
-              <False />
+              <LesserOf>
+                <Dependency path="../fairMarketValue" />
+                <Dependency path="../basis" />
+              </LesserOf>
             </Then>
           </Case>
         </Switch>
       </Derived>
     </Fact>
 
-    <Fact path="/scheduleALine11">
-      <Description>Cash gifts to public charities including donor-advised fund sponsors.</Description>
+    <Fact path="/charitableNoncash/*/capitalGainAmount">
+      <Description>Contribution value included on Worksheet 2 line 8.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="../isCapitalGainProperty" />
+            </When>
+            <Then>
+              <Dependency path="../deductionBeforeLimits" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/otherAmount">
+      <Description>Contribution value included on Worksheet 2 line 9.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="../isCapitalGainProperty" />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency path="../deductionBeforeLimits" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <!-- Worksheet 2 for current-year gifts to 50% limit organizations. Out-of-scope categories are zero. -->
+    <Fact path="/charityWorksheet2Line8">
+      <Description>Publication 526 Worksheet 2 line 8. Capital gain property given to 50% limit organizations.</Description>
+      <Derived>
+        <Round>
+          <Switch>
+            <Case>
+              <When>
+                <IsComplete>
+                  <Dependency path="/charitableNoncash" />
+                </IsComplete>
+              </When>
+              <Then>
+                <CollectionSum>
+                  <Dependency path="/charitableNoncash/*/capitalGainAmount" />
+                </CollectionSum>
+              </Then>
+            </Case>
+            <Case>
+              <When>
+                <True />
+              </When>
+              <Then>
+                <Dollar>0</Dollar>
+              </Then>
+            </Case>
+          </Switch>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line9">
+      <Description>Publication 526 Worksheet 2 line 9. Other noncash gifts to 50% limit organizations.</Description>
+      <Derived>
+        <Round>
+          <Switch>
+            <Case>
+              <When>
+                <IsComplete>
+                  <Dependency path="/charitableNoncash" />
+                </IsComplete>
+              </When>
+              <Then>
+                <CollectionSum>
+                  <Dependency path="/charitableNoncash/*/otherAmount" />
+                </CollectionSum>
+              </Then>
+            </Case>
+            <Case>
+              <When>
+                <True />
+              </When>
+              <Then>
+                <Dollar>0</Dollar>
+              </Then>
+            </Case>
+          </Switch>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line10">
+      <Description>Publication 526 Worksheet 2 line 10. Cash gifts to 50% limit organizations.</Description>
       <Derived>
         <Round>
           <Dependency path="/scheduleACashGifts" />
         </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line11">
+      <Description>Publication 526 Worksheet 2 line 11. Nonnegative adjusted gross income.</Description>
+      <Derived>
+        <GreaterOf>
+          <Dollar>0</Dollar>
+          <Dependency path="/agi" module="taxCalculations" />
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line12">
+      <Description>Publication 526 Worksheet 2 line 12. 60% of AGI.</Description>
+      <Derived>
+        <Round>
+          <Multiply>
+            <Dependency path="/charityWorksheet2Line11" />
+            <Rational>3/5</Rational>
+          </Multiply>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line13">
+      <Description>Publication 526 Worksheet 2 line 13. Cash allowed by the 60% limit.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThan>
+                <Left>
+                  <Dependency path="/charityWorksheet2Line10" />
+                </Left>
+                <Right>
+                  <Dollar>0</Dollar>
+                </Right>
+              </GreaterThan>
+            </When>
+            <Then>
+              <LesserOf>
+                <Dependency path="/charityWorksheet2Line10" />
+                <Dependency path="/charityWorksheet2Line12" />
+              </LesserOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line14">
+      <Description>Publication 526 Worksheet 2 line 14. Cash excess before applying the floor.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/charityWorksheet2Line10" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/charityWorksheet2Line13" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line15">
+      <Description>Publication 526 Worksheet 2 line 15. 50% of AGI.</Description>
+      <Derived>
+        <Round>
+          <Multiply>
+            <Dependency path="/charityWorksheet2Line11" />
+            <Rational>1/2</Rational>
+          </Multiply>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line16">
+      <Description>Publication 526 Worksheet 2 line 16. 50% limit less the cash deduction.</Description>
+      <Derived>
+        <GreaterOf>
+          <Dollar>0</Dollar>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/charityWorksheet2Line15" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/charityWorksheet2Line13" />
+            </Subtrahends>
+          </Subtract>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line17">
+      <Description>Publication 526 Worksheet 2 line 17. Other noncash allowed by the 50% limit.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThan>
+                <Left>
+                  <Dependency path="/charityWorksheet2Line9" />
+                </Left>
+                <Right>
+                  <Dollar>0</Dollar>
+                </Right>
+              </GreaterThan>
+            </When>
+            <Then>
+              <LesserOf>
+                <Dependency path="/charityWorksheet2Line9" />
+                <Dependency path="/charityWorksheet2Line16" />
+              </LesserOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line18">
+      <Description>Publication 526 Worksheet 2 line 18. Other noncash excess before applying the floor.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/charityWorksheet2Line9" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/charityWorksheet2Line17" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line26">
+      <Description>Publication 526 Worksheet 2 line 26. 50% of AGI.</Description>
+      <Derived>
+        <Dependency path="/charityWorksheet2Line15" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line27">
+      <Description>Publication 526 Worksheet 2 line 27. Total other noncash and cash gifts.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/charityWorksheet2Line9" />
+          <Dependency path="/charityWorksheet2Line10" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line28">
+      <Description>Publication 526 Worksheet 2 line 28. 50% limit less other noncash and cash gifts.</Description>
+      <Derived>
+        <GreaterOf>
+          <Dollar>0</Dollar>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/charityWorksheet2Line26" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/charityWorksheet2Line27" />
+            </Subtrahends>
+          </Subtract>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line29">
+      <Description>Publication 526 Worksheet 2 line 29. 30% of AGI.</Description>
+      <Derived>
+        <Round>
+          <Multiply>
+            <Dependency path="/charityWorksheet2Line11" />
+            <Rational>3/10</Rational>
+          </Multiply>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line30">
+      <Description>Publication 526 Worksheet 2 line 30. Capital gain property allowed under both limits.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThan>
+                <Left>
+                  <Dependency path="/charityWorksheet2Line8" />
+                </Left>
+                <Right>
+                  <Dollar>0</Dollar>
+                </Right>
+              </GreaterThan>
+            </When>
+            <Then>
+              <LesserOf>
+                <Dependency path="/charityWorksheet2Line8" />
+                <Dependency path="/charityWorksheet2Line28" />
+                <Dependency path="/charityWorksheet2Line29" />
+              </LesserOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line31">
+      <Description>Publication 526 Worksheet 2 line 31. Capital gain property excess before applying the floor.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/charityWorksheet2Line8" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/charityWorksheet2Line30" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line32">
+      <Description>Publication 526 Worksheet 2 line 32. 50% of AGI.</Description>
+      <Derived>
+        <Dependency path="/charityWorksheet2Line15" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line33">
+      <Description>Publication 526 Worksheet 2 line 33. Contributions allowable under the limits in scope.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/charityWorksheet2Line13" />
+          <Dependency path="/charityWorksheet2Line17" />
+          <Dependency path="/charityWorksheet2Line30" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line34">
+      <Description>Publication 526 Worksheet 2 line 34. Remaining capacity under the 50% limit.</Description>
+      <Derived>
+        <GreaterOf>
+          <Dollar>0</Dollar>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/charityWorksheet2Line32" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/charityWorksheet2Line33" />
+            </Subtrahends>
+          </Subtract>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line47">
+      <Description>Publication 526 Worksheet 2 line 47. Nonnegative adjusted gross income.</Description>
+      <Derived>
+        <Dependency path="/charityWorksheet2Line11" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line48">
+      <Description>Publication 526 Worksheet 2 line 48. Total allowable before any conservation contributions.</Description>
+      <Derived>
+        <Dependency path="/charityWorksheet2Line33" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line49">
+      <Description>Publication 526 Worksheet 2 line 49. Remaining capacity for conservation contributions.</Description>
+      <Derived>
+        <GreaterOf>
+          <Dollar>0</Dollar>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/charityWorksheet2Line47" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/charityWorksheet2Line48" />
+            </Subtrahends>
+          </Subtract>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line50">
+      <Description>Publication 526 Worksheet 2 line 50. Qualified conservation contributions allowed in scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityWorksheet2Line52">
+      <Description>Publication 526 Worksheet 2 line 52. Total allowable before the 2026 floor.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/charityWorksheet2Line48" />
+          <Dependency path="/charityWorksheet2Line50" />
+        </Add>
       </Derived>
     </Fact>
 
@@ -849,15 +1428,34 @@
       </Derived>
     </Fact>
 
-    <Fact path="/scheduleALine15">
-      <Description>Deductible cash gifts after subtracting the charity floor.</Description>
+    <!-- Apply the worksheet floor once and allocate the same reduction in statutory order. -->
+    <Fact path="/scheduleALine14">
+      <Description>Charitable carryover from prior years, zero in scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleACharityLimitationWorksheetLine4">
+      <Description>Charitable Contribution Limitation Worksheet line 4. Sum of the pre-floor amounts for cash, noncash, and carryover.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/scheduleALine11" />
+          <Dependency path="/scheduleALine12" />
+          <Dependency path="/scheduleALine14" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleACharityFloorApplied">
+      <Description>Amount of the floor that reduces otherwise allowable contributions.</Description>
       <Derived>
         <Switch>
           <Case>
             <When>
               <GreaterThan>
                 <Left>
-                  <Dependency path="/scheduleALine11" />
+                  <Dependency path="/scheduleACharityLimitationWorksheetLine4" />
                 </Left>
                 <Right>
                   <Dollar>0</Dollar>
@@ -865,17 +1463,10 @@
               </GreaterThan>
             </When>
             <Then>
-              <GreaterOf>
-                <Dollar>0</Dollar>
-                <Subtract>
-                  <Minuend>
-                    <Dependency path="/scheduleALine11" />
-                  </Minuend>
-                  <Subtrahends>
-                    <Dependency path="/scheduleACharityFloor" />
-                  </Subtrahends>
-                </Subtract>
-              </GreaterOf>
+              <LesserOf>
+                <Dependency path="/scheduleACharityLimitationWorksheetLine4" />
+                <Dependency path="/scheduleACharityFloor" />
+              </LesserOf>
             </Then>
           </Case>
           <Case>
@@ -884,6 +1475,260 @@
             </When>
             <Then>
               <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleACharityLimitationWorksheetLine7">
+      <Description>Charitable Contribution Limitation Worksheet line 7. Contributions remaining after the floor.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/scheduleACharityLimitationWorksheetLine4" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/scheduleACharityFloorApplied" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityFloorDisallowedCapitalGain30">
+      <Description>Floor applied first to capital gain property under section 170(b)(1)(C).</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/charityWorksheet2Line30" />
+          <Dependency path="/scheduleACharityFloorApplied" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityFloorDisallowedOther50">
+      <Description>Remaining floor applied to other noncash gifts under section 170(b)(1)(A).</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/charityWorksheet2Line17" />
+          <Subtract>
+            <Minuend>
+              <Dependency path="/scheduleACharityFloorApplied" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/charityFloorDisallowedCapitalGain30" />
+            </Subtrahends>
+          </Subtract>
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityFloorDisallowedCash60">
+      <Description>Remaining floor applied to cash under section 170(b)(1)(G).</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/scheduleACharityFloorApplied" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/charityFloorDisallowedCapitalGain30" />
+            <Dependency path="/charityFloorDisallowedOther50" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleALine11">
+      <Description>Cash gifts allowed after the AGI limit, before the floor.</Description>
+      <Derived>
+        <Dependency path="/charityWorksheet2Line13" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleALine12">
+      <Description>Noncash gifts allowed after the AGI limits, before the floor.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/charityWorksheet2Line30" />
+          <Dependency path="/charityWorksheet2Line17" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleALine15">
+      <Description>Total cash and noncash gifts allowed after applying the floor.</Description>
+      <Derived>
+        <Dependency path="/scheduleACharityLimitationWorksheetLine7" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityHasAgiLimitExcess">
+      <Description>Whether any category has an AGI-limit carryover for the year under section 170(d)(1)(C)(i), before applying the floor.</Description>
+      <Derived>
+        <GreaterThan>
+          <Left>
+            <Add>
+              <Dependency path="/charityWorksheet2Line14" />
+              <Dependency path="/charityWorksheet2Line18" />
+              <Dependency path="/charityWorksheet2Line31" />
+            </Add>
+          </Left>
+          <Right>
+            <Dollar>0</Dollar>
+          </Right>
+        </GreaterThan>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityCarryoverOutCapitalGain30">
+      <Description>Current-year carryover, including this category's floor disallowance when any category exceeds its AGI limit.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/charityHasAgiLimitExcess" />
+            </When>
+            <Then>
+              <Add>
+                <Dependency path="/charityWorksheet2Line31" />
+                <Dependency path="/charityFloorDisallowedCapitalGain30" />
+              </Add>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityCarryoverOutOther50">
+      <Description>Current-year carryover, including this category's floor disallowance when any category exceeds its AGI limit.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/charityHasAgiLimitExcess" />
+            </When>
+            <Then>
+              <Add>
+                <Dependency path="/charityWorksheet2Line18" />
+                <Dependency path="/charityFloorDisallowedOther50" />
+              </Add>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityCarryoverOutCash60">
+      <Description>Current-year carryover, including this category's floor disallowance when any category exceeds its AGI limit.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/charityHasAgiLimitExcess" />
+            </When>
+            <Then>
+              <Add>
+                <Dependency path="/charityWorksheet2Line14" />
+                <Dependency path="/charityFloorDisallowedCash60" />
+              </Add>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8283Required">
+      <Description>Whether the total noncash deduction before AGI limits and the floor exceeds the Form 8283 filing threshold for itemizers.</Description>
+      <Derived>
+        <All>
+          <Not>
+            <Dependency module="taxCalculations" path="/wantsStandardDeduction" />
+          </Not>
+          <GreaterThan>
+            <Left>
+              <Switch>
+                <Case>
+                  <When>
+                    <IsComplete>
+                      <Dependency path="/charitableNoncash" />
+                    </IsComplete>
+                  </When>
+                  <Then>
+                    <CollectionSum>
+                      <Dependency path="/charitableNoncash/*/deductionBeforeLimits" />
+                    </CollectionSum>
+                  </Then>
+                </Case>
+                <Case>
+                  <When>
+                    <True />
+                  </When>
+                  <Then>
+                    <Dollar>0</Dollar>
+                  </Then>
+                </Case>
+              </Switch>
+            </Left>
+            <Right>
+              <Dollar>500</Dollar>
+            </Right>
+          </GreaterThan>
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charitableNoncash/*/form8283Section">
+      <Description>Form 8283 reporting section for this contribution when required.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <All>
+                <Dependency path="/form8283Required" />
+                <Dependency path="../publiclyTraded" />
+                <GreaterThan>
+                  <Left>
+                    <Dependency path="../deductionBeforeLimits" />
+                  </Left>
+                  <Right>
+                    <Dollar>0</Dollar>
+                  </Right>
+                </GreaterThan>
+              </All>
+            </When>
+            <Then>
+              <String>A</String>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <String />
             </Then>
           </Case>
         </Switch>

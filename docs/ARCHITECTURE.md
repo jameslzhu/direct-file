@@ -280,6 +280,32 @@ Example: $300,000 wages, $50,000 of state and property tax, $20,000
 mortgage interest and $5,000 to charity. Itemized deductions are
 $40,400 + $20,000 + $3,500 = $63,900, and total tax is $52,908.
 
+### Worked example: a donor-advised fund bunching year
+
+Giving appreciated stock you've held more than a year to a public charity
+or a DAF sponsor lets you deduct its full market value, and the gain is
+never taxed. `tax/scheduleA.xml` implements Pub 526 Worksheet 2 for these
+gifts:
+
+- **Limits.** Cash is limited to 60% of AGI. Noncash gifts are limited to
+  what is left of 50% of AGI after cash, and appreciated stock also to
+  30% of AGI.
+- **The 2026 floor.** What's left after the limits is reduced by 0.5% of
+  AGI, in the order the statute sets: appreciated stock first, then
+  other noncash gifts, then cash.
+- **Carryover.** Anything over a limit carries forward 5 years. A
+  floor-disallowed amount carries forward only within a category that
+  also hit its limit; otherwise it's gone (DECISIONS T10).
+
+Example (2026, single): $300,000 wages and $120,000 of stock (basis
+$20,000) given to a DAF:
+
+- The 30% limit allows $90,000, and the floor removes $1,500, so the
+  deduction is $88,500.
+- $31,500 carries to 2027.
+- Itemized deductions are $128,900 with SALT, and total tax is $34,562.
+- Form 8283 Section A lists the stock gift.
+
 ### How the XML reaches the engine (DF's path)
 
 1. `df-client-app/src/fact-dictionary/generate-src/xml-src` is a symlink to

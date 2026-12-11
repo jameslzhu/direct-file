@@ -18,6 +18,14 @@ export interface W2Input {
 type StateEstimatedPayment = { date: string; amount: number };
 type Mortgage = { interest: number; points: number; outstandingPrincipal: number; originationDate: string };
 type CharitableCash = { organization: string; amount: number; type: 'public' | 'daf' };
+type CharitableNoncash = Pick<CharitableCash, 'organization' | 'type'> & {
+  description: string;
+  dateAcquired: string;
+  dateGiven: string;
+  fairMarketValue: number;
+  basis: number;
+  publiclyTraded: boolean;
+};
 
 export const scheduleATaxInputs = ['priorYearStateBalancePaid', 'realEstateTaxes', 'personalPropertyTaxes'] as const;
 
@@ -110,6 +118,7 @@ export interface ReturnInput {
   personalPropertyTaxes?: number;
   mortgages?: Mortgage[];
   charitableCash?: CharitableCash[];
+  charitableNoncash?: CharitableNoncash[];
   answers?: Partial<Record<Exclude<AnswerName, 'wasK12Educators'>, boolean>> & {
     wasK12Educators?: 'neither' | 'tpDid';
   };
@@ -160,6 +169,16 @@ function calendarDate(value: unknown, path: string): string {
     throw new Error(`${path} must be a valid date`);
   }
   return value;
+}
+
+function charitableRecipient(entry: ReturnType<typeof mapping>, path: string): Pick<CharitableCash, 'organization' | 'type'> {
+  const organization = entry.get('organization');
+  if (typeof organization !== 'string' || organization.trim() === '') {
+    throw new Error(`${path}.organization must be a nonempty string`);
+  }
+  const type = entry.get('type');
+  if (type !== 'public' && type !== 'daf') throw new Error(`${path}.type must be public or daf`);
+  return { organization, type };
 }
 
 function parseLot(node: unknown, path: string, taxYear: TaxYear, hasBroker: boolean): SaleLot {
@@ -280,8 +299,11 @@ export function parseReturn(yamlText: string): ReturnInput {
   const input = mapping(document.contents, '', [
     'taxYear', 'filingStatus', 'filer', 'w2s', 'form1099Ints', 'form1099Divs',
     'form1099Bs', 'otherSales', 'carryoverIn', 'answers', ...scheduleATaxInputs,
-    'stateEstimatedPayments', 'mortgages', 'charitableCash',
+    'stateEstimatedPayments', 'mortgages', 'charitableCash', 'charitableNoncash', 'charitableCarryoverIn',
   ]);
+  if (input.has('charitableCarryoverIn')) {
+    throw new Error('charitable carryover in not supported yet');
+  }
   const yearNode = input.get('taxYear', true);
   const taxYear = requireSupportedTaxYear(isScalar(yearNode) ? yearNode.value : undefined);
   if (!isScalar(yearNode) || yearNode.source !== String(taxYear)) {
@@ -359,13 +381,33 @@ export function parseReturn(yamlText: string): ReturnInput {
   const charitableCash = input.has('charitableCash')
     ? sequence(input.get('charitableCash', true), 'charitableCash', (item, path): CharitableCash => {
       const entry = mapping(item, path, ['organization', 'amount', 'type']);
-      const organization = entry.get('organization');
-      if (typeof organization !== 'string' || organization.trim() === '') {
-        throw new Error(`${path}.organization must be a nonempty string`);
+      return { ...charitableRecipient(entry, path), amount: amount(entry.get('amount', true), `${path}.amount`) };
+    })
+    : [];
+  const charitableNoncash = input.has('charitableNoncash')
+    ? sequence(input.get('charitableNoncash', true), 'charitableNoncash', (item, path): CharitableNoncash => {
+      const entry = mapping(item, path, [
+        'organization', 'type', 'description', 'dateAcquired', 'dateGiven', 'fairMarketValue', 'basis', 'publiclyTraded',
+      ]);
+      const recipient = charitableRecipient(entry, path);
+      const description = entry.get('description');
+      if (typeof description !== 'string' || description.trim() === '') {
+        throw new Error(`${path}.description must be a nonempty string`);
       }
-      const type = entry.get('type');
-      if (type !== 'public' && type !== 'daf') throw new Error(`${path}.type must be public or daf`);
-      return { organization, type, amount: amount(entry.get('amount', true), `${path}.amount`) };
+      const dateAcquired = calendarDate(entry.get('dateAcquired'), `${path}.dateAcquired`);
+      const dateGiven = calendarDate(entry.get('dateGiven'), `${path}.dateGiven`);
+      if (!dateGiven.startsWith(`${taxYear}-`)) throw new Error(`${path}.dateGiven must be in the tax year`);
+      if (dateAcquired > dateGiven) throw new Error(`${path}.dateAcquired must be on or before dateGiven`);
+      const publiclyTraded = entry.get('publiclyTraded');
+      if (typeof publiclyTraded !== 'boolean') throw new Error(`${path}.publiclyTraded must be a boolean`);
+      if (!publiclyTraded) {
+        throw new Error(`${path}.publiclyTraded: only publicly traded securities supported (tangible or closely held property may be limited to basis; qualified appraisal needed)`);
+      }
+      return {
+        ...recipient, description, dateAcquired, dateGiven, publiclyTraded,
+        fairMarketValue: amount(entry.get('fairMarketValue', true), `${path}.fairMarketValue`),
+        basis: amount(entry.get('basis', true), `${path}.basis`),
+      };
     })
     : [];
   const form1099Bs = input.has('form1099Bs')
@@ -438,14 +480,14 @@ export function parseReturn(yamlText: string): ReturnInput {
   const result: ReturnInput = {
     taxYear, filingStatus, filer: { dateOfBirth, tin }, w2s, form1099Ints, form1099Divs,
     form1099Bs, otherSales, carryoverIn: capitalLosses, answers,
-    stateEstimatedPayments, mortgages, charitableCash,
+    stateEstimatedPayments, mortgages, charitableCash, charitableNoncash,
   };
   for (const field of scheduleATaxInputs) {
     if (input.has(field)) result[field] = amount(input.get(field, true), field);
   }
   const inputGraph = () => buildGraph(loadDictionary({ taxYear }), toPersister(result));
   let graph: ReturnType<typeof inputGraph> | undefined;
-  if (mortgages.length || charitableCash.length) {
+  if (mortgages.length) {
     graph = inputGraph();
     validateScheduleAScope(graph);
   }

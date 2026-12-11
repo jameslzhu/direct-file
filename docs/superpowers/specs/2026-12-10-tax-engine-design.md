@@ -83,7 +83,7 @@ first).
 | M4 | ★ 8959; 8960 | Form instructions examples |
 | M5 | 8995 (REIT dividends only) | Form instructions |
 | M6 | Schedule A: ★ SALT with OBBBA cap and phaseout; mortgage interest; charitable (cash vs appreciated property, AGI limits, DAF, 0.5% floor, carryforwards); OBBBA 2/37 limit; standard vs itemized; 8283 output | Pub 526 and Schedule A instructions examples |
-| M7 | 8889 TY2026 limits | Pub 969 examples |
+| M7 | 8889 TY2026 limits; Schedule 1-A guard (error for age 65+ or tip/overtime/car-loan inputs, T1) | Pub 969 examples |
 | M8 | 6251 AMT | Form 6251 instructions |
 | M9 | Dated estimated payments; 2210 safe harbor | 2210 instructions |
 | M10 | 1099-R split rollover (Notice 2014-54); 1099-Q and 5329 | Synthetic tests |

@@ -71,6 +71,32 @@ function warnAboutLotTerms(graph: FactGraph, writeError: (line: string) => void)
   }
 }
 
+function warnAboutDonatedLossProperty(graph: FactGraph, writeError: (line: string) => void): void {
+  for (const path of concretePaths(graph, '/charitableNoncash/*') ?? []) {
+    const loss = readFact(graph, `${path}/isLossProperty`);
+    if (loss.complete && loss.value === 'true') {
+      writeError(`Warning: ${path} has fair market value below basis. Its contribution value is its fair market value.`);
+    }
+  }
+}
+
+function warnAboutStandardDeductionCarryover(graph: FactGraph, writeError: (line: string) => void): void {
+  const standard = readFact(graph, '/wantsStandardDeduction');
+  if (!standard.complete || standard.value !== 'true') return;
+
+  const hasCarryover = [
+    '/charityCarryoverOutCapitalGain30',
+    '/charityCarryoverOutOther50',
+    '/charityCarryoverOutCash60',
+  ].some((path) => {
+    const carryover = readFact(graph, path);
+    return carryover.complete && Number(carryover.value) > 0;
+  });
+  if (hasCarryover) {
+    writeError('Warning: charitable carryover computed in a standard-deduction year; Pub 526 special rules may change it');
+  }
+}
+
 export function runCli([command, file, ...paths]: string[], writeLine = console.log, writeError = console.error): void {
   if (command === 'persist') {
     if (!file || paths.length !== 0) throw new Error('Usage: tsx src/cli.ts persist <return.yaml>');
@@ -108,6 +134,8 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
 
   const graph = loadGraph(file, writeError);
   warnAboutLotTerms(graph, writeError);
+  warnAboutDonatedLossProperty(graph, writeError);
+  warnAboutStandardDeductionCarryover(graph, writeError);
   const { fired, unresolved } = evaluateKnockouts(graph);
   if (!readFact(graph, '/totalTax').complete) {
     const blocker = fired.find(({ path }) => path === '/totalTaxIsIncomplete');
