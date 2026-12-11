@@ -44,10 +44,13 @@ across items. That matters for wash-sale detection, which therefore stays
 outside the graph (see DECISIONS.md).
 
 Money is `Dollar` (`types/Dollar.scala`): 2 decimal places, HALF_EVEN on
-arithmetic; the `Round` node rounds to whole dollars HALF_UP. Converting a
-`Rational` to `Dollar` passes through a 32-bit float (`Dollar.scala:57`),
-which can lose cents on large amounts. Milestone 1's scope audit checks
-whether any rule hits that path.
+arithmetic; the `Round` node rounds to whole dollars HALF_UP.
+`Multiply` of a `Rational` and a `Dollar` is exact: it multiplies by the
+numerator, then divides by the denominator (`compnodes/Multiply.scala:165-176`).
+So rate-schedule lines like "12% of the excess" do not lose precision.
+A separate implicit conversion from `Rational` to `Dollar` does pass
+through a 32-bit float (`Dollar.scala:57`). Any new rule that relies on
+that conversion needs a test with six-figure amounts.
 
 The engine has tutorials worth reading first:
 `fact-graph-scala/shared/src/main/scala/_tutorial/01_introduction.worksheet.sc`
@@ -145,7 +148,7 @@ for 163 examples.
 
 Milestone 2 moves these into one cited constants module per tax year.
 
-## This fork's runtime (planned; updated as built)
+## This fork's runtime
 
 ```
 inputs.yaml ──► engine/ (Node + TypeScript)
@@ -154,6 +157,34 @@ inputs.yaml ──► engine/ (Node + TypeScript)
                  ├─ build graph with the committed main.js
                  └─ read results + explanations ──► reports
 ```
+
+From `engine/` (built in M1):
+
+| Command | What it does |
+|---|---|
+| `npx tsx src/cli.ts eval <return.yaml or .json> /agi /totalTax` | Prints each fact's value, or `incomplete` |
+| `npx tsx src/cli.ts explain <return> /taxableIncome --depth 2` | Prints the fact and its dependencies as an indented tree |
+| `npx tsx src/cli.ts persist <return.yaml>` | Prints the persister JSON the YAML maps to |
+| `npx tsx scripts/scope-audit.ts <return.yaml>` | Reports knockouts, stubs, incomplete facts and out-of-scope rules on a return's path to `/totalTax` |
+| `npm test` | Runs the engine's vitest suite |
+
+Code map:
+
+- `src/dictionary.ts`: loads the XML (`loadDictionary`), records each fact's
+  dependencies.
+- `src/graph.ts`: builds a graph from persister facts (`buildGraph`) and
+  reads results (`readFact`).
+- `src/explain.ts`: dependency trees. It walks the static `Dependency`
+  paths from the XML, so a tree can show `Switch` branches that were not
+  taken.
+- `src/input/`: YAML schema and mapping to facts. See
+  `engine/input-mapping.md` for each field's fact path and form line.
+- `scripts/scope-audit.ts`: the audit; its first report is
+  `docs/audits/m1-scope-audit.md`.
+
+A DF quirk: every return carries two filer items, primary and secondary
+(DECISIONS.md J8), because some rules read the secondary filer's wages
+even for single filers.
 
 - `engine/` is a standalone package at the repository root with its own
   small dependency set (no React). It reads the XML in place.
