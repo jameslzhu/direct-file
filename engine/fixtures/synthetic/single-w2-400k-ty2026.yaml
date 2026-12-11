@@ -1,0 +1,11 @@
+taxYear: 2026
+filingStatus: single
+filer:
+  dateOfBirth: 1990-01-01
+  tin: "123456789"
+w2s:
+  - employer: Example Corp
+    wages: 400000
+    federalWithholding: 90000
+    socialSecurityWages: 184500
+    medicareWages: 400000

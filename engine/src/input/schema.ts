@@ -1,4 +1,6 @@
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
+import { requireSupportedTaxYear } from '../taxYear.js';
+import type { TaxYear } from '../taxYear.js';
 
 export interface W2Input {
   employer: string;
@@ -26,7 +28,7 @@ export const answerDefaults = {
 export type AnswerName = keyof typeof answerDefaults;
 
 export interface ReturnInput {
-  taxYear: 2024;
+  taxYear: TaxYear;
   filingStatus: 'single';
   filer: { dateOfBirth: string; tin: string };
   w2s: W2Input[];
@@ -62,7 +64,7 @@ function amount(node: unknown, field: string): number {
   return node.value;
 }
 
-function parseAnswers(node: unknown): NonNullable<ReturnInput['answers']> {
+function parseAnswers(node: unknown, taxYear: TaxYear): NonNullable<ReturnInput['answers']> {
   const entries = mapping(node, 'answers', Object.keys(answerDefaults));
   const answers: NonNullable<ReturnInput['answers']> = {};
   for (const name of Object.keys(answerDefaults) as AnswerName[]) {
@@ -81,6 +83,14 @@ function parseAnswers(node: unknown): NonNullable<ReturnInput['answers']> {
       answers[name] = value;
     }
   }
+  if (taxYear === 2026) {
+    if (answers.wasK12Educators === 'tpDid') {
+      throw new Error('answers.wasK12Educators: tpDid is not supported for 2026 yet');
+    }
+    if (answers.hadStudentLoanInterestPayments === true) {
+      throw new Error('answers.hadStudentLoanInterestPayments: true is not supported for 2026 yet');
+    }
+  }
   return answers;
 }
 
@@ -90,9 +100,10 @@ export function parseReturn(yamlText: string): ReturnInput {
   if (issue) throw issue;
 
   const input = mapping(document.contents, '', ['taxYear', 'filingStatus', 'filer', 'w2s', 'answers']);
-  const taxYear = input.get('taxYear', true);
-  if (!isScalar(taxYear) || taxYear.value !== 2024 || taxYear.source !== '2024') {
-    throw new Error('taxYear must be 2024');
+  const yearNode = input.get('taxYear', true);
+  const taxYear = requireSupportedTaxYear(isScalar(yearNode) ? yearNode.value : undefined);
+  if (!isScalar(yearNode) || yearNode.source !== String(taxYear)) {
+    throw new Error(`taxYear must be written as ${taxYear}`);
   }
   const filingStatus = input.get('filingStatus');
   if (filingStatus !== 'single') throw new Error('filingStatus must be single');
@@ -131,6 +142,6 @@ export function parseReturn(yamlText: string): ReturnInput {
     };
   });
 
-  const answers = input.has('answers') ? parseAnswers(input.get('answers', true)) : undefined;
-  return { taxYear: 2024, filingStatus, filer: { dateOfBirth, tin }, w2s, answers };
+  const answers = input.has('answers') ? parseAnswers(input.get('answers', true), taxYear) : undefined;
+  return { taxYear, filingStatus, filer: { dateOfBirth, tin }, w2s, answers };
 }

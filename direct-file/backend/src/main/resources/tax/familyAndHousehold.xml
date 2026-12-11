@@ -588,7 +588,7 @@
       <Derived>
         <Equal>
           <Left>
-            <Dependency module="constants" path="/taxYear" />
+            <Dependency module="yearConstants" path="/taxYear" />
           </Left>
           <Right>
             <Dependency path="../dateOfBirth/year" />
@@ -679,7 +679,7 @@
           <!-- The person was born in the tax year-->
           <Equal>
             <Left>
-              <Dependency module="constants" path="/taxYear" />
+              <Dependency module="yearConstants" path="/taxYear" />
             </Left>
             <Right>
               <Dependency path="../dateOfBirth/year" />
@@ -763,7 +763,7 @@
       <Derived>
         <Subtract>
           <Minuend>
-            <Dependency module="constants" path="/taxYear" />
+            <Dependency module="yearConstants" path="/taxYear" />
           </Minuend>
           <Subtrahends>
             <Dependency path="../dateOfBirth/year" />

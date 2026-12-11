@@ -1,8 +1,18 @@
 import { v5 as uuidV5 } from 'uuid';
+import type { TaxYear } from '../taxYear.js';
 import { answerDefaults } from './schema.js';
 import type { ReturnInput } from './schema.js';
 
 const namespace = '9ffb5b12-9ef2-49e8-aa21-1ba7aa3f3416';
+
+export interface PersisterReturn {
+  taxYear: TaxYear;
+  facts: Record<string, unknown>;
+}
+
+export function toPersisterReturn(input: ReturnInput): PersisterReturn {
+  return { taxYear: input.taxYear, facts: toPersister(input) };
+}
 
 function wrap(type: string, item: unknown) {
   return { $type: `gov.irs.factgraph.persisters.${type}Wrapper`, item };

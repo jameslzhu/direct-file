@@ -334,20 +334,6 @@
       </Derived>
     </Fact>
 
-
-    <Fact path="/maxOasdiWagesOnMultipleW2sForOnePerson">
-      <Name>Maximum Social Security Wages On Multiple W2s for one person</Name>
-      <Description>The limit of Social Security Wages that one filer can have across multiple W2s
-        before they might be
-        entitely to a refund on social security payments.
-        https://www.ssa.gov/oact/cola/cbb.html
-      </Description>
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Dollar>168600</Dollar>
-      </Derived>
-    </Fact>
-
     <Fact path="/formW2s">
       <Name>Form W-2s</Name>
       <Description>Form W-2: Wage and Tax Statement, used to report wage income and withholding.</Description>
@@ -655,7 +641,7 @@
               <Dependency path="/primaryFilerTotalOasdiWagesForKnockout" />
             </Left>
             <Right>
-              <Dependency path="/maxOasdiWagesOnMultipleW2sForOnePerson" />
+              <Dependency module="yearConstants" path="/maxOasdiWagesOnMultipleW2sForOnePerson" />
             </Right>
           </GreaterThan>
         </All>
@@ -685,7 +671,7 @@
               <Dependency path="/secondaryFilerTotalOasdiWagesForKnockout" />
             </Left>
             <Right>
-              <Dependency path="/maxOasdiWagesOnMultipleW2sForOnePerson" />
+              <Dependency module="yearConstants" path="/maxOasdiWagesOnMultipleW2sForOnePerson" />
             </Right>
           </GreaterThan>
         </All>
@@ -1269,7 +1255,7 @@
       <Derived>
         <LesserOf>
           <Dependency path="../oasdiWages" />
-          <Dependency path="/maxOasdiWagesOnMultipleW2sForOnePerson" />
+          <Dependency module="yearConstants" path="/maxOasdiWagesOnMultipleW2sForOnePerson" />
         </LesserOf>
       </Derived>
     </Fact>

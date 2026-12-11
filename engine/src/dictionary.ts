@@ -5,14 +5,30 @@ import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import processFactsToDigestWrapper from '../../direct-file/df-client/df-client-app/src/fact-dictionary/generate-src/processFactsToDigestWrapper.js';
 import { sfg } from './scalajs.js';
 import type { FactDictionary } from './scalajs.js';
+import { DEFAULT_TAX_YEAR, requireSupportedTaxYear } from './taxYear.js';
+import type { TaxYear } from './taxYear.js';
 import type { CompNodeConfigDigestWrapper } from '../../direct-file/df-client/js-factgraph-scala/src/typings/DigestNodeWrapper.js';
 
 export type { FactDictionary } from './scalajs.js';
+export { SUPPORTED_TAX_YEARS } from './taxYear.js';
 
-const defaultXmlDir = fileURLToPath(new URL(
+export const defaultXmlDir = fileURLToPath(new URL(
   '../../direct-file/backend/src/main/resources/tax/',
   import.meta.url,
 ));
+const defaultYearsDir = fileURLToPath(new URL('../years/', import.meta.url));
+
+interface DictionaryOptions {
+  xmlDir?: string;
+  taxYear?: number;
+  yearsDir?: string;
+}
+
+interface RawFact {
+  '@path': string;
+  Name?: string;
+  BlockSubmissionOnTrue?: unknown;
+}
 
 // The native dictionary does not expose writability to JavaScript.
 const writableTypesByDictionary = new WeakMap<FactDictionary, ReadonlyMap<string, string | null>>();
@@ -24,6 +40,7 @@ export interface KnockoutCheck {
 
 const knockoutChecksByDictionary = new WeakMap<FactDictionary, readonly KnockoutCheck[]>();
 const dependenciesByDictionary = new WeakMap<FactDictionary, ReadonlyMap<string, readonly string[]>>();
+const modulePathsByDictionary = new WeakMap<FactDictionary, readonly string[]>();
 
 function collectDependencies(node: CompNodeConfigDigestWrapper, context: string, paths: Set<string>): void {
   if (node.typeName === 'Dependency' || node.typeName === 'Find' || node.typeName === 'Filter') {
@@ -34,7 +51,42 @@ function collectDependencies(node: CompNodeConfigDigestWrapper, context: string,
   for (const child of node.children) collectDependencies(child, context, paths);
 }
 
-export function loadDictionary(xmlDir = defaultXmlDir): FactDictionary {
+function xmlFiles(dir: string): string[] {
+  return readdirSync(dir).filter((name) => name.endsWith('.xml')).sort();
+}
+
+function overlayFiles(dir: string, taxYear: TaxYear): string[] {
+  let files: string[];
+  try {
+    files = xmlFiles(dir);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    files = [];
+  }
+  if (files.length === 0) {
+    throw new Error(`No fact dictionary XML files for taxYear ${taxYear} in ${dir}`);
+  }
+  return files;
+}
+
+function checkOverlayPaths(path: string, base: RawFact[], overlay: RawFact[]): void {
+  const basePaths = new Set(base.map((fact) => fact['@path']));
+  const overlayPaths = new Set(overlay.map((fact) => fact['@path']));
+  const missing = [...basePaths].filter((fact) => !overlayPaths.has(fact)).sort();
+  const extra = [...overlayPaths].filter((fact) => !basePaths.has(fact)).sort();
+  const differences = [
+    missing.length ? `Missing fact paths: ${missing.join(', ')}` : '',
+    extra.length ? `Extra fact paths: ${extra.join(', ')}` : '',
+  ].filter(Boolean);
+  if (differences.length) throw new Error(`${path}: ${differences.join('. ')}`);
+}
+
+export function loadDictionary({
+  xmlDir = defaultXmlDir,
+  taxYear = DEFAULT_TAX_YEAR,
+  yearsDir = defaultYearsDir,
+}: DictionaryOptions = {}): FactDictionary {
+  const year = requireSupportedTaxYear(taxYear);
   const parser = new XMLParser({
     ignoreAttributes: false,
     attributeNamePrefix: '@',
@@ -43,13 +95,18 @@ export function loadDictionary(xmlDir = defaultXmlDir): FactDictionary {
     parseAttributeValue: false,
   });
 
-  const files = readdirSync(xmlDir).filter((name) => name.endsWith('.xml')).sort();
+  const files = xmlFiles(xmlDir);
   if (files.length === 0) {
     throw new Error(`No fact dictionary XML files found in ${xmlDir}`);
   }
 
-  const rawFacts = files.flatMap((name) => {
-    const path = join(xmlDir, name);
+  const overlayDir = join(yearsDir, String(year));
+  const replacements = new Set(year === DEFAULT_TAX_YEAR ? [] : overlayFiles(overlayDir, year));
+  for (const name of replacements) {
+    if (!files.includes(name)) throw new Error(`${join(overlayDir, name)}: no base module in ${xmlDir}`);
+  }
+
+  function readModule(path: string): RawFact[] {
     const xml = readFileSync(path, 'utf8');
     const validation = XMLValidator.validate(xml, { allowBooleanAttributes: true });
     if (validation !== true) {
@@ -58,16 +115,34 @@ export function loadDictionary(xmlDir = defaultXmlDir): FactDictionary {
     }
 
     const module = parser.parse(xml).FactDictionaryModule;
-    if (!module) {
+    if (module === undefined) {
       throw new Error(`${path}: expected a FactDictionaryModule root element`);
     }
 
-    const facts = module.Facts?.Fact;
-    return facts === undefined ? [] : [facts].flat() as {
-      '@path': string;
-      Name?: string;
-      BlockSubmissionOnTrue?: unknown;
-    }[];
+    const facts = ([] as RawFact[]).concat(module.Facts?.Fact ?? []);
+    const paths = new Set<string>();
+    for (const fact of facts) {
+      const factPath = fact['@path'];
+      if (!factPath) throw new Error(`${path}: expected a path attribute on Fact`);
+      if (paths.has(factPath)) throw new Error(`${path}: duplicate fact path ${factPath}`);
+      paths.add(factPath);
+    }
+    return facts;
+  }
+
+  const modulePaths: string[] = [];
+  const rawFacts = files.flatMap((name) => {
+    const basePath = join(xmlDir, name);
+    const base = readModule(basePath);
+    if (!replacements.has(name)) {
+      modulePaths.push(basePath);
+      return base;
+    }
+    const overlayPath = join(overlayDir, name);
+    const overlay = readModule(overlayPath);
+    checkOverlayPaths(overlayPath, base, overlay);
+    modulePaths.push(overlayPath);
+    return overlay;
   });
 
   const wrappedFacts = processFactsToDigestWrapper(rawFacts);
@@ -94,12 +169,13 @@ export function loadDictionary(xmlDir = defaultXmlDir): FactDictionary {
     }
   }
 
-  const meta = new sfg.DigestMetaWrapper('2024').toNative();
+  const meta = new sfg.DigestMetaWrapper(String(year)).toNative();
   const facts = wrappedFacts.map(({ path, writable, derived, placeholder }) =>
     sfg.DigestNodeWrapperFactory.toNative(new sfg.DigestNodeWrapper(path, writable, derived, placeholder))
   );
   const config = sfg.FactDictionaryConfig.create(meta, facts);
   const dictionary: FactDictionary = sfg.FactDictionaryFactory.fromConfig(config);
+  modulePathsByDictionary.set(dictionary, modulePaths);
   writableTypesByDictionary.set(dictionary, new Map(wrappedFacts.map(({ path, writable }) => [
     path, writable?.typeName ?? null,
   ])));
@@ -114,6 +190,10 @@ export function loadDictionary(xmlDir = defaultXmlDir): FactDictionary {
 
   knockoutChecksByDictionary.set(dictionary, [...checks.values()].sort((a, b) => a.path.localeCompare(b.path)));
   return dictionary;
+}
+
+export function getDictionaryModulePaths(dictionary: FactDictionary): readonly string[] {
+  return modulePathsByDictionary.get(dictionary) ?? [];
 }
 
 export function getFactWritableTypes(dictionary: FactDictionary): ReadonlyMap<string, string | null> | undefined {

@@ -96,7 +96,7 @@
               </Any>
             </When>
             <Then>
-              <Dependency module="constants" path="/massachusettsAndMaineDeadline" />
+              <Dependency module="yearConstants" path="/massachusettsAndMaineDeadline" />
             </Then>
           </Case>
 
@@ -106,7 +106,7 @@
               <True />
             </When>
             <Then>
-              <Dependency module="constants" path="/defaultTaxDay" />
+              <Dependency module="yearConstants" path="/defaultTaxDay" />
             </Then>
           </Case>
         </Switch>
@@ -376,7 +376,7 @@
       <Derived>
         <Subtract>
           <Minuend>
-            <Dependency module="constants" path="/taxYear" />
+            <Dependency module="yearConstants" path="/taxYear" />
           </Minuend>
           <Subtrahends>
             <Dependency path="../dayBeforeDateOfBirth/year" />
@@ -415,7 +415,7 @@
       <Derived>
         <Subtract>
           <Minuend>
-            <Dependency module="constants" path="/taxYear" />
+            <Dependency module="yearConstants" path="/taxYear" />
           </Minuend>
           <Subtrahends>
             <Dependency path="../dateOfBirth/year" />
@@ -2324,7 +2324,7 @@
               <Dependency path="/livedInMa" />
             </When>
             <Then>
-              <Dependency module="constants" path="/massachusettsAndMaineDeadline" />
+              <Dependency module="yearConstants" path="/massachusettsAndMaineDeadline" />
             </Then>
           </Case>
           <Case>
@@ -2332,7 +2332,7 @@
               <True />
             </When>
             <Then>
-              <Dependency module="constants" path="/defaultTaxDay" />
+              <Dependency module="yearConstants" path="/defaultTaxDay" />
             </Then>
           </Case>
         </Switch>
@@ -3374,7 +3374,7 @@
       <Derived>
         <Subtract>
           <Minuend>
-            <Dependency module="constants" path="/taxYear" />
+            <Dependency module="yearConstants" path="/taxYear" />
           </Minuend>
           <Subtrahends>
             <Int>64</Int>
