@@ -1,6 +1,6 @@
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { loadDictionary } from '../dictionary.js';
-import { buildGraph, readFact, validateScheduleAScope } from '../graph.js';
+import { buildGraph, readFact, validateHsaScope, validateScheduleAScope } from '../graph.js';
 import { requireSupportedTaxYear } from '../taxYear.js';
 import type { TaxYear } from '../taxYear.js';
 import { toPersister } from './toPersister.js';
@@ -13,7 +13,16 @@ export interface W2Input {
   medicareWages: number;
   medicareWithheld: number;
   stateWithholding?: number;
+  box12W?: number;
 }
+
+type HsaInput = {
+  coverage: 'selfOnly' | 'family';
+  monthsCovered: number;
+  coveredOnDecember1?: boolean;
+  personalContributions: number;
+  distributions: { gross: number; qualifiedExpenses: number }[];
+};
 
 type StateEstimatedPayment = { date: string; amount: number };
 type Mortgage = { interest: number; points: number; outstandingPrincipal: number; originationDate: string };
@@ -107,6 +116,8 @@ export interface ReturnInput {
   filingStatus: 'single';
   filer: { dateOfBirth: string; tin: string };
   w2s: W2Input[];
+  hsa?: HsaInput;
+  form8960Line9bOverride?: number;
   form1099Ints?: Form1099Int[];
   form1099Divs?: Form1099Div[];
   form1099Bs?: Form1099B[];
@@ -123,6 +134,8 @@ export interface ReturnInput {
     wasK12Educators?: 'neither' | 'tpDid';
   };
 }
+
+const schedule1AInputs = ['qualifiedTips', 'qualifiedOvertime', 'carLoanInterest'] as const;
 
 const collectionAnswers = [
   'hasForm1099Gs', 'hasSocialSecurityReports', 'hasFamilyAndHousehold',
@@ -291,6 +304,54 @@ function parseStatements<Box extends string, Parsed>(
   });
 }
 
+function parseHsa(node: unknown): HsaInput {
+  const unsupported = ['priorYearExcess', 'priorYearTestingPeriodIncome'] as const;
+  const entry = mapping(node, 'hsa', [
+    'coverage', 'monthsCovered', 'coveredOnDecember1', 'personalContributions', 'distributions', ...unsupported,
+  ]);
+  const coverage = entry.get('coverage');
+  if (coverage !== 'selfOnly' && coverage !== 'family') {
+    throw new Error('hsa.coverage must be selfOnly or family');
+  }
+  const monthsCovered = amount(entry.get('monthsCovered', true), 'hsa.monthsCovered');
+  if (!Number.isInteger(monthsCovered) || monthsCovered < 1 || monthsCovered > 12) {
+    throw new Error('hsa.monthsCovered must be an integer from 1 to 12');
+  }
+  let coveredOnDecember1: boolean | undefined;
+  if (entry.has('coveredOnDecember1')) {
+    const value = entry.get('coveredOnDecember1');
+    if (typeof value !== 'boolean') throw new Error('hsa.coveredOnDecember1 must be a boolean');
+    coveredOnDecember1 = value;
+  } else if (monthsCovered < 12) {
+    throw new Error('hsa.coveredOnDecember1 is required when hsa.monthsCovered is less than 12');
+  }
+  for (const field of unsupported) {
+    if (!entry.has(field)) continue;
+    const value = entry.get(field);
+    if (typeof value !== 'boolean') throw new Error(`hsa.${field} must be a boolean`);
+    if (value) throw new Error(`hsa.${field} not supported`);
+  }
+
+  const distributions = entry.has('distributions')
+    ? sequence(entry.get('distributions', true), 'hsa.distributions', (item, path) => {
+      const distribution = mapping(item, path, ['gross', 'qualifiedExpenses', 'code']);
+      const gross = amount(distribution.get('gross', true), `${path}.gross`);
+      const qualifiedExpenses = amount(distribution.get('qualifiedExpenses', true), `${path}.qualifiedExpenses`);
+      if (qualifiedExpenses < gross) throw new Error('nonqualified HSA distributions not supported');
+      const code = distribution.get('code');
+      if (code !== 1 && code !== '1' && code !== 'normalDistribution') {
+        throw new Error(`${path}.code: only normal HSA distributions (1099-SA code 1) are supported`);
+      }
+      return { gross, qualifiedExpenses };
+    })
+    : [];
+  return {
+    coverage, monthsCovered, coveredOnDecember1,
+    personalContributions: optionalAmount(entry, 'personalContributions', 'hsa.personalContributions'),
+    distributions,
+  };
+}
+
 export function parseReturn(yamlText: string): ReturnInput {
   const document = parseDocument(yamlText);
   const issue = document.errors[0] ?? document.warnings[0];
@@ -299,7 +360,8 @@ export function parseReturn(yamlText: string): ReturnInput {
   const input = mapping(document.contents, '', [
     'taxYear', 'filingStatus', 'filer', 'w2s', 'form1099Ints', 'form1099Divs',
     'form1099Bs', 'otherSales', 'carryoverIn', 'answers', ...scheduleATaxInputs,
-    'stateEstimatedPayments', 'mortgages', 'charitableCash', 'charitableNoncash', 'charitableCarryoverIn',
+    'stateEstimatedPayments', 'mortgages', 'charitableCash', 'charitableNoncash', 'charitableCarryoverIn', 'hsa',
+    ...schedule1AInputs, 'form8960Line9bOverride',
   ]);
   if (input.has('charitableCarryoverIn')) {
     throw new Error('charitable carryover in not supported yet');
@@ -314,6 +376,12 @@ export function parseReturn(yamlText: string): ReturnInput {
 
   const filer = mapping(input.get('filer', true), 'filer', ['dateOfBirth', 'tin']);
   const dateOfBirth = calendarDate(filer.get('dateOfBirth'), 'filer.dateOfBirth');
+  if (taxYear === 2026 && dateOfBirth < '1962-01-02') {
+    throw new Error('Schedule 1-A (OBBBA senior deduction) not supported yet');
+  }
+  for (const field of schedule1AInputs) {
+    if (optionalAmount(input, field, field) > 0) throw new Error(`${field}: Schedule 1-A not supported yet`);
+  }
   const tin = filer.get('tin');
   const date = new Date(dateOfBirth);
   if (typeof tin !== 'string' || !/^\d{9}$/.test(tin)) {
@@ -328,7 +396,7 @@ export function parseReturn(yamlText: string): ReturnInput {
     const path = `w2s[${index}]`;
     const w2 = mapping(entry, path, [
       'employer', 'wages', 'federalWithholding', 'socialSecurityWages', 'medicareWages', 'medicareWithheld',
-      'stateWithholding',
+      'stateWithholding', 'box12W',
     ]);
     const employer = w2.get('employer');
     if (typeof employer !== 'string' || employer.trim() === '') {
@@ -345,11 +413,17 @@ export function parseReturn(yamlText: string): ReturnInput {
       socialSecurityWages: amount(w2.get('socialSecurityWages', true), `${path}.socialSecurityWages`),
       medicareWages,
       medicareWithheld,
+      ...(w2.has('box12W') && { box12W: amount(w2.get('box12W', true), `${path}.box12W`) }),
       ...(w2.has('stateWithholding') && {
         stateWithholding: amount(w2.get('stateWithholding', true), `${path}.stateWithholding`),
       }),
     };
   });
+
+  const hsa = input.has('hsa') ? parseHsa(input.get('hsa', true)) : undefined;
+  if (!hsa && w2s.some((w2) => (w2.box12W ?? 0) > 0)) {
+    throw new Error('hsa coverage is required when W-2 Box 12 code W contributions are reported');
+  }
 
   const stateEstimatedPayments = input.has('stateEstimatedPayments')
     ? sequence(input.get('stateEstimatedPayments', true), 'stateEstimatedPayments', (item, path) => {
@@ -481,15 +555,23 @@ export function parseReturn(yamlText: string): ReturnInput {
     taxYear, filingStatus, filer: { dateOfBirth, tin }, w2s, form1099Ints, form1099Divs,
     form1099Bs, otherSales, carryoverIn: capitalLosses, answers,
     stateEstimatedPayments, mortgages, charitableCash, charitableNoncash,
+    ...(hsa && { hsa }),
   };
   for (const field of scheduleATaxInputs) {
     if (input.has(field)) result[field] = amount(input.get(field, true), field);
+  }
+  if (input.has('form8960Line9bOverride')) {
+    result.form8960Line9bOverride = amount(input.get('form8960Line9bOverride', true), 'form8960Line9bOverride');
   }
   const inputGraph = () => buildGraph(loadDictionary({ taxYear }), toPersister(result));
   let graph: ReturnType<typeof inputGraph> | undefined;
   if (mortgages.length) {
     graph = inputGraph();
     validateScheduleAScope(graph);
+  }
+  if (hsa || result.form8960Line9bOverride) {
+    graph ??= inputGraph();
+    if (hsa) validateHsaScope(graph);
   }
   if (taxYear - date.getUTCFullYear() < 24) {
     const taxableInterest = form1099Ints.reduce((sum, form) =>

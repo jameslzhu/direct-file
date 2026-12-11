@@ -1579,13 +1579,23 @@
       </Derived>
     </Fact>
 
+    <Fact path="/charityCarriesFloorDisallowance">
+      <Description>Floor disallowances carry over only when itemizing and the year has an AGI-limit excess.</Description>
+      <Derived>
+        <All>
+          <Dependency path="/charityHasAgiLimitExcess" />
+          <Not><Dependency module="taxCalculations" path="/wantsStandardDeduction" /></Not>
+        </All>
+      </Derived>
+    </Fact>
+
     <Fact path="/charityCarryoverOutCapitalGain30">
-      <Description>Current-year carryover, including this category's floor disallowance when any category exceeds its AGI limit.</Description>
+      <Description>Current-year carryover, including this category's floor disallowance when itemizing and any category exceeds its AGI limit.</Description>
       <Derived>
         <Switch>
           <Case>
             <When>
-              <Dependency path="/charityHasAgiLimitExcess" />
+              <Dependency path="/charityCarriesFloorDisallowance" />
             </When>
             <Then>
               <Add>
@@ -1598,21 +1608,19 @@
             <When>
               <True />
             </When>
-            <Then>
-              <Dollar>0</Dollar>
-            </Then>
+            <Then><Dependency path="/charityWorksheet2Line31" /></Then>
           </Case>
         </Switch>
       </Derived>
     </Fact>
 
     <Fact path="/charityCarryoverOutOther50">
-      <Description>Current-year carryover, including this category's floor disallowance when any category exceeds its AGI limit.</Description>
+      <Description>Current-year carryover, including this category's floor disallowance when itemizing and any category exceeds its AGI limit.</Description>
       <Derived>
         <Switch>
           <Case>
             <When>
-              <Dependency path="/charityHasAgiLimitExcess" />
+              <Dependency path="/charityCarriesFloorDisallowance" />
             </When>
             <Then>
               <Add>
@@ -1625,21 +1633,19 @@
             <When>
               <True />
             </When>
-            <Then>
-              <Dollar>0</Dollar>
-            </Then>
+            <Then><Dependency path="/charityWorksheet2Line18" /></Then>
           </Case>
         </Switch>
       </Derived>
     </Fact>
 
     <Fact path="/charityCarryoverOutCash60">
-      <Description>Current-year carryover, including this category's floor disallowance when any category exceeds its AGI limit.</Description>
+      <Description>Current-year carryover, including this category's floor disallowance when itemizing and any category exceeds its AGI limit.</Description>
       <Derived>
         <Switch>
           <Case>
             <When>
-              <Dependency path="/charityHasAgiLimitExcess" />
+              <Dependency path="/charityCarriesFloorDisallowance" />
             </When>
             <Then>
               <Add>
@@ -1652,9 +1658,7 @@
             <When>
               <True />
             </When>
-            <Then>
-              <Dollar>0</Dollar>
-            </Then>
+            <Then><Dependency path="/charityWorksheet2Line14" /></Then>
           </Case>
         </Switch>
       </Derived>

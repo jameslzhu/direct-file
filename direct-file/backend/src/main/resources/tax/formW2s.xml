@@ -4995,12 +4995,11 @@
       </Derived>
     </Fact>
 
-    <Fact path="/formW2s/*/employerHsaContributionsRounded">
+    <Fact path="/formW2s/*/employerHsaContributionsOrZero">
       <Name>Employer contributions (including employee contributions through a cafeteria plan) to an
         employee's health
         savings account (HSA)</Name>
       <Description>Box 12, code W.</Description>
-      <Export mef="true" />
       <Derived>
         <Switch>
           <Case>
@@ -5010,9 +5009,7 @@
               </IsComplete>
             </When>
             <Then>
-              <Round>
-                <Dependency path="../employerHsaContributions" />
-              </Round>
+              <Dependency path="../employerHsaContributions" />
             </Then>
           </Case>
           <Case>
@@ -5024,6 +5021,14 @@
             </Then>
           </Case>
         </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/formW2s/*/employerHsaContributionsRounded">
+      <Description>Whole-dollar Box 12 code W for this W-2.</Description>
+      <Export mef="true" />
+      <Derived>
+        <Round><Dependency path="../employerHsaContributionsOrZero" /></Round>
       </Derived>
     </Fact>
 
@@ -6487,9 +6492,7 @@
       <Export downstreamFacts="true" />
       <Derived>
         <CollectionSum>
-          <Round>
-            <Dependency path="/primaryFilerW2s/*/employerHsaContributionsRounded" />
-          </Round>
+          <Dependency path="/primaryFilerW2s/*/employerHsaContributionsOrZero" />
         </CollectionSum>
       </Derived>
     </Fact>
@@ -6541,7 +6544,7 @@
       <Export downstreamFacts="true" />
       <Derived>
         <CollectionSum>
-          <Dependency path="/secondaryFilerW2s/*/employerHsaContributionsRounded" />
+          <Dependency path="/secondaryFilerW2s/*/employerHsaContributionsOrZero" />
         </CollectionSum>
       </Derived>
     </Fact>

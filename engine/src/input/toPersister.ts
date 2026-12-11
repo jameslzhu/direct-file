@@ -18,6 +18,10 @@ function wrap(type: string, item: unknown) {
   return { $type: `gov.irs.factgraph.persisters.${type}Wrapper`, item };
 }
 
+function enumValue(options: string, value: string) {
+  return wrap('Enum', { enumOptionsPath: options, value: [value] });
+}
+
 function addCollection<T>(
   facts: Record<string, unknown>,
   collection: string,
@@ -55,6 +59,14 @@ function addStatements<Box extends string>(
 export const headlessScopeFacts = {
   // Satisfies the UI gate in /deductionsSectionComplete because the headless engine has no deductions screen.
   '/flowHasSeenDeductions': wrap('Boolean', true),
+};
+
+export const hsaAssumedAnswers = {
+  priorYearExcess: false,
+  priorYearTestingPeriodIncome: false,
+  archerMsa: false,
+  qualifiedHsaFundingDistribution: false,
+  medicare: false,
 };
 
 export function toPersister(input: ReturnInput): Record<string, unknown> {
@@ -95,10 +107,50 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     facts[`${path}/writableOasdiWages`] = wrap('Dollar', w2.socialSecurityWages.toFixed(2));
     facts[`${path}/writableMedicareWages`] = wrap('Dollar', w2.medicareWages.toFixed(2));
     facts[`${path}/writableMedicareWithholding`] = wrap('Dollar', w2.medicareWithheld.toFixed(2));
+    if (w2.box12W !== undefined) {
+      facts[`${path}/employerHsaContributions`] = wrap('Dollar', w2.box12W.toFixed(2));
+    }
     if (w2.stateWithholding !== undefined) {
       facts[`${path}/writableStateWithholding`] = wrap('Dollar', w2.stateWithholding.toFixed(2));
     }
   });
+  if (input.hsa) {
+    const { coverage, monthsCovered, coveredOnDecember1, personalContributions, distributions } = input.hsa;
+    const usesLastMonthRule = monthsCovered < 12 && coveredOnDecember1 === true;
+    const hasFullYearLimit = monthsCovered === 12 || usesLastMonthRule;
+    const hadNonW2Activity = personalContributions > 0 || distributions.length > 0;
+    facts['/maritalStatus'] = enumValue('/maritalStatusOptions', 'single');
+    facts['/someFilerHadNonW2HsaActivity'] = wrap('Boolean', hadNonW2Activity);
+    facts['/writablePrimaryFilerHadNonW2HsaActivity'] = wrap('Boolean', hadNonW2Activity);
+    facts['/hasHsaMedicalSavingsAccountType'] = wrap('Boolean', hsaAssumedAnswers.archerMsa);
+    facts['/writableHasHsaExcessContributionsPreviousYear'] = wrap('Boolean', hsaAssumedAnswers.priorYearExcess);
+    facts['/writableHasHsaWithdrawnExcessContributionsYesNo'] = wrap('Boolean', false);
+    facts['/someFilersMadeTestingPeriodContribution'] = wrap('Boolean', false);
+    facts['/someFilersHaveTestingPeriodAdditionalIncome'] = wrap('Boolean', hsaAssumedAnswers.priorYearTestingPeriodIncome);
+    facts['/hsaDistributionsIsDone'] = wrap('Boolean', true);
+    facts[`${filer}/writablePrimaryFilerHasMadeContributionsToHsa`] = wrap('Boolean', personalContributions > 0);
+    facts[`${filer}/hsaHdhpCoverageStatus`] = enumValue('/hsaHdhpCoverageStatusOptions', hasFullYearLimit ? 'allYear' : 'partOfYear');
+    facts[`${filer}/enrolledInMedicare`] = enumValue('/enrolledInMedicareOptions', 'noneOfYear');
+    facts[`${filer}/typeOfHdhp`] = enumValue('/typeOfHdhpOptions', coverage);
+    facts[`${filer}/hadOtherCoverageIneligibleForHSA`] = enumValue('/hadOtherCoverageIneligibleForHSAOptions', 'noneOfYear');
+    facts[`${filer}/hasMadeQualifiedHsaFundingDistribution`] = wrap('Boolean', hsaAssumedAnswers.qualifiedHsaFundingDistribution);
+    facts[`${filer}/writableChangeInMaritalStatusDuringTaxYear`] =
+      enumValue('/changeInMaritalStatusDuringTaxYearOptions', 'wasNotMarriedNorDivorcedThisYear');
+    facts[`${filer}/writableHsaNonemployerContributionsTaxYear`] = wrap('Dollar', personalContributions.toFixed(2));
+    if (!hasFullYearLimit) facts[`${filer}/hsaEligibleMonths`] = wrap('Int', monthsCovered);
+    if (usesLastMonthRule) facts[`${filer}/hsaLastMonthRuleUsed`] = wrap('Boolean', true);
+    addCollection(facts, '/hsaDistributions', distributions, ({ gross, qualifiedExpenses }) => ({
+      filer: wrap('CollectionItem', { id: filerId }),
+      writableGrossDistribution: wrap('Dollar', gross.toFixed(2)),
+      writableQualifiedMedExpenses: wrap('Dollar', qualifiedExpenses.toFixed(2)),
+      hsaDistributionCode: enumValue('/hsaDistributionCodeOptions', 'normalDistribution'),
+      writableDistributionsRolloverBool: wrap('Boolean', false),
+      hasWithdrawnExcessContributions: wrap('Boolean', false),
+    }));
+  }
+  if (input.form8960Line9bOverride !== undefined) {
+    facts['/form8960Line9bOverride'] = wrap('Dollar', input.form8960Line9bOverride.toFixed(2));
+  }
   for (const field of scheduleATaxInputs) {
     const value = input[field];
     if (value !== undefined) facts[`/${field}`] = wrap('Dollar', value.toFixed(2));

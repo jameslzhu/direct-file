@@ -306,6 +306,28 @@ $20,000) given to a DAF:
 - Itemized deductions are $128,900 with SALT, and total tax is $34,562.
 - Form 8283 Section A lists the stock gift.
 
+### Worked example: the HSA (Form 8889)
+
+DF's `tax/hsa.xml` already models Form 8889. M7 feeds it TY2026 limits
+and a YAML input.
+
+- **Employer and payroll contributions** come from W-2 box 12 code W.
+  They are already left out of box 1 wages.
+- **Contributions you make yourself** are deducted, up to the limit:
+  $4,400 self-only or $8,750 family, plus $1,000 at 55+.
+- **Partial-year coverage** prorates the limit by months.
+- **Errors:** excess contributions and non-medical withdrawals error out
+  rather than being computed.
+
+Example: $3,000 through payroll plus $1,400 on your own gives a $1,400
+deduction and AGI $1,400 lower.
+
+**Form 8960 line 9b** (owner decision T8): when you itemize, NIIT is
+reduced by the share of state income tax attributable to investment
+income. That share is (investment income ÷ AGI) × state income tax
+deducted after the SALT cap. `eval` prints the computed value and the
+method, and `form8960Line9bOverride` replaces it.
+
 ### How the XML reaches the engine (DF's path)
 
 1. `df-client-app/src/fact-dictionary/generate-src/xml-src` is a symlink to

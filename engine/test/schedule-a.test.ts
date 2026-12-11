@@ -362,13 +362,22 @@ describe('Schedule A charitable contribution limits', () => {
     expect(readFact(graph, path)).toEqual({ complete: true, value: longTerm });
   });
 
+  it('keeps the AGI-limit excess and loses the floor disallowance in a standard-deduction year', () => {
+    const yaml = returnWithWages(30_000) + noncashGifts(donatedStock(20_000, 200));
+    expectFacts(yaml, {
+      charityWorksheet2Line30: 9_000, charityWorksheet2Line31: 11_000,
+      charityFloorDisallowedCapitalGain30: 150, wantsStandardDeduction: true,
+      charityCarryoverOutCapitalGain30: 11_000,
+    });
+  });
+
   it('warns on eval when carryover is computed in a standard-deduction year', () => {
     const directory = mkdtempSync(join(tmpdir(), 'engine-charity-carryover-'));
     const warning = 'Warning: charitable carryover computed in a standard-deduction year; Pub 526 special rules may change it';
     try {
       const file = join(directory, 'return.yaml');
       for (const [fmv, realEstateTaxes, expectedCarryover, expectedWarnings] of [
-        [10_000, 0, '1150.00', [warning]],
+        [20_000, 0, '11000.00', [warning]],
         [10_000, 10_000, '1150.00', []],
         [8000, 0, '0.00', []],
       ] as const) {
