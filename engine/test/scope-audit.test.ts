@@ -14,6 +14,11 @@ describe('scope audit of the synthetic $400,000 return', () => {
     report = renderScopeAudit(readFileSync(fixture, 'utf8'));
   });
 
+  it('matches the committed scope audit', () => {
+    const audit = new URL('../../docs/audits/m1-scope-audit.md', import.meta.url);
+    expect(readFileSync(audit, 'utf8')).toBe(report);
+  });
+
   it('F3 Knockouts from flow dependencies and submission markers', () => {
     const fired = report.split('### Fired\n')[1].split('### Unresolved')[0];
     const unresolved = report.split('### Unresolved')[1].split('### Clear')[0];
@@ -59,18 +64,21 @@ describe('scope audit of the synthetic $400,000 return', () => {
     }
   });
 
-  it('F7 warns about the deferred Section 199A deduction for YAML and persisted returns', () => {
+  it('F7 evaluates the Section 199A deduction for YAML and persisted returns', () => {
     const directory = mkdtempSync(join(tmpdir(), 'engine-section-199a-'));
     try {
       const yamlPath = join(directory, 'input.yaml');
       const jsonPath = join(directory, 'input.json');
       const input = readFileSync(new URL('../fixtures/synthetic/single-w2-60k.yaml', import.meta.url), 'utf8');
-      writeFileSync(yamlPath, input + 'form1099Divs: [{ payer: Example Fund, ordinaryDividends: 100, section199ADividends: 0.01 }]\n');
+      writeFileSync(yamlPath, input + 'form1099Divs: [{ payer: Example Fund, ordinaryDividends: 100, section199ADividends: 100 }]\n');
       runCli(['persist', yamlPath], (line) => writeFileSync(jsonPath, line), () => {});
       for (const path of [yamlPath, jsonPath]) {
         const stderr: string[] = [];
-        runCli(['eval', path, '/totalTax'], () => {}, (line) => stderr.push(line));
-        expect(stderr).toContain('Warning: Section 199A dividends present; QBI deduction not computed until M5');
+        const output: string[] = [];
+        runCli(['eval', path, '/qualifiedBusinessIncomeDeduction'],
+          (line) => output.push(line), (line) => stderr.push(line));
+        expect(output).toEqual(['/qualifiedBusinessIncomeDeduction\t20.00']);
+        expect(stderr.filter((line) => line.startsWith('Warning:'))).toEqual([]);
       }
     } finally {
       rmSync(directory, { recursive: true });

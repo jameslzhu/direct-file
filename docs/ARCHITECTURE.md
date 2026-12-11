@@ -241,6 +241,21 @@ are set by statute and not indexed: $200,000 single, $250,000 MFJ.
 Before M4, Direct File refused such returns with knockouts. Those facts
 remain but always evaluate to false (DECISIONS.md J14).
 
+### Worked example: the REIT dividend deduction (Form 8995)
+
+REIT dividends are mostly ordinary dividends (1099-DIV box 1a), taxed at
+ordinary rates. Section 199A gives back 20% of the qualified part (box 5)
+as a deduction from taxable income. It does not reduce AGI, so NIIT and
+Additional Medicare Tax are unchanged. The deduction is capped at 20% of
+taxable income before the deduction, minus net capital gain and qualified
+dividends (Form 8995 lines 11–14).
+
+`tax/form8995.xml` computes it once. Above the taxable-income threshold
+($201,750 single in 2026), the IRS requires Form 8995-A instead, but for
+REIT dividends alone the result is the same. The engine just flags which
+form to file. Example: $300,000 wages and $10,000 of REIT dividends gives
+a $2,000 deduction and Form 8995-A.
+
 ### How the XML reaches the engine (DF's path)
 
 1. `df-client-app/src/fact-dictionary/generate-src/xml-src` is a symlink to

@@ -303,6 +303,15 @@ once itemized deductions exist (M6), so M4 sets it to 0. That overstates
 NIIT only if you itemize. M6 revisits it with the allocation method in
 the Form 8960 instructions.
 
+### T9. REIT dividends in 1099-DIV box 5 are assumed to meet the holding period (review: pending)
+
+A REIT dividend qualifies for the §199A deduction only if the shares were
+held more than 45 days around the ex-dividend date. Brokers report box 5
+without checking that. The engine takes box 5 as reported, the same way
+it takes box 1b (qualified dividends), which has a similar test. For
+long-held fund positions this is safe. Short-term trading around
+ex-dividend dates would need box 5 reduced by hand.
+
 ### T1. OBBBA's Schedule 1-A deductions are not modeled (review: pending)
 
 OBBBA added deductions for 2025–2028 on the new Schedule 1-A: qualified
@@ -313,6 +322,11 @@ filers 65 or older. For this filer they are assumed to be zero:
 - **Tips, overtime, car loan interest:** these phase out as MAGI rises
   above $150,000 ($100,000 for car loans). At this filer's expected
   income they are fully phased out.
+
+The 2026 Form 1040 also adds line 12f, a charitable deduction for
+non-itemizers (IRC §170(p)). It is not modeled yet; M6 handles it with
+Schedule A, because it applies only when the standard deduction is
+taken. DAF gifts don't qualify for it.
 
 Confirm the filer is under 65, has no qualified tips, and is not far
 below the expected income. If any of these fail, Schedule 1-A needs a

@@ -335,8 +335,17 @@ export function parseReturn(yamlText: string): ReturnInput {
     input.get('form1099Divs', true), 'form1099Divs', dividendBoxes,
     ['fatcaFilingRequired', ...Object.keys(unsupportedDividendBoxes)],
     (statement, path, entry) => {
-      if (statement.qualifiedDividends > statement.ordinaryDividends) {
+      const ordinaryCents = Math.round(statement.ordinaryDividends * 100);
+      const qualifiedCents = Math.round(statement.qualifiedDividends * 100);
+      const section199ACents = Math.round(statement.section199ADividends * 100);
+      if (qualifiedCents > ordinaryCents) {
         throw new Error(`${path} box 1b must not exceed box 1a`);
+      }
+      if (section199ACents > ordinaryCents) {
+        throw new Error(`${path} box 5 must not exceed box 1a`);
+      }
+      if (qualifiedCents + section199ACents > ordinaryCents) {
+        throw new Error(`${path}: boxes 1b and 5 together must not exceed box 1a`);
       }
       if (Math.round(statement.unrecapturedSection1250Gain * 100) + Math.round(statement.collectiblesGain * 100) >
           Math.round(statement.capitalGainDistributions * 100)) {

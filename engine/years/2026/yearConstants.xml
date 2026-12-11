@@ -928,5 +928,55 @@
         <Dollar>1500</Dollar>
       </Derived>
     </Fact>
+
+    <Fact path="/qbiThresholdSingle">
+      <Description>Form 8995 taxable income threshold for single (All Other Returns). Rev. Proc. 2025-32 §4.26 https://www.irs.gov/pub/irs-drop/rp-25-32.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+
+      <Derived>
+        <Dollar>201750</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qbiThresholdMfs">
+      <Description>Form 8995 taxable income threshold for married filing separately (Married Individuals Filing Separate Returns). Rev. Proc. 2025-32 §4.26 https://www.irs.gov/pub/irs-drop/rp-25-32.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+
+      <Derived>
+        <Dollar>201775</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qbiThresholdMfj">
+      <Description>Form 8995 taxable income threshold for married filing jointly (Married Individuals Filing Joint Returns). Rev. Proc. 2025-32 §4.26 https://www.irs.gov/pub/irs-drop/rp-25-32.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+
+      <Derived>
+        <Dollar>403500</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qbiThresholdHoh">
+      <Description>Form 8995 taxable income threshold for head of household (All Other Returns). Rev. Proc. 2025-32 §4.26 https://www.irs.gov/pub/irs-drop/rp-25-32.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+
+      <Derived>
+        <Dollar>201750</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qbiThresholdQss">
+      <Description>Form 8995 taxable income threshold for qualifying surviving spouse: the "All Other Returns" amount, since QSS is not a joint return (only MFJ gets the joint threshold). Rev. Proc. 2025-32 §4.26 https://www.irs.gov/pub/irs-drop/rp-25-32.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2026</TaxYear>
+
+      <Derived>
+        <Dollar>201750</Dollar>
+      </Derived>
+    </Fact>
   </Facts>
 </FactDictionaryModule>

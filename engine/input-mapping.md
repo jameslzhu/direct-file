@@ -47,7 +47,7 @@ to two decimal places and the FATCA checkbox as a boolean.
 | `form1099Divs[].collectiblesGain` | `/form1099Divs/#id/writableCollectiblesGain` | Box 2d, part of box 2a, feeds Schedule D line 18 |
 | `form1099Divs[].nondividendDistributions` | `/form1099Divs/#id/writableNondividendDistributions` | Box 3, recorded for basis tracking |
 | `form1099Divs[].federalWithholding` | `/form1099Divs/#id/writableFederalWithholding` | Box 4, Form 1040 line 25b. Defaults to zero |
-| `form1099Divs[].section199ADividends` | `/form1099Divs/#id/writableSection199ADividends` | Box 5, `eval` warns when the deduction is deferred to M5 |
+| `form1099Divs[].section199ADividends` | `/form1099Divs/#id/writableSection199ADividends` | Box 5, part of box 1a, feeds Form 8995 or 8995-A and the Form 1040 QBI deduction |
 | `form1099Divs[].foreignTaxPaid` | `/form1099Divs/#id/writableForeignTaxPaid` | Box 7, included in the Schedule 3 line 1 credit under the election |
 | `form1099Divs[].cashLiquidation` | | Box 9, positive values error |
 | `form1099Divs[].noncashLiquidation` | | Box 10, positive values error |
@@ -58,8 +58,9 @@ to two decimal places and the FATCA checkbox as a boolean.
 Each interest item is linked to the primary filer and marked as a 1099.
 `/hasInterestReports` is derived from the list. An older YAML file may still
 include `answers.hasInterestReports` if its value agrees with the list.
-YAML rejects box 1b above box 1a and boxes 2b and 2d together above
-box 2a. YAML rejects potential Form 8615
+YAML rejects box 1b or box 5 above box 1a, and boxes 2b and 2d
+together above box 2a. The engine treats reported box 5 dividends as
+meeting the holding-period requirement. YAML rejects potential Form 8615
 cases when the filer is under 24 on December 31 and their taxable interest,
 ordinary dividends and net capital gains together exceed the tax
 year's threshold. The guard applies regardless of student status or support.

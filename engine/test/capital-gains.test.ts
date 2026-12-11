@@ -98,6 +98,18 @@ it('uses the whole-dollar Schedule D total in Form 1040 and QDCG', () => {
   });
 });
 
+it('completes total tax with one covered long-term capital loss', () => {
+  const graph = graphWith(brokerSales(
+    'proceeds: 1000, reportedBasis: 6000, term: long, basisReportedToIrs: true',
+  ), 60_000);
+  // Deduct the $3,000 limited loss and $16,100 standard deduction from $60,000.
+  // The $40,900 taxable income uses the $40,925 tax-table midpoint and yields $4,663.
+  expectFacts(graph, {
+    scheduleDLine16: -5_000, scheduleDLine21: -3_000, taxableIncome: 40_900,
+    totalTax: 4_663, totalTaxIsIncomplete: 'false',
+  });
+});
+
 it('adds lots with cents before rounding Schedule D lines 7 and 15 separately', () => {
   const short = 'proceeds: 1000.60, reportedBasis: 1001, term: short, basisReportedToIrs: true';
   const long = 'proceeds: 1000.40, reportedBasis: 0, term: long, basisReportedToIrs: true, collectible: true';

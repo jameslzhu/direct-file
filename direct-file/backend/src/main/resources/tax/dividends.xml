@@ -151,6 +151,22 @@
       </Writable>
     </Fact>
 
+    <Fact path="/form1099Divs/*/section199ADividends">
+      <Description>Section 199A dividends, defaulting missing box 5 to zero for previously persisted returns.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="../writableSection199ADividends" /></IsComplete></When>
+            <Then><Dependency path="../writableSection199ADividends" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
     <Fact path="/form1099Divs/*/writableForeignTaxPaid">
       <Description>Form 1099-DIV box 7: Foreign tax paid.</Description>
       <Writable>
@@ -170,6 +186,27 @@
       <Writable>
         <Dollar />
       </Writable>
+    </Fact>
+
+    <Fact path="/form1099DivSection199ADividends">
+      <Description>Section 199A dividends summed across all Forms 1099-DIV before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/form1099Divs" /></IsComplete></When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form1099Divs/*/section199ADividends" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
     </Fact>
 
     <Fact path="/form1099DivOrdinaryDividends">

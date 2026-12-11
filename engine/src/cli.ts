@@ -111,13 +111,6 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
     const blocker = fired.find(({ path }) => path === '/totalTaxIsIncomplete');
     writeError(`Warning: /totalTax is incomplete${blocker ? ` (${blocker.instancePath})` : ''}`);
   }
-  const section199APaths = concretePaths(graph, '/form1099Divs/*/writableSection199ADividends') ?? [];
-  if (section199APaths.some((path) => {
-    const box = readFact(graph, path);
-    return box.complete && Number(box.value) > 0;
-  })) {
-    writeError('Warning: Section 199A dividends present; QBI deduction not computed until M5');
-  }
   const firedScope = fired.filter(({ category }) => category === 'tax-scope');
   const unresolvedScope = unresolved.filter(({ category }) => category === 'tax-scope');
   if (firedScope.length > 0) {
