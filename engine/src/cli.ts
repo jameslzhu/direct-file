@@ -4,11 +4,11 @@ import { fileURLToPath } from 'node:url';
 import { loadDictionary } from './dictionary.js';
 import { explain, maxExplainDepth } from './explain.js';
 import type { ExplainNode } from './explain.js';
-import { buildGraph, concretePaths, evaluateKnockouts, readFact, validateScheduleAScope } from './graph.js';
+import { buildGraph, concretePaths, evaluateKnockouts, readFact, validateHsaScope, validateScheduleAScope } from './graph.js';
 import type { FactGraph } from './graph.js';
 import { answerDefaults, parseReturn } from './input/schema.js';
 import type { AnswerName } from './input/schema.js';
-import { headlessScopeFacts, toPersisterReturn } from './input/toPersister.js';
+import { headlessScopeFacts, hsaAssumedAnswers, toPersisterReturn } from './input/toPersister.js';
 import type { PersisterReturn } from './input/toPersister.js';
 import { DEFAULT_TAX_YEAR, requireSupportedTaxYear } from './taxYear.js';
 
@@ -21,9 +21,12 @@ function loadYamlReturn(text: string, writeError: (line: string) => void): Persi
   const assumed = (Object.keys(answerDefaults) as AnswerName[]).filter((name) =>
     !Object.hasOwn(input.answers ?? {}, name)
   );
-  if (assumed.length > 0) {
+  if (assumed.length > 0 || input.hsa) {
     writeError('Assumed answers:');
     for (const name of assumed) writeError(`  ${name}: ${answerDefaults[name]}`);
+    if (input.hsa) {
+      for (const [name, value] of Object.entries(hsaAssumedAnswers)) writeError(`  hsa.${name}: ${value}`);
+    }
   }
   return toPersisterReturn(input);
 }
@@ -49,8 +52,35 @@ function loadPersisterReturn(file: string, writeError: (line: string) => void): 
 function loadGraph(file: string, writeError: (line: string) => void) {
   const { taxYear, facts } = loadPersisterReturn(file, writeError);
   const graph = buildGraph(loadDictionary({ taxYear }), { ...facts, ...headlessScopeFacts });
+  if (taxYear === 2026) {
+    const senior = readFact(graph, '/primaryFiler/age65OrOlder');
+    if (senior.complete && senior.value === 'true') {
+      throw new Error('Schedule 1-A (OBBBA senior deduction) not supported yet');
+    }
+  }
   validateScheduleAScope(graph);
-  return graph;
+  validateHsaScope(graph);
+  return { graph, taxYear };
+}
+
+function reportLine9b(graph: FactGraph, writeError: (line: string) => void): void {
+  const method = readFact(graph, '/form8960Line9bMethod');
+  if (!method.complete || method.value === 'none') return;
+
+  const applied = readFact(graph, '/form8960Line9b');
+  const computed = readFact(graph, '/form8960Line9bComputed');
+  const pre = readFact(graph, '/form8960Line9bPreSection68');
+  const reduction = computed.complete && pre.complete && Number(computed.value) < Number(pre.value)
+    ? `; §68 reduced from ${pre.value}` : '';
+  writeError(`Form 8960 line 9b: ${applied.complete ? applied.value : 'incomplete'} (${method.value}; ratio ${computed.complete ? computed.value : 'incomplete'}${reduction})`);
+
+  if (method.value === 'override') {
+    const override = readFact(graph, '/form8960Line9bOverride');
+    const deducted = readFact(graph, '/form8960StateIncomeTaxDeducted');
+    if (override.complete && deducted.complete && Number(override.value) > Number(deducted.value)) {
+      writeError(`Warning: Form 8960 line 9b override ${override.value} exceeds the state income tax deducted (${deducted.value})`);
+    }
+  }
 }
 
 function warnAboutLotTerms(graph: FactGraph, writeError: (line: string) => void): void {
@@ -117,7 +147,7 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
       throw new Error(`Maximum explain depth is ${maxExplainDepth}`);
     }
     writeError('Note: shows all static dependencies, including formula branches not taken.');
-    const graph = loadGraph(file, writeError);
+    const { graph } = loadGraph(file, writeError);
     function print(node: ExplainNode, indent: string): void {
       const value = node.complete ? node.value : 'incomplete';
       writeLine(`${indent}${node.path}\t${value}${node.repeated ? ' (see above)' : ''}`);
@@ -132,7 +162,12 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
     throw new Error('Usage: tsx src/cli.ts eval <persister.json|return.yaml> <factPath>... [--verbose]');
   }
 
-  const graph = loadGraph(file, writeError);
+  const { graph, taxYear } = loadGraph(file, writeError);
+  const lastMonthRule = readFact(graph, '/primaryFiler/hsaLastMonthRuleUsed');
+  if (lastMonthRule.complete && lastMonthRule.value === 'true') {
+    writeError(`HSA last-month rule used: you must stay HSA-eligible through December 31, ${taxYear + 1} (testing period) or the extra contribution becomes income plus 10% tax in that year`);
+  }
+  reportLine9b(graph, writeError);
   warnAboutLotTerms(graph, writeError);
   warnAboutDonatedLossProperty(graph, writeError);
   warnAboutStandardDeductionCarryover(graph, writeError);

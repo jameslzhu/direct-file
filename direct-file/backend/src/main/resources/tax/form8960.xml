@@ -40,10 +40,369 @@
       </Derived>
     </Fact>
 
-    <Fact path="/form8960Line9b">
-      <Description>2026 draft Form 8960 line 9b, state and local income taxes allocable to investment income. Zero pending a decision on allocation (T8).</Description>
+    <Fact path="/form8960Line9bUsesRatio">
+      <Description>Whether positive investment income and AGI allow the state income tax allocation for an itemizer.</Description>
       <Derived>
-        <Dollar>0</Dollar>
+        <All>
+          <Not><Dependency module="taxCalculations" path="/wantsStandardDeduction" /></Not>
+          <GreaterThan>
+            <Left><Dependency path="/form8960Line8" /></Left>
+            <Right><Dollar>0</Dollar></Right>
+          </GreaterThan>
+          <GreaterThan>
+            <Left><Dependency path="/form8960Line13" /></Left>
+            <Right><Dollar>0</Dollar></Right>
+          </GreaterThan>
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960StateIncomeTaxProduct">
+      <Description>Exact numerator for state income tax deducted after allocating the Schedule A SALT cap.</Description>
+      <Derived>
+        <Multiply>
+          <Dependency module="scheduleA" path="/scheduleALine5e" />
+          <Dependency module="scheduleA" path="/scheduleALine5a" />
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960StateIncomeTaxCandidate">
+      <Description>Whole-dollar candidate from a cent-rounded quotient.</Description>
+      <Derived>
+        <Round>
+          <Divide>
+            <Dividend><Dependency path="/form8960StateIncomeTaxProduct" /></Dividend>
+            <Divisors>
+              <!-- This intermediate fact is also evaluated directly by the scope audit. -->
+              <GreaterOf>
+                <Dependency module="scheduleA" path="/scheduleALine5d" />
+                <Dollar>1</Dollar>
+              </GreaterOf>
+            </Divisors>
+          </Divide>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960StateIncomeTaxDeducted">
+      <Description>State income tax deducted after allocating the Schedule A SALT cap, rounded directly to whole dollars.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <All>
+                <Not><Dependency module="taxCalculations" path="/wantsStandardDeduction" /></Not>
+                <GreaterThan>
+                  <Left><Dependency module="scheduleA" path="/scheduleALine5d" /></Left>
+                  <Right><Dollar>0</Dollar></Right>
+                </GreaterThan>
+              </All>
+            </When>
+            <Then>
+              <Switch>
+                <Case>
+                  <When>
+                    <!-- The cent-rounded candidate can overshoot by one dollar near the half-dollar boundary. -->
+                    <GreaterThanOrEqual>
+                      <Left><Dependency path="/form8960StateIncomeTaxProduct" /></Left>
+                      <Right>
+                        <Multiply>
+                          <Subtract>
+                            <Minuend><Dependency path="/form8960StateIncomeTaxCandidate" /></Minuend>
+                            <Subtrahends><Dollar>0.50</Dollar></Subtrahends>
+                          </Subtract>
+                          <Dependency module="scheduleA" path="/scheduleALine5d" />
+                        </Multiply>
+                      </Right>
+                    </GreaterThanOrEqual>
+                  </When>
+                  <Then><Dependency path="/form8960StateIncomeTaxCandidate" /></Then>
+                </Case>
+                <Case>
+                  <When><True /></When>
+                  <Then>
+                    <Subtract>
+                      <Minuend><Dependency path="/form8960StateIncomeTaxCandidate" /></Minuend>
+                      <Subtrahends><Dollar>1</Dollar></Subtrahends>
+                    </Subtract>
+                  </Then>
+                </Case>
+              </Switch>
+            </Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line9bProduct">
+      <Description>Exact numerator for state income tax allocable to investment income, capped at the state income tax deducted.</Description>
+      <Derived>
+        <Multiply>
+          <Dependency path="/form8960StateIncomeTaxDeducted" />
+          <LesserOf>
+            <Dependency path="/form8960Line8" />
+            <Dependency path="/form8960Line13" />
+          </LesserOf>
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line9bCandidate">
+      <Description>Whole-dollar candidate from a cent-rounded quotient.</Description>
+      <Derived>
+        <Round>
+          <Divide>
+            <Dividend><Dependency path="/form8960Line9bProduct" /></Dividend>
+            <Divisors>
+              <!-- This intermediate fact is also evaluated directly by the scope audit. -->
+              <GreaterOf>
+                <Dependency path="/form8960Line13" />
+                <Dollar>1</Dollar>
+              </GreaterOf>
+            </Divisors>
+          </Divide>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line9bPreSection68">
+      <Description>State income tax allocable to investment income before the section 68 reduction, shown in whole dollars.</Description>
+      <Derived>
+        <GreaterOf>
+          <Switch>
+            <Case>
+              <When><Dependency path="/form8960Line9bUsesRatio" /></When>
+              <Then>
+                <Switch>
+                  <Case>
+                    <When>
+                      <!-- The cent-rounded candidate can overshoot by one dollar near the half-dollar boundary. -->
+                      <GreaterThanOrEqual>
+                        <Left><Dependency path="/form8960Line9bProduct" /></Left>
+                        <Right>
+                          <Multiply>
+                            <Subtract>
+                              <Minuend><Dependency path="/form8960Line9bCandidate" /></Minuend>
+                              <Subtrahends><Dollar>0.50</Dollar></Subtrahends>
+                            </Subtract>
+                            <Dependency path="/form8960Line13" />
+                          </Multiply>
+                        </Right>
+                      </GreaterThanOrEqual>
+                    </When>
+                    <Then><Dependency path="/form8960Line9bCandidate" /></Then>
+                  </Case>
+                  <Case>
+                    <When><True /></When>
+                    <Then>
+                      <Subtract>
+                        <Minuend><Dependency path="/form8960Line9bCandidate" /></Minuend>
+                        <Subtrahends><Dollar>1</Dollar></Subtrahends>
+                      </Subtract>
+                    </Then>
+                  </Case>
+                </Switch>
+              </Then>
+            </Case>
+            <Case>
+              <When><True /></When>
+              <Then><Dollar>0</Dollar></Then>
+            </Case>
+          </Switch>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Section68Excess">
+      <Description>Section 68 worksheet line 3, taxable income plus pre-limit itemized deductions above the 37% bracket threshold.</Description>
+      <Derived>
+        <GreaterOf>
+          <Dollar>0</Dollar>
+          <Subtract>
+            <Minuend>
+              <Add>
+                <Dependency module="taxCalculations" path="/taxableIncome" />
+                <Dependency module="scheduleA" path="/scheduleAItemizedWorksheetLine1" />
+              </Add>
+            </Minuend>
+            <Subtrahends>
+              <Dependency module="scheduleA" path="/scheduleAItemizedWorksheetLine5" />
+            </Subtrahends>
+          </Subtract>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Section68ReductionProduct">
+      <Description>Section 68 worksheet line 9 numerator, before dividing by 500 to apply the 5.4% reduction.</Description>
+      <Derived>
+        <Multiply>
+          <LesserOf>
+            <Dependency path="/form8960Section68Excess" />
+            <Dependency module="scheduleA" path="/scheduleAItemizedWorksheetLine1" />
+          </LesserOf>
+          <Dependency module="yearConstants" path="/scheduleAItemizedLimitRateNumerator" />
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Section68AllocationBase">
+      <Description>Section 68 worksheet line 7 scaled by 500, floored for the zero-deduction case.</Description>
+      <Derived>
+        <GreaterOf>
+          <Multiply>
+            <Dependency module="scheduleA" path="/scheduleAItemizedWorksheetLine1" />
+            <Int>500</Int>
+          </Multiply>
+          <Dollar>1</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <!-- Worksheet line 12 = line 6 × (1 − line 9 ÷ line 7), and line 6 is the unrounded line 9b ratio amount.
+         Carry one exact numerator and denominator through the worksheet so only the final dollar amount rounds. -->
+    <Fact path="/form8960Line9bAdjustedNumerator">
+      <Description>Exact numerator of the state income tax allocation after section 68.</Description>
+      <Derived>
+        <Multiply>
+          <Dependency path="/form8960Line9bProduct" />
+          <Subtract>
+            <Minuend><Dependency path="/form8960Section68AllocationBase" /></Minuend>
+            <Subtrahends><Dependency path="/form8960Section68ReductionProduct" /></Subtrahends>
+          </Subtract>
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line9bAdjustedDenominator">
+      <Description>Exact denominator of the state income tax allocation after section 68.</Description>
+      <Derived>
+        <Multiply>
+          <Dependency path="/form8960Section68AllocationBase" />
+          <GreaterOf>
+            <Dependency path="/form8960Line13" />
+            <Dollar>1</Dollar>
+          </GreaterOf>
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line9bAdjustedCandidate">
+      <Description>Whole-dollar candidate from a cent-rounded quotient after section 68.</Description>
+      <Derived>
+        <Round>
+          <Divide>
+            <Dividend><Dependency path="/form8960Line9bAdjustedNumerator" /></Dividend>
+            <Divisors><Dependency path="/form8960Line9bAdjustedDenominator" /></Divisors>
+          </Divide>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line9bComputed">
+      <Description>State income tax allocable to investment income after section 68, rounded directly to whole dollars.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/form8960StateIncomeTaxDeducted" />
+          <Switch>
+            <Case>
+              <When>
+                <All>
+                  <Dependency path="/form8960Line9bUsesRatio" />
+                  <GreaterThan>
+                    <Left><Dependency path="/form8960Section68ReductionProduct" /></Left>
+                    <Right><Dollar>0</Dollar></Right>
+                  </GreaterThan>
+                </All>
+              </When>
+              <Then>
+                <Switch>
+                  <Case>
+                    <When>
+                      <!-- Correct a one-dollar overshoot at the half-dollar boundary without rounding the exact ratio. -->
+                      <LessThan>
+                        <Left><Dependency path="/form8960Line9bAdjustedNumerator" /></Left>
+                        <Right>
+                          <Multiply>
+                            <Subtract>
+                              <Minuend><Dependency path="/form8960Line9bAdjustedCandidate" /></Minuend>
+                              <Subtrahends><Dollar>0.50</Dollar></Subtrahends>
+                            </Subtract>
+                            <Dependency path="/form8960Line9bAdjustedDenominator" />
+                          </Multiply>
+                        </Right>
+                      </LessThan>
+                    </When>
+                    <Then>
+                      <Subtract>
+                        <Minuend><Dependency path="/form8960Line9bAdjustedCandidate" /></Minuend>
+                        <Subtrahends><Dollar>1</Dollar></Subtrahends>
+                      </Subtract>
+                    </Then>
+                  </Case>
+                  <Case>
+                    <When><True /></When>
+                    <Then><Dependency path="/form8960Line9bAdjustedCandidate" /></Then>
+                  </Case>
+                </Switch>
+              </Then>
+            </Case>
+            <Case>
+              <When><True /></When>
+              <Then><Dependency path="/form8960Line9bPreSection68" /></Then>
+            </Case>
+          </Switch>
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line9bOverride">
+      <Description>Explicit Form 8960 line 9b amount supplied by the filer.</Description>
+      <Writable>
+        <Dollar />
+        <Limit type="Min"><Dollar>0</Dollar></Limit>
+      </Writable>
+    </Fact>
+
+    <Fact path="/form8960Line9b">
+      <Description>2026 draft Form 8960 line 9b, state and local income taxes allocable to investment income.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/form8960Line9bOverride" /></IsComplete></When>
+            <Then><Round><Dependency path="/form8960Line9bOverride" /></Round></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dependency path="/form8960Line9bComputed" /></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8960Line9bMethod">
+      <Description>How the reported Form 8960 line 9b amount was selected.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/form8960Line9bOverride" /></IsComplete></When>
+            <Then><String>override</String></Then>
+          </Case>
+          <Case>
+            <When><Dependency path="/form8960Line9bUsesRatio" /></When>
+            <Then><String>ratio</String></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><String>none</String></Then>
+          </Case>
+        </Switch>
       </Derived>
     </Fact>
 

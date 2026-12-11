@@ -30,6 +30,13 @@ export function buildGraph(dictionary: FactDictionary, persisterFacts: Record<st
   if (issues.length > 0) {
     throw new Error(issues.map(({ path, message }) => `${message}: '${path}'`).join('\n'));
   }
+  if (Object.hasOwn(persisterFacts, '/form8960Line9bOverride')) {
+    const override = readFact(graph, '/form8960Line9bOverride');
+    const standard = readFact(graph, '/wantsStandardDeduction');
+    if (override.complete && Number(override.value) > 0 && standard.complete && standard.value === 'true') {
+      throw new Error('Form 8960 line 9b requires itemizing');
+    }
+  }
 
   return graph;
 }
@@ -45,6 +52,35 @@ export function validateScheduleAScope(graph: FactGraph): void {
   if (!check.complete) throw new Error(`Incomplete Schedule A scope check: ${path}`);
   if (check.value === 'true') {
     throw new Error('Mortgage interest with acquisition debt above the limit requires the Publication 936 worksheet and is not supported');
+  }
+}
+
+export function validateHsaScope(graph: FactGraph): void {
+  for (const path of concretePaths(graph, '/hsaDistributions/*') ?? []) {
+    const gross = readFact(graph, `${path}/writableGrossDistribution`);
+    const qualified = readFact(graph, `${path}/writableQualifiedMedExpenses`);
+    if (gross.complete && Number(gross.value) > (qualified.complete ? Number(qualified.value) : 0)) {
+      throw new Error('nonqualified HSA distributions not supported');
+    }
+    const code = readFact(graph, `${path}/hsaDistributionCode`);
+    if (!code.complete || code.value !== 'normalDistribution') {
+      throw new Error('only normal HSA distributions (1099-SA code 1) are supported');
+    }
+  }
+
+  const single = readFact(graph, '/isFilingStatusSingle');
+  if (!single.complete || single.value !== 'true') return;
+  const employer = readFact(graph, '/primaryFilerTotalHsaContributionsFromW2s');
+  const personal = readFact(graph, '/primaryFiler/writableHsaNonemployerContributionsTaxYear');
+  const personalNextYear = readFact(graph, '/primaryFiler/writableHsaNonemployerContributionsTaxYearPlusOne');
+  const total = [employer, personal, personalNextYear].reduce(
+    (cents, fact) => cents + (fact.complete ? Math.round(Number(fact.value) * 100) : 0), 0
+  );
+  if (total === 0) return;
+  const limit = readFact(graph, '/primaryFiler/hsaTotalContributionLimit');
+  if (!limit.complete) throw new Error('Incomplete HSA contribution limit. Check HDHP coverage and HSA activity');
+  if (total > Math.round(Number(limit.value) * 100)) {
+    throw new Error('excess HSA contributions: withdraw before the deadline; Form 5329 not supported');
   }
 }
 

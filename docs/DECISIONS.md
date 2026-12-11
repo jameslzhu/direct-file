@@ -122,8 +122,13 @@ On 2026-12-10 with Node 20.19, before any change:
 - `hsa.test.ts`: 20 fail, all in MFJ age-55 catch-up cases (the $1,000
   addition computes as $0).
 
-This was not changed or investigated here. M7 (HSA) investigates it,
-since a single filer's catch-up may hit the same path.
+**Root cause (M7, 2026-12-11): test data, not a tax rule.** The failing
+MFJ fixtures in `hsa.test.ts` build birth dates from the wall clock.
+Run in 2026 against DF's TY2024 dictionary, the intended 56-year-olds
+evaluate as 54 and lose the $1,000 catch-up. With the clock fixed to
+2024, all 123 HSA tests pass. The rule is fine for any filer, including
+single. An engine test pins it: born 1970-06-01, TY2026, self-only
+limit 5,400. DF's tests stay unedited, so the baseline remains 173/20.
 
 ### J8. Inputs always carry DF's two filer items
 

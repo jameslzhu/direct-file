@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { runCli } from '../src/cli.js';
@@ -133,6 +135,112 @@ describe('Form 8959', () => {
 
 describe('Form 8960', () => {
   const lot = 'description: Example Fund, dateAcquired: 2023-01-01, dateSold: 2026-10-01, term: long, basisReportedToIrs: true';
+
+  const interestReturn = returnWithW2s([300_000], [5_250]) +
+    'form1099Ints: [{ payer: Example Bank, interest: 50000 }]\n';
+  const itemizedReturn = interestReturn.replace('    medicareWithheld: 5250', '    medicareWithheld: 5250\n    stateWithholding: 30000') +
+    'realEstateTaxes: 20000\n';
+  const cashGift = 'charitableCash: [{ organization: Example Charity, type: public, amount: 50000 }]\n';
+
+  it('N1: allocates the capped state income tax deduction to investment income', () => {
+    const graph = graphFor(itemizedReturn);
+    expectLines(graph, {
+      scheduleALine5d: 50_000, scheduleALine5e: 40_400, form8960StateIncomeTaxDeducted: 24_240,
+      form8960Line9bComputed: 3_463, form8960Line9b: 3_463, form8960Line12: 46_537, form8960Line17: 1_768,
+    });
+    expect(readFact(graph, '/form8960Line9bMethod')).toEqual({ complete: true, value: 'ratio' });
+  });
+
+  it('N2: applies an override and exposes the ratio amount for comparison', () => {
+    const graph = graphFor(itemizedReturn + 'form8960Line9bOverride: 2000\n');
+    expectLines(graph, { form8960Line9bComputed: 3_463, form8960Line9b: 2_000, form8960Line17: 1_824 });
+    expect(readFact(graph, '/form8960Line9bMethod')).toEqual({ complete: true, value: 'override' });
+  });
+
+  it('N3: computes zero on the standard deduction path', () => {
+    const graph = graphFor(interestReturn.replace('    medicareWithheld: 5250', '    medicareWithheld: 5250\n    stateWithholding: 10000'));
+    expectLines(graph, { form8960Line9bComputed: 0, form8960Line9b: 0 });
+    expect(readFact(graph, '/form8960Line9bMethod')).toEqual({ complete: true, value: 'none' });
+  });
+
+  it('caps line 9b at deductible state income tax when net investment income exceeds AGI', () => {
+    const yaml = returnWithW2s([1_000], [14.50]) + '    stateWithholding: 30000\n' +
+      'form1099Ints: [{ payer: Example Bank, interest: 300000 }]\nrealEstateTaxes: 20000\n' +
+      'hsa: { coverage: selfOnly, monthsCovered: 12, personalContributions: 4400 }\n';
+    expectLines(graphFor(yaml), {
+      agi: 296_600, form8960Line8: 300_000, form8960StateIncomeTaxDeducted: 24_240,
+      form8960Line9bComputed: 24_240, form8960Line9b: 24_240,
+    });
+  });
+
+  it('rejects a positive line 9b override on the standard deduction path', () => {
+    expect(() => parseReturn(interestReturn + 'form8960Line9bOverride: 0.01\n'))
+      .toThrow('line 9b requires itemizing');
+    expectLines(graphFor(interestReturn + 'form8960Line9bOverride: 0\n'), { form8960Line9b: 0 });
+  });
+
+  it('applies section 68 to the ratio and reports the effect with or without an override', () => {
+    const yaml = returnWithW2s([700_000], [10_150]) + '    stateWithholding: 30000\n' +
+      'form1099Ints: [{ payer: Example Bank, interest: 50000 }]\nrealEstateTaxes: 20000\n' + cashGift;
+    // Lines 1–3: 696,788 + 56,250 = 753,038, then 640,600 and 112,438.
+    // Lines 4–6: 6,000 × 50,000 ÷ 750,000 = 400, then 0 and 400.
+    // Lines 7–9: 56,250, min(112,438, 56,250) = 56,250, then 56,250 × 5.4% = 3,037.50.
+    // Lines 10–12: 400 ÷ 56,250 = 0.007111…, then 21.60 and 378.40, which rounds to 378.
+    expectLines(graphFor(yaml), {
+      taxableIncome: 696_788, scheduleAItemizedWorksheetLine1: 56_250, scheduleAItemizedWorksheetLine5: 640_600,
+      form8960Section68Excess: 112_438, form8960Section68ReductionProduct: 1_518_750,
+      form8960Line9bPreSection68: 400, form8960Line9bComputed: 378, form8960Line9b: 378,
+    });
+
+    const directory = mkdtempSync(join(tmpdir(), 'engine-line9b-'));
+    try {
+      const file = join(directory, 'return.yaml');
+      const stderr: string[] = [];
+      writeFileSync(file, yaml);
+      runCli(['eval', file, '/form8960Line9b'], () => {}, (line) => stderr.push(line));
+      expect(stderr).toContain('Form 8960 line 9b: 378.00 (ratio; ratio 378.00; §68 reduced from 400.00)');
+
+      writeFileSync(file, yaml + 'form8960Line9bOverride: 6400\n');
+      const output: string[] = [];
+      runCli(['eval', file, '/form8960Line9b'], (line) => output.push(line), (line) => stderr.push(line));
+      expect(output).toEqual(['/form8960Line9b\t6400.00']);
+      expect(stderr).toContain('Form 8960 line 9b: 6400.00 (override; ratio 378.00; §68 reduced from 400.00)');
+      expect(stderr).toContain('Warning: Form 8960 line 9b override 6400.00 exceeds the state income tax deducted (6000.00)');
+    } finally {
+      rmSync(directory, { recursive: true });
+    }
+  });
+
+  it('rounds the adjusted ratio directly to dollars when section 68 only applies to part of the deductions', () => {
+    const yaml = returnWithW2s([610_000], [8_845]) + '    stateWithholding: 30000\n' +
+      'form1099Ints: [{ payer: Example Bank, interest: 41191 }]\nrealEstateTaxes: 20000\n' + cashGift;
+    // The exact result is about 375.497. Rounding to cents or rounding the pre-limit ratio first gives $376.
+    expectLines(graphFor(yaml), {
+      scheduleAItemizedWorksheetLine1: 56_744, form8960Section68Excess: 11_163,
+      form8960Line9bPreSection68: 380, form8960Line9b: 375,
+    });
+  });
+
+  it.each([2_999, 3_000])('computes zero line 9b for an itemizer with a $3,000 loss and $%i of interest', (interest) => {
+    const yaml = itemizedReturn.replace('interest: 50000', `interest: ${interest}`) +
+      `form1099Bs: [{ broker: Example Brokerage, lots: [{ ${lot}, proceeds: 2000, reportedBasis: 10000 }] }]\n`;
+    expectLines(graphFor(yaml), {
+      form8960Line8: interest - 3_000, form8960StateIncomeTaxDeducted: 24_240,
+      form8960Line9bComputed: 0, form8960Line9b: 0,
+    });
+  });
+
+  it('rounds each allocation directly to whole dollars near the half-dollar boundary', () => {
+    // 40,400 × 10,112 ÷ 50,000 = 8,170.496, which rounds to 8,170.
+    const capped = itemizedReturn.replace('stateWithholding: 30000', 'stateWithholding: 10112')
+      .replace('realEstateTaxes: 20000', 'realEstateTaxes: 39888');
+    expectLines(graphFor(capped), { form8960StateIncomeTaxDeducted: 8_170 });
+
+    // 20,000 × 398 ÷ 300,398 = 26.498..., which rounds to 26.
+    const allocated = itemizedReturn.replace('stateWithholding: 30000', 'stateWithholding: 20000')
+      .replace('interest: 50000', 'interest: 398');
+    expectLines(graphFor(allocated), { form8960Line9b: 26 });
+  });
 
   it.each<{ name: string; wages: number; withheld: number; income: string; lines: Record<string, number> }>([
     {
