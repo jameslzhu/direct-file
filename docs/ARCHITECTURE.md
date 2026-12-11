@@ -352,6 +352,31 @@ from a muni fund. AMT income is $200,000, and 26% × ($200,000 − $90,100)
 = $28,574 against regular tax of $24,734, so AMT is $3,840. Without that
 bond interest, this filer's capped SALT rarely triggers AMT.
 
+### Worked example: the estimated-tax safe harbor (Form 2210)
+
+Tax has to be paid during the year, through withholding or quarterly
+estimates. You avoid an underpayment penalty if each quarter's payments
+reach a quarter of the smaller of:
+
+- 90% of this year's tax, or
+- 110% of last year's tax (100% if last year's AGI was $150,000 or less).
+
+`tax/form2210.xml` runs the Part III regular method across the four due
+dates (Apr 15, Jun 15, Sep 15, Jan 15). Withholding counts as paid
+evenly, and dated estimates count toward their quarter. A shortfall
+carries into the next quarter; so does an overpayment.
+
+Example: $104,934 of 2026 tax, $91,800 withheld, last year's tax
+$100,000 on AGI over $150,000. The requirement is the smaller of
+$94,440.60 and $110,000, so $23,610.15 per quarter. Withholding covers
+$22,950 per quarter. A single $3,000 estimate in April closes every
+quarter's gap. Inputs: `federalEstimatedPayments[]` and
+`carryoverIn.priorYearTax` / `priorYearAgi`.
+
+The penalty's dollar amount needs the IRS's 2026 quarterly interest
+rates and isn't computed yet. The engine reports whether a penalty
+applies and each quarter's shortfall.
+
 ### How the XML reaches the engine (DF's path)
 
 1. `df-client-app/src/fact-dictionary/generate-src/xml-src` is a symlink to

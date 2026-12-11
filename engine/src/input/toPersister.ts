@@ -4,6 +4,7 @@ import { answerDefaults, dividendBoxFacts, interestBoxFacts, scheduleATaxInputs 
 import type { ReturnInput } from './schema.js';
 
 const namespace = '9ffb5b12-9ef2-49e8-aa21-1ba7aa3f3416';
+export const estimatedPaymentsAssumedAnswers = { paidEstimatedTaxesOrFromLastYearUnderDifferentName: false } as const;
 
 export interface PersisterReturn {
   taxYear: TaxYear;
@@ -162,6 +163,21 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     date: wrap('Day', { date }),
     amount: wrap('Dollar', amount.toFixed(2)),
   }));
+  if (input.federalEstimatedPayments !== undefined) {
+    addCollection(facts, '/federalEstimatedPayments', input.federalEstimatedPayments, ({ date, amount }) => ({
+      date: wrap('Day', { date }),
+      amount: wrap('Dollar', amount.toFixed(2)),
+    }));
+    facts['/paidEstimatedTaxesOrFromLastYear'] = wrap('Boolean', input.federalEstimatedPayments.length > 0);
+    if (input.federalEstimatedPayments.length > 0) {
+      for (const [name, value] of Object.entries(estimatedPaymentsAssumedAnswers)) {
+        facts[`/${name}`] = wrap('Boolean', value);
+      }
+    }
+  }
+  if (input.returnFiledAndPaidDate !== undefined) {
+    facts['/returnFiledAndPaidDate'] = wrap('Day', { date: input.returnFiledAndPaidDate });
+  }
   addCollection(facts, '/mortgages', input.mortgages ?? [], (mortgage) => ({
     interest: wrap('Dollar', mortgage.interest.toFixed(2)),
     points: wrap('Dollar', mortgage.points.toFixed(2)),
@@ -220,5 +236,16 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
   });
   facts['/priorShortTermCapitalLoss'] = wrap('Dollar', (input.carryoverIn?.shortTermCapitalLoss ?? 0).toFixed(2));
   facts['/priorLongTermCapitalLoss'] = wrap('Dollar', (input.carryoverIn?.longTermCapitalLoss ?? 0).toFixed(2));
+  for (const field of ['priorYearTax', 'priorYearAgi'] as const) {
+    const value = input.carryoverIn?.[field];
+    if (value !== undefined) facts[`/${field}`] = wrap('Dollar', value.toFixed(2));
+  }
+  const { priorYearReturn, citizenOrResidentAllPriorYear } = input.carryoverIn ?? {};
+  if (priorYearReturn !== undefined) {
+    facts['/priorYearReturnFiledFullYear'] = wrap('Boolean', priorYearReturn === 'filedFullYear');
+  }
+  if (citizenOrResidentAllPriorYear !== undefined) {
+    facts['/citizenOrResidentAllPriorYear'] = wrap('Boolean', citizenOrResidentAllPriorYear);
+  }
   return facts;
 }

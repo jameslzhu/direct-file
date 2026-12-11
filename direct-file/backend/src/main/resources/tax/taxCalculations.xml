@@ -3642,7 +3642,7 @@
       <Name>Tax less non-refundable credits</Name>
       <Description>Tentative tax minus non-refundable tax credits as reported on line 22 of Form
         1040.</Description>
-      <Export mef="true" />
+      <Export mef="true" downstreamFacts="true" />
       <ExportZero />
 
       <Derived>
@@ -3703,7 +3703,7 @@
     <Fact path="/form1099Withholding">
       <Name>Form 1099 withholding</Name>
       <Description>Federal income tax withheld on Forms 1099, as reported on line 25b of Form 1040.</Description>
-      <Export mef="true" />
+      <Export mef="true" downstreamFacts="true" />
 
       <Derived>
         <Add>
@@ -3817,7 +3817,7 @@
     <Fact path="/totalOtherPaymentsRefundableCredits">
       <Name>Total other payments and refundable credits</Name>
       <Description>Total other payments and refundable credits as reported on line 32 of Form 1040.</Description>
-      <Export mef="true" />
+      <Export mef="true" downstreamFacts="true" />
 
       <Derived>
         <Round>

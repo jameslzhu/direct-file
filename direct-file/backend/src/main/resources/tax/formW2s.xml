@@ -6439,10 +6439,18 @@
       <Export downstreamFacts="true" mef="true" />
       <Derived>
         <Round>
-          <CollectionSum>
-            <Dependency path="/formW2s/*/federalWithholding" />
-          </CollectionSum>
+          <Dependency path="/formW2WithholdingUnrounded" />
         </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/formW2WithholdingUnrounded">
+      <Description>Total federal withholding from W-2 box 2 before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <CollectionSum>
+          <Dependency path="/formW2s/*/federalWithholding" />
+        </CollectionSum>
       </Derived>
     </Fact>
 
