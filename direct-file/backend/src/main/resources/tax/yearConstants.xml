@@ -969,5 +969,104 @@
         <Dollar>191950</Dollar>
       </Derived>
     </Fact>
+
+    <Fact path="/scheduleATaxYearStart">
+      <Description>Start of the calendar year for determining when state estimated taxes were paid.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Day>2024-01-01</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleATaxYearEnd">
+      <Description>End of the calendar year for determining when state estimated taxes were paid.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Day>2024-12-31</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saltDeductionMaximum">
+      <Description>Schedule A line 5e cap before any phase-down. https://www.irs.gov/pub/irs-prior/i1040sca--2024.pdf</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>10000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saltDeductionMinimumCap">
+      <Description>Schedule A line 5e floor on the maximum deduction. TY2024 uses a fixed cap.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>10000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saltDeductionPhaseDownThreshold">
+      <Description>Unused in TY2024 because the phase-down rate is zero.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saltDeductionPhaseDownThresholdMfs">
+      <Description>Unused in TY2024 because the phase-down rate is zero.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleASaltPhaseDownRate">
+      <Description>TY2024 has no SALT cap phase-down.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Rational>0/1</Rational>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleACharityFloorRateNumerator">
+      <Description>TY2024 has no cash charitable deduction floor.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Int>0</Int>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleAItemizedLimitRateNumerator">
+      <Description>TY2024 has no 37% bracket itemized deduction limit.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Int>0</Int>
+      </Derived>
+    </Fact>
+
+    <Fact path="/nonItemizerCharityLimitSingle">
+      <Description>TY2024 has no charitable deduction for non-itemizers.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/nonItemizerCharityLimitMfj">
+      <Description>TY2024 has no charitable deduction for non-itemizers.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2024</TaxYear>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
   </Facts>
 </FactDictionaryModule>

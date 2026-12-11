@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { loadDictionary } from './dictionary.js';
 import { explain, maxExplainDepth } from './explain.js';
 import type { ExplainNode } from './explain.js';
-import { buildGraph, concretePaths, evaluateKnockouts, readFact } from './graph.js';
+import { buildGraph, concretePaths, evaluateKnockouts, readFact, validateScheduleAScope } from './graph.js';
 import type { FactGraph } from './graph.js';
 import { answerDefaults, parseReturn } from './input/schema.js';
 import type { AnswerName } from './input/schema.js';
@@ -48,7 +48,9 @@ function loadPersisterReturn(file: string, writeError: (line: string) => void): 
 
 function loadGraph(file: string, writeError: (line: string) => void) {
   const { taxYear, facts } = loadPersisterReturn(file, writeError);
-  return buildGraph(loadDictionary({ taxYear }), { ...facts, ...headlessScopeFacts });
+  const graph = buildGraph(loadDictionary({ taxYear }), { ...facts, ...headlessScopeFacts });
+  validateScheduleAScope(graph);
+  return graph;
 }
 
 function warnAboutLotTerms(graph: FactGraph, writeError: (line: string) => void): void {

@@ -1,6 +1,6 @@
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { loadDictionary } from '../dictionary.js';
-import { buildGraph, readFact } from '../graph.js';
+import { buildGraph, readFact, validateScheduleAScope } from '../graph.js';
 import { requireSupportedTaxYear } from '../taxYear.js';
 import type { TaxYear } from '../taxYear.js';
 import { toPersister } from './toPersister.js';
@@ -12,7 +12,14 @@ export interface W2Input {
   socialSecurityWages: number;
   medicareWages: number;
   medicareWithheld: number;
+  stateWithholding?: number;
 }
+
+type StateEstimatedPayment = { date: string; amount: number };
+type Mortgage = { interest: number; points: number; outstandingPrincipal: number; originationDate: string };
+type CharitableCash = { organization: string; amount: number; type: 'public' | 'daf' };
+
+export const scheduleATaxInputs = ['priorYearStateBalancePaid', 'realEstateTaxes', 'personalPropertyTaxes'] as const;
 
 export const interestBoxFacts = {
   interest: 'writable1099Amount',
@@ -97,6 +104,12 @@ export interface ReturnInput {
   form1099Bs?: Form1099B[];
   otherSales?: SaleLot[];
   carryoverIn?: CapitalLosses;
+  stateEstimatedPayments?: StateEstimatedPayment[];
+  priorYearStateBalancePaid?: number;
+  realEstateTaxes?: number;
+  personalPropertyTaxes?: number;
+  mortgages?: Mortgage[];
+  charitableCash?: CharitableCash[];
   answers?: Partial<Record<Exclude<AnswerName, 'wasK12Educators'>, boolean>> & {
     wasK12Educators?: 'neither' | 'tpDid';
   };
@@ -127,6 +140,10 @@ function amount(node: unknown, field: string): number {
   }
   if (node.value > maxAmount) throw new Error(`${field} must be at most 100,000,000,000`);
   return node.value;
+}
+
+function optionalAmount(entry: ReturnType<typeof mapping>, field: string, path: string): number {
+  return entry.has(field) ? amount(entry.get(field, true), path) : 0;
 }
 
 function sequence<T>(node: unknown, path: string, parseItem: (item: unknown, path: string) => T): T[] {
@@ -262,7 +279,8 @@ export function parseReturn(yamlText: string): ReturnInput {
 
   const input = mapping(document.contents, '', [
     'taxYear', 'filingStatus', 'filer', 'w2s', 'form1099Ints', 'form1099Divs',
-    'form1099Bs', 'otherSales', 'carryoverIn', 'answers',
+    'form1099Bs', 'otherSales', 'carryoverIn', 'answers', ...scheduleATaxInputs,
+    'stateEstimatedPayments', 'mortgages', 'charitableCash',
   ]);
   const yearNode = input.get('taxYear', true);
   const taxYear = requireSupportedTaxYear(isScalar(yearNode) ? yearNode.value : undefined);
@@ -288,6 +306,7 @@ export function parseReturn(yamlText: string): ReturnInput {
     const path = `w2s[${index}]`;
     const w2 = mapping(entry, path, [
       'employer', 'wages', 'federalWithholding', 'socialSecurityWages', 'medicareWages', 'medicareWithheld',
+      'stateWithholding',
     ]);
     const employer = w2.get('employer');
     if (typeof employer !== 'string' || employer.trim() === '') {
@@ -304,9 +323,51 @@ export function parseReturn(yamlText: string): ReturnInput {
       socialSecurityWages: amount(w2.get('socialSecurityWages', true), `${path}.socialSecurityWages`),
       medicareWages,
       medicareWithheld,
+      ...(w2.has('stateWithholding') && {
+        stateWithholding: amount(w2.get('stateWithholding', true), `${path}.stateWithholding`),
+      }),
     };
   });
 
+  const stateEstimatedPayments = input.has('stateEstimatedPayments')
+    ? sequence(input.get('stateEstimatedPayments', true), 'stateEstimatedPayments', (item, path) => {
+      const entry = mapping(item, path, ['date', 'amount']);
+      return {
+        date: calendarDate(entry.get('date'), `${path}.date`),
+        amount: amount(entry.get('amount', true), `${path}.amount`),
+      };
+    })
+    : [];
+  const mortgages = input.has('mortgages')
+    ? sequence(input.get('mortgages', true), 'mortgages', (item, path) => {
+      const entry = mapping(item, path, [
+        'interest', 'points', 'outstandingPrincipal', 'originationDate', 'mortgageInsurancePremiums',
+      ]);
+      if (optionalAmount(entry, 'mortgageInsurancePremiums', `${path}.mortgageInsurancePremiums`) > 0) {
+        throw new Error(`${path}.mortgageInsurancePremiums: Schedule A line 8d not supported`);
+      }
+      const originationDate = calendarDate(entry.get('originationDate'), `${path}.originationDate`);
+      if (originationDate > `${taxYear}-12-31`) throw new Error(`${path}.originationDate is after the tax year`);
+      return {
+        originationDate,
+        interest: optionalAmount(entry, 'interest', `${path}.interest`),
+        points: optionalAmount(entry, 'points', `${path}.points`),
+        outstandingPrincipal: amount(entry.get('outstandingPrincipal', true), `${path}.outstandingPrincipal`),
+      };
+    })
+    : [];
+  const charitableCash = input.has('charitableCash')
+    ? sequence(input.get('charitableCash', true), 'charitableCash', (item, path): CharitableCash => {
+      const entry = mapping(item, path, ['organization', 'amount', 'type']);
+      const organization = entry.get('organization');
+      if (typeof organization !== 'string' || organization.trim() === '') {
+        throw new Error(`${path}.organization must be a nonempty string`);
+      }
+      const type = entry.get('type');
+      if (type !== 'public' && type !== 'daf') throw new Error(`${path}.type must be public or daf`);
+      return { organization, type, amount: amount(entry.get('amount', true), `${path}.amount`) };
+    })
+    : [];
   const form1099Bs = input.has('form1099Bs')
     ? sequence(input.get('form1099Bs', true), 'form1099Bs', (item, path) => {
       const entry = mapping(item, path, ['broker', 'lots']);
@@ -377,7 +438,17 @@ export function parseReturn(yamlText: string): ReturnInput {
   const result: ReturnInput = {
     taxYear, filingStatus, filer: { dateOfBirth, tin }, w2s, form1099Ints, form1099Divs,
     form1099Bs, otherSales, carryoverIn: capitalLosses, answers,
+    stateEstimatedPayments, mortgages, charitableCash,
   };
+  for (const field of scheduleATaxInputs) {
+    if (input.has(field)) result[field] = amount(input.get(field, true), field);
+  }
+  const inputGraph = () => buildGraph(loadDictionary({ taxYear }), toPersister(result));
+  let graph: ReturnType<typeof inputGraph> | undefined;
+  if (mortgages.length || charitableCash.length) {
+    graph = inputGraph();
+    validateScheduleAScope(graph);
+  }
   if (taxYear - date.getUTCFullYear() < 24) {
     const taxableInterest = form1099Ints.reduce((sum, form) =>
       sum + Math.round(form.interest * 100) + Math.round(form.treasuryInterest * 100), 0);
@@ -385,8 +456,7 @@ export function parseReturn(yamlText: string): ReturnInput {
     const hasCapitalIncome = form1099Bs.some(({ lots }) => lots.length > 0) || otherSales.length > 0 ||
       form1099Divs.some(({ capitalGainDistributions }) => capitalGainDistributions > 0);
     if (hasCapitalIncome || taxableInterest + ordinaryDividends > 0) {
-      const dictionary = loadDictionary({ taxYear });
-      const graph = buildGraph(dictionary, toPersister(result));
+      graph ??= inputGraph();
       const capitalIncome = readFact(graph, '/netCapitalGainOrLossBeforeRounding');
       if (!capitalIncome.complete) throw new Error('Incomplete capital income for Form 8615 check');
       const unearnedIncomeCents = taxableInterest + ordinaryDividends + Math.max(0, Math.round(Number(capitalIncome.value) * 100));

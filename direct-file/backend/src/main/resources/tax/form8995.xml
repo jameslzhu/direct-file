@@ -1,12 +1,13 @@
 <?xml-model href="./FactDictionaryModule.rng"?>
 <FactDictionaryModule>
   <!-- REIT-only computation for Forms 8995 and 8995-A.
-    https://www.irs.gov/pub/irs-dft/f8995--dft.pdf
     Business income, PTP income and loss carryforwards are outside scope.
     The active business minimum (2026 line 16) is zero, so line 17 equals line 15. -->
   <Facts>
     <Fact path="/form8995Line6">
-      <Description>Qualified REIT dividends from Forms 1099-DIV box 5, rounded after summation.</Description>
+      <Description>Qualified REIT dividends from Forms 1099-DIV box 5, rounded after summation.
+        https://www.irs.gov/pub/irs-dft/f8995--dft.pdf
+      </Description>
       <Derived>
         <Round>
           <Dependency module="dividends" path="/form1099DivSection199ADividends" />
@@ -106,6 +107,57 @@
           <Case>
             <When><True /></When>
             <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/itemizedQbiDeduction">
+      <Description>REIT-only QBI deduction if itemizing, using Schedule A before the 37% bracket limit. IRC §68(c).</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThan>
+                <Left>
+                  <Dependency path="/form8995Line10" />
+                </Left>
+                <Right>
+                  <Dollar>0</Dollar>
+                </Right>
+              </GreaterThan>
+            </When>
+            <Then>
+              <LesserOf>
+                <Dependency path="/form8995Line10" />
+                <Round>
+                  <Multiply>
+                    <GreaterOf>
+                      <Dollar>0</Dollar>
+                      <Subtract>
+                        <Minuend>
+                          <Dependency module="taxCalculations" path="/agi" />
+                        </Minuend>
+                        <Subtrahends>
+                          <Dependency module="scheduleA" path="/scheduleAItemizedWorksheetLine1" />
+                          <Dependency path="/form8995Line12" />
+                        </Subtrahends>
+                      </Subtract>
+                    </GreaterOf>
+                    <Rational>1/5</Rational>
+                  </Multiply>
+                </Round>
+              </LesserOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
           </Case>
         </Switch>
       </Derived>

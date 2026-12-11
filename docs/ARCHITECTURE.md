@@ -256,6 +256,30 @@ REIT dividends alone the result is the same. The engine just flags which
 form to file. Example: $300,000 wages and $10,000 of REIT dividends gives
 a $2,000 deduction and Form 8995-A.
 
+### Worked example: itemizing under 2026 rules (Schedule A)
+
+`tax/scheduleA.xml` builds Schedule A and the engine takes whichever is
+larger: itemized deductions, or the standard deduction plus the
+non-itemizer charitable deduction (line 12f).
+
+- **SALT.** State income tax actually paid in 2026 (W-2 box 17, estimated
+  payments made in 2026, last year's balance paid in 2026), plus property
+  taxes. The total is capped at $40,400. Above $505,000 of income the cap
+  shrinks by 30% of the excess, but never below $10,000. At $600,000 the
+  cap is $40,400 − 30% × $95,000 = $11,900.
+- **Charity.** Gifts count only above 0.5% of AGI (new for 2026). A
+  $5,000 gift at $300,000 AGI deducts $3,500.
+- **The 37% bracket.** When income tops $640,600, itemized deductions are
+  cut by 5.4% of the smaller of the itemized total and the excess.
+- **Line 12f.** A non-itemizer can deduct up to $1,000 of cash gifts to
+  public charities, but not gifts to a DAF. The IRS says to count it
+  when deciding whether to itemize, so the engine compares itemized
+  deductions against the standard deduction plus line 12f.
+
+Example: $300,000 wages, $50,000 of state and property tax, $20,000
+mortgage interest and $5,000 to charity. Itemized deductions are
+$40,400 + $20,000 + $3,500 = $63,900, and total tax is $52,908.
+
 ### How the XML reaches the engine (DF's path)
 
 1. `df-client-app/src/fact-dictionary/generate-src/xml-src` is a symlink to
