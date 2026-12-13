@@ -427,8 +427,12 @@ for 163 examples.
 
 Since M2, the figures on this filer's path live in the `yearConstants`
 module: `tax/yearConstants.xml` for TY2024, and
-`engine/years/2026/yearConstants.xml` for TY2026 (DECISIONS.md J9). The
-loader swaps in the overlay when a return says `taxYear: 2026`.
+`engine/years/2025/yearConstants.xml` and `engine/years/2026/yearConstants.xml`
+for TY2025 and TY2026 (DECISIONS.md J9). The loader swaps in the overlay
+matching the return's `taxYear`. Rules that start in 2026, such as the
+0.5% charitable floor and the 5.4% itemized limit, are switched off in
+earlier years by their constants (a rate of 0), not by year checks in
+the rules.
 In `docs/audits/m2-constants-inventory.md`, `STALE` marks overlay facts
 without a TY2026 source, while year-dependent literals outside
 `yearConstants` (the $300 educator expense limit, student-loan phaseouts,

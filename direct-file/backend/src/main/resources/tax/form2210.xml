@@ -702,27 +702,6 @@
       </Derived>
     </Fact>
 
-    <Fact path="/form2210Q4FilingExceptionDeadline">
-      <Description>Deadline to file the return and fully pay the balance for the fourth installment exception.</Description>
-      <Derived>
-        <Switch>
-          <Case>
-            <When>
-              <Equal>
-                <Left><Dependency module="yearConstants" path="/taxYear" /></Left>
-                <Right><Int>2026</Int></Right>
-              </Equal>
-            </When>
-            <Then><Day>2027-02-01</Day></Then>
-          </Case>
-          <Case>
-            <When><True /></When>
-            <Then><Day>2025-01-31</Day></Then>
-          </Case>
-        </Switch>
-      </Derived>
-    </Fact>
-
     <Fact path="/form2210Q4FilingException">
       <Description>The return was filed and the balance paid by the fourth installment exception deadline.</Description>
       <Derived>
@@ -730,7 +709,7 @@
           <IsComplete><Dependency path="/returnFiledAndPaidDate" /></IsComplete>
           <LessThanOrEqual>
             <Left><Dependency path="/returnFiledAndPaidDate" /></Left>
-            <Right><Dependency path="/form2210Q4FilingExceptionDeadline" /></Right>
+            <Right><Dependency module="yearConstants" path="/form2210Q4FilingExceptionDeadline" /></Right>
           </LessThanOrEqual>
         </All>
       </Derived>

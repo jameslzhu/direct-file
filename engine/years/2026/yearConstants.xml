@@ -1182,5 +1182,23 @@
         <Day>2027-01-15</Day>
       </Derived>
     </Fact>
+
+    <Fact path="/form2210Q4FilingExceptionDeadline">
+      <Description>Deadline to file and pay in full for the Form 2210 fourth installment exception.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Day>2027-02-01</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/educationDistributionTaxUsesLine5">
+      <Description>Whether Schedule 2 reports Form 5329 Part II tax on line 5.
+        2026 draft Form 5329, Part II. https://www.irs.gov/pub/irs-dft/f5329--dft.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <True />
+      </Derived>
+    </Fact>
   </Facts>
 </FactDictionaryModule>

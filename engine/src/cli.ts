@@ -15,7 +15,7 @@ import { answerDefaults, missingForm2210Inputs, missingPriorYearResidency, missi
 import type { AnswerName } from './input/schema.js';
 import { estimatedPaymentsAssumedAnswers, headlessScopeFacts, hsaAssumedAnswers, toPersisterReturn } from './input/toPersister.js';
 import type { PersisterReturn } from './input/toPersister.js';
-import { DEFAULT_TAX_YEAR, requireSupportedTaxYear } from './taxYear.js';
+import { DEFAULT_TAX_YEAR, requireSupportedTaxYear, schedule1ASeniorBirthDateCutoffs } from './taxYear.js';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -62,7 +62,7 @@ function loadPersisterReturn(file: string, writeError: (line: string) => void): 
 
 function graphForReturn({ taxYear, facts }: PersisterReturn) {
   const graph = buildGraph(loadDictionary({ taxYear }), { ...facts, ...headlessScopeFacts });
-  if (taxYear === 2026) {
+  if (schedule1ASeniorBirthDateCutoffs[taxYear]) {
     const senior = readFact(graph, '/primaryFiler/age65OrOlder');
     if (senior.complete && senior.value === 'true') {
       throw new Error('Schedule 1-A (OBBBA senior deduction) not supported yet');

@@ -39,10 +39,10 @@ describe('tax-year dictionary overlays', () => {
       .toThrow(/No fact dictionary XML files for taxYear 2026/);
   });
 
-  it('lists supported years when a return or dictionary asks for 2025', () => {
-    expect(SUPPORTED_TAX_YEARS).toEqual([2024, 2026]);
-    expect(() => parseReturn(yamlForYear(2025))).toThrow(/2024.*2026/);
-    expect(() => loadDictionary({ xmlDir, taxYear: 2025 })).toThrow(/2024.*2026/);
+  it('lists supported years when a return or dictionary asks for 2027', () => {
+    expect(SUPPORTED_TAX_YEARS).toEqual([2024, 2025, 2026]);
+    expect(() => parseReturn(yamlForYear(2027))).toThrow(/2024.*2025.*2026/);
+    expect(() => loadDictionary({ xmlDir, taxYear: 2027 })).toThrow(/2024.*2025.*2026/);
   });
 
   it('preserves TY2026 alongside the graph facts in the persister document', () => {

@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { XMLParser } from 'fast-xml-parser';
 import { factDependencyClosure } from '../src/closure.js';
 import { defaultXmlDir, getKnockoutChecks, loadDictionary } from '../src/dictionary.js';
+import { DEFAULT_TAX_YEAR, SUPPORTED_TAX_YEARS } from '../src/taxYear.js';
 
 const categories = ['rate-schedule', 'standard-deduction', 'hsa', 'payroll', 'credit', 'date', 'other'] as const;
-const staleMarker = 'STALE: TY2024 value, no TY2026 source yet';
-const ty2026Constants = new URL('../years/2026/yearConstants.xml', import.meta.url);
+const overlayYears = SUPPORTED_TAX_YEARS.filter((year) => year !== DEFAULT_TAX_YEAR);
 type Category = typeof categories[number];
 type LiteralType = 'Dollar' | 'Rational' | 'Int' | 'Day';
 
@@ -28,6 +28,7 @@ interface XmlNode {
 interface StaleFact {
   line: number;
   path: string;
+  status: string;
 }
 
 function isYearDependentUnmigrated({ file, path, value }: Literal): boolean {
@@ -80,8 +81,9 @@ function inspectModule(file: string, xml: string) {
         if (tag === 'Fact') {
           const factPath = node[':@']?.['@path'];
           const description = children.find((child: XmlNode) => 'Description' in child)?.Description as XmlNode[] | undefined;
-          if (factPath && description?.some((part) => part['#text']?.includes(staleMarker))) {
-            staleFacts.push({ line: position.line, path: factPath });
+          const status = description?.map((part) => part['#text'] ?? '').join('').match(/STALE:[^\r\n]*/)?.[0].trim();
+          if (factPath && status) {
+            staleFacts.push({ line: position.line, path: factPath, status });
           }
           visit(children, factPath);
           continue;
@@ -110,6 +112,9 @@ export function renderConstantsInventory(xmlDir = defaultXmlDir): string {
   const closure = factDependencyClosure(dictionary, [
     '/totalTax',
     '/flowIsKnockedOut',
+    // Outputs reported to the owner beyond total tax (estimated-tax safe harbor, carryovers).
+    '/form2210PenaltyApplies',
+    '/taxForNextYearForm2210Line8',
     ...getKnockoutChecks(dictionary).map(({ path }) => path),
   ]);
   const literals = readdirSync(xmlDir).filter((file) => file.endsWith('.xml')).sort()
@@ -131,13 +136,17 @@ export function renderConstantsInventory(xmlDir = defaultXmlDir): string {
     }
     lines.push('');
   }
-  const { staleFacts } = inspectModule('2026/yearConstants.xml', readFileSync(ty2026Constants, 'utf8'));
-  lines.push('## TY2026 stale facts', '', '| Location | Fact | Status |', '|---|---|---|');
-  for (const { line, path } of staleFacts) {
-    const source = `../../engine/years/2026/yearConstants.xml#L${line}`;
-    lines.push(`| [yearConstants.xml:${line}](${source}) | \`${path}\` | ${staleMarker} |`);
+  for (const year of overlayYears) {
+    const module = `${year}/yearConstants.xml`;
+    const constants = new URL(`../years/${module}`, import.meta.url);
+    const { staleFacts } = inspectModule(module, readFileSync(constants, 'utf8'));
+    lines.push(`## TY${year} stale facts`, '', '| Location | Fact | Status |', '|---|---|---|');
+    for (const { line, path, status } of staleFacts) {
+      const source = `../../engine/years/${module}#L${line}`;
+      lines.push(`| [yearConstants.xml:${line}](${source}) | \`${path}\` | ${status} |`);
+    }
+    lines.push('');
   }
-  lines.push('');
   return lines.join('\n');
 }
 
