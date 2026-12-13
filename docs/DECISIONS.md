@@ -217,6 +217,15 @@ The Medicare filter needs `NODE_OPTIONS=--max-old-space-size=8192` and
 left failing and unedited. The tax-logic baseline (the five suites in
 J7) and DF's dictionary checks remain the regression gates.
 
+### J15. OpenTaxSolver is built from source, not run from shipped binaries
+
+OTS 2025 (v23.07, sourceforge) ships prebuilt Linux binaries and full C
+source. The Makefile only compiles, so the solvers this harness uses are
+built with the system `cc` into `vendor-ots/ots-2025/built/`
+(gitignored, next to the download). The shipped binaries are never
+executed. The harness finds them through `OTS_BIN_DIR`. Tests skip
+cleanly when OTS is absent.
+
 ## Tax treatment decisions
 
 ### T2. Add amounts with cents and round once (review: pending; fixed in M3a)

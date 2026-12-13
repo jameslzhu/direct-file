@@ -73,3 +73,6 @@ sbom.json
 /vendor-ots/
 # Local linked worktrees
 /.worktrees/
+
+# OTS harness scratch runs
+/engine/.ots-tmp/

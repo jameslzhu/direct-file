@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stringify } from 'yaml';
+import { compareOts, oracleLimits } from '../ots/compare.js';
+import { runOts } from '../ots/runOts.js';
 import {
   charitableCarryoverFloorWarning, createCarryoverFile, describeExpiredCharity, expiredCharitableCarryovers,
   standardDeductionCarryoverWarning,
@@ -194,7 +196,39 @@ function reportScopeWarnings(graph: FactGraph, taxYear: number, writeError: (lin
   return firedScope.length > 0;
 }
 
-export function runCli([command, file, ...paths]: string[], writeLine = console.log, writeError = console.error): void {
+export function runCli([command, file, ...paths]: string[], writeLine = console.log, writeError = console.error): number | void {
+  if (command === 'ots-diff') {
+    if (!file || paths.length !== 0) throw new Error('Usage: tsx src/cli.ts ots-diff <scenario.yaml>');
+    const input = loadYamlInput(readFileSync(file, 'utf8'), writeError);
+    const { graph, taxYear } = graphForReturn(toPersisterReturn(input));
+    if (input.carryoverIn?.priorYearReturn) requireForm2210Inputs(graph, ['/form2210Line9']);
+    reportScopeWarnings(graph, taxYear, writeError);
+    const readAmount = (path: string) => {
+      const fact = readFact(graph, path);
+      if (!fact.complete || !/^-?\d+(?:\.\d+)?$/.test(fact.value)) return undefined;
+      return Number(fact.value);
+    };
+    const results = runOts(input, (path) => {
+      const value = readAmount(path);
+      if (value === undefined) throw new Error(`OTS input requires a numeric engine fact at ${path}`);
+      return value;
+    });
+    const { mapped, unmapped } = compareOts(results, readAmount);
+    const display = (value: number) => value.toFixed(2);
+    const displayValues = (values: number[]) => values.length ? values.map(display).join(', ') : 'missing';
+    writeLine('Form\tLine\tEngine fact\tEngine\tOTS\tTolerance\tResult');
+    for (const { form, line, path, engine, values, tolerance, matches } of mapped) {
+      writeLine([form, line, path, engine === undefined ? 'incomplete' : display(engine), displayValues(values),
+        display(tolerance), matches ? 'match' : 'mismatch'].join('\t'));
+    }
+    writeLine('\nUnmapped OTS lines\nForm\tLine\tOTS');
+    for (const { form, line, values } of unmapped) writeLine(`${form}\t${line}\t${displayValues(values)}`);
+    const mismatches = mapped.filter(({ matches }) => !matches).length;
+    writeLine(`\n${mapped.length - mismatches} matched, ${mismatches} mismatched, ${unmapped.length} unmapped`);
+    writeLine(`\nOracle limits\n${oracleLimits.join('\n')}`);
+    return mismatches ? 1 : 0;
+  }
+
   if (command === 'carryover') {
     if (!file || paths.length !== 0) throw new Error('Usage: tsx src/cli.ts carryover <return.yaml>');
     const input = loadYamlInput(readFileSync(file, 'utf8'), writeError);
@@ -252,7 +286,8 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    runCli(process.argv.slice(2));
+    const exitCode = runCli(process.argv.slice(2));
+    if (exitCode !== undefined) process.exitCode = exitCode;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

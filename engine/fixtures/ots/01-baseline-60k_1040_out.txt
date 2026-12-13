@@ -1,0 +1,24 @@
+Title:  US Federal 1040 Tax Form - 2025,	 v23.06, Sat Dec 12 18:37:30 2026
+ChkVirtNo X
+L1a = 60000.00
+L1b =   0.00
+L1c =   0.00
+L1d =   0.00
+L1e =   0.00
+L1f =   0.00
+L1g =   0.00
+L1h =   0.00
+L1h_type:
+L1i =   0.00
+L1z = 60000.00
+L2b =   0.00
+L3a =   0.00
+L3b =   0.00
+L4a =   0.00
+L11a = 60000.00		Adjusted Gross Income (AGI)
+L16 = 5075.00		Tax
+S3_6e =   0.00
+S3_6e =   0.00
+L24 = 5075.00		Total Tax
+L34 = 1925.00  Amount you Overpaid!!!
+Your1stName:

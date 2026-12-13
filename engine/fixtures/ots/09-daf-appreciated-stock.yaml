@@ -1,0 +1,21 @@
+taxYear: 2025
+filingStatus: single
+filer:
+  dateOfBirth: 1990-01-01
+  tin: "123456789"
+w2s:
+  - employer: Example Corp
+    wages: 100000
+    federalWithholding: 13000
+    socialSecurityWages: 100000
+    medicareWages: 100000
+    medicareWithheld: 1450
+charitableNoncash:
+  - organization: EXAMPLE FUND
+    type: daf
+    description: Example Corp publicly traded shares
+    dateAcquired: 2021-03-15
+    dateGiven: 2025-10-01
+    fairMarketValue: 45000
+    basis: 10000
+    publiclyTraded: true
