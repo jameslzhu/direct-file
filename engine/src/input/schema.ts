@@ -1,7 +1,7 @@
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { loadDictionary } from '../dictionary.js';
 import { buildGraph, readFact, validateHsaScope, validateScheduleAScope } from '../graph.js';
-import { requireSupportedTaxYear } from '../taxYear.js';
+import { DEFAULT_TAX_YEAR, requireSupportedTaxYear, schedule1ASeniorBirthDateCutoffs } from '../taxYear.js';
 import type { TaxYear } from '../taxYear.js';
 import { toPersister } from './toPersister.js';
 
@@ -443,12 +443,12 @@ function parseAnswers(node: unknown, taxYear: TaxYear, hasInterestReports: boole
       answers[name] = value;
     }
   }
-  if (taxYear === 2026) {
+  if (taxYear !== DEFAULT_TAX_YEAR) {
     if (answers.wasK12Educators === 'tpDid') {
-      throw new Error('answers.wasK12Educators: tpDid is not supported for 2026 yet');
+      throw new Error(`answers.wasK12Educators: tpDid is not supported for ${taxYear} yet`);
     }
     if (answers.hadStudentLoanInterestPayments === true) {
-      throw new Error('answers.hadStudentLoanInterestPayments: true is not supported for 2026 yet');
+      throw new Error(`answers.hadStudentLoanInterestPayments: true is not supported for ${taxYear} yet`);
     }
   }
   return answers;
@@ -654,7 +654,8 @@ export function parseReturn(yamlText: string): ReturnInput {
 
   const filer = mapping(input.get('filer', true), 'filer', ['dateOfBirth', 'tin']);
   const dateOfBirth = calendarDate(filer.get('dateOfBirth'), 'filer.dateOfBirth');
-  if (taxYear === 2026 && dateOfBirth < '1962-01-02') {
+  const seniorBirthDateCutoff = schedule1ASeniorBirthDateCutoffs[taxYear];
+  if (seniorBirthDateCutoff && dateOfBirth < seniorBirthDateCutoff) {
     throw new Error('Schedule 1-A (OBBBA senior deduction) not supported yet');
   }
   for (const field of schedule1AInputs) {

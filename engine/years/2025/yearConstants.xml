@@ -1,0 +1,1257 @@
+<?xml-model href="../../../direct-file/backend/src/main/resources/tax/FactDictionaryModule.rng"?>
+<FactDictionaryModule>
+  <Facts>
+    <Fact path="/defaultTaxDay">
+      <Name>Tax Day</Name>
+      <Description>TY2025 due date, April 15, 2026 (2025 Instructions for Form 1040, https://www.irs.gov/pub/irs-pdf/i1040gi.pdf).</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+
+      <Derived>
+        <Day>2026-04-15</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/resubmissionDeadline">
+      <Description>DF resubmission deadline: Tax Day + 5 days (same rule as TY2024 and TY2026).</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+
+      <Derived>
+        <Day>2026-04-20</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/massachusettsAndMaineDeadline">
+      <Description>TY2025 due date for MA/ME filers: April 15, 2026 (a Wednesday; Patriots' Day is April 20), per the 2025 Instructions for Form 1040.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Day>2026-04-15</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/taxYear">
+      <Name>Tax year</Name>
+      <Description>The calendar year of the return.</Description>
+      <Export downstreamFacts="true" mef="true" />
+      <TaxYear>2025</TaxYear>
+
+      <Derived>
+        <Int>2025</Int>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saversCreditOctDateForSameYearContribution">
+      <Name>Saver's Credit October Date</Name>
+      <Description>The day in October after which a distribution no longer affects the Saver's Credit.
+        2024 Form 8880 instructions, Line 4 (DF uses October 16 as the first day after the extended deadline). https://www.irs.gov/pub/irs-prior/f8880--2024.pdf
+        STALE: TY2024 value, no TY2025 source supplied
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Int>16</Int>
+      </Derived>
+    </Fact>
+
+    <Fact path="/hsaExcessContributionsPenalty">
+      <Description>Penalty for excess HSA contributions.
+        IRC §4973, statutory. https://uscode.house.gov/us/usc/t26/s4973/
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <String>6%</String>
+      </Derived>
+    </Fact>
+
+    <Fact path="/hsaSelfOnlyCoverageLimit">
+      <Description>Self-only coverage limit for HSA contributions.
+        Rev. Proc. 2024-25 §2.01. https://www.irs.gov/pub/irs-drop/rp-24-25.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>4300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/hsaFamilyCoverageLimit">
+      <Description>Family coverage limit for HSA contributions.
+        Rev. Proc. 2024-25 §2.01. https://www.irs.gov/pub/irs-drop/rp-24-25.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>8550</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/hsaOver55AdditionalCoverageLimit">
+      <Description>Additional HSA contribution limit for eligible filers age 55 or older.
+        IRC §223(b)(3)(B), statutory. https://uscode.house.gov/us/usc/t26/s223/
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>1000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/alaskaPfdAmount">
+      <Description>Total Alaska Permanent Fund payment.
+        Alaska Permanent Fund Dividend Division 2024 Annual Report, Dividend Amounts. https://pfd.alaska.gov/docs/permanentfunddividendlibraries/annual-reports/2024-pfd-annual-report.pdf
+        STALE: TY2024 value, no TY2025 source supplied
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Add>
+          <Dependency path="/alaskaPfdAmountDividendPortion" />
+          <Dependency path="/alaskaPfdAmountEnergyReliefPaymentPortion" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/alaskaPfdAmountDividendPortion">
+      <Description>Dividend portion of the Alaska Permanent Fund payment.
+        Alaska Permanent Fund Dividend Division 2024 Annual Report, Dividend Amounts. https://pfd.alaska.gov/docs/permanentfunddividendlibraries/annual-reports/2024-pfd-annual-report.pdf
+        STALE: TY2024 value, no TY2025 source supplied
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>1403.83</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/alaskaPfdAmountEnergyReliefPaymentPortion">
+      <Description>Energy relief portion of the Alaska Permanent Fund payment.
+        Alaska Permanent Fund Dividend Division 2024 Annual Report, Dividend Amounts. https://pfd.alaska.gov/docs/permanentfunddividendlibraries/annual-reports/2024-pfd-annual-report.pdf
+        STALE: TY2024 value, no TY2025 source supplied
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>298.17</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/hdhpMinAnnualDeductibleSelf">
+      <Description>HDHP minimum annual deductible for self-only coverage.
+        Rev. Proc. 2024-25 §2.01. https://www.irs.gov/pub/irs-drop/rp-24-25.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>1650</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/hdhpMinAnnualDeductibleFamily">
+      <Description>HDHP minimum annual deductible for family coverage.
+        Rev. Proc. 2024-25 §2.01. https://www.irs.gov/pub/irs-drop/rp-24-25.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>3300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/hdhpMaxOOPExpensesSelf">
+      <Description>HDHP maximum out-of-pocket expenses for self-only coverage.
+        Rev. Proc. 2024-25 §2.01. https://www.irs.gov/pub/irs-drop/rp-24-25.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>8300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/hdhpMaxOOPExpensesFamily">
+      <Description>HDHP maximum out-of-pocket expenses for family coverage.
+        Rev. Proc. 2024-25 §2.01. https://www.irs.gov/pub/irs-drop/rp-24-25.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>16600</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/hsaForm5498DueDate">
+      <Description>Placeholder: Form 5498-SA participant statement deadline for TY2025 (May 31, 2026 is a Sunday); not used by any rule. STALE: confirm.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+
+      <Derived>
+        <Day>2026-06-01</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/maxOasdiWagesOnMultipleW2sForOnePerson">
+      <Name>Maximum Social Security wages across W-2s for one person</Name>
+      <Description>Social Security wage base for one filer.
+        2025 Instructions for Form 1040, Schedule 3 line 11. https://www.irs.gov/pub/irs-pdf/i1040gi.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>176100</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfjBracket1Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 1 for married filing jointly and qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.01 Table 1. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>23850</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfjBracket2Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 2 for married filing jointly and qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.01 Table 1. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>96950</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfjBracket2BaseTax">
+      <Description>Tax at the start of ordinary bracket 2 for married filing jointly and qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.01 Table 1. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>2385</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfjBracket3Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 3 for married filing jointly and qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.01 Table 1. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>206700</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfjBracket3BaseTax">
+      <Description>Tax at the start of ordinary bracket 3 for married filing jointly and qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.01 Table 1. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>11157</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfjBracket4Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 4 for married filing jointly and qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.01 Table 1. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>394600</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfjBracket4BaseTax">
+      <Description>Tax at the start of ordinary bracket 4 for married filing jointly and qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.01 Table 1. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>35302</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfjBracket5Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 5 for married filing jointly and qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.01 Table 1. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>501050</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfjBracket5BaseTax">
+      <Description>Tax at the start of ordinary bracket 5 for married filing jointly and qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.01 Table 1. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>80398</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfjBracket6Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 6 for married filing jointly and qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.01 Table 1. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>751600</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfjBracket6BaseTax">
+      <Description>Tax at the start of ordinary bracket 6 for married filing jointly and qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.01 Table 1. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>114462</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfjBracket7BaseTax">
+      <Description>Tax at the start of ordinary bracket 7 for married filing jointly and qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.01 Table 1. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>202154.5</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateHohBracket1Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 1 for head of household.
+        Rev. Proc. 2024-40 §3.01 Table 2. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>17000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateHohBracket2Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 2 for head of household.
+        Rev. Proc. 2024-40 §3.01 Table 2. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>64850</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateHohBracket2BaseTax">
+      <Description>Tax at the start of ordinary bracket 2 for head of household.
+        Rev. Proc. 2024-40 §3.01 Table 2. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>1700</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateHohBracket3Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 3 for head of household.
+        Rev. Proc. 2024-40 §3.01 Table 2. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>103350</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateHohBracket3BaseTax">
+      <Description>Tax at the start of ordinary bracket 3 for head of household.
+        Rev. Proc. 2024-40 §3.01 Table 2. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>7442</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateHohBracket4Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 4 for head of household.
+        Rev. Proc. 2024-40 §3.01 Table 2. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>197300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateHohBracket4BaseTax">
+      <Description>Tax at the start of ordinary bracket 4 for head of household.
+        Rev. Proc. 2024-40 §3.01 Table 2. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>15912</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateHohBracket5Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 5 for head of household.
+        Rev. Proc. 2024-40 §3.01 Table 2. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>250500</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateHohBracket5BaseTax">
+      <Description>Tax at the start of ordinary bracket 5 for head of household.
+        Rev. Proc. 2024-40 §3.01 Table 2. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>38460</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateHohBracket6Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 6 for head of household.
+        Rev. Proc. 2024-40 §3.01 Table 2. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>626350</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateHohBracket6BaseTax">
+      <Description>Tax at the start of ordinary bracket 6 for head of household.
+        Rev. Proc. 2024-40 §3.01 Table 2. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>55484</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateHohBracket7BaseTax">
+      <Description>Tax at the start of ordinary bracket 7 for head of household.
+        Rev. Proc. 2024-40 §3.01 Table 2. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>187031.5</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateSingleBracket1Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 1 for single.
+        Rev. Proc. 2024-40 §3.01 Table 3. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>11925</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateSingleBracket2Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 2 for single.
+        Rev. Proc. 2024-40 §3.01 Table 3. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>48475</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateSingleBracket2BaseTax">
+      <Description>Tax at the start of ordinary bracket 2 for single.
+        Rev. Proc. 2024-40 §3.01 Table 3. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>1192.5</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateSingleBracket3Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 3 for single.
+        Rev. Proc. 2024-40 §3.01 Table 3. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>103350</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateSingleBracket3BaseTax">
+      <Description>Tax at the start of ordinary bracket 3 for single.
+        Rev. Proc. 2024-40 §3.01 Table 3. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>5578.5</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateSingleBracket4Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 4 for single.
+        Rev. Proc. 2024-40 §3.01 Table 3. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>197300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateSingleBracket4BaseTax">
+      <Description>Tax at the start of ordinary bracket 4 for single.
+        Rev. Proc. 2024-40 §3.01 Table 3. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>17651</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateSingleBracket5Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 5 for single.
+        Rev. Proc. 2024-40 §3.01 Table 3. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>250525</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateSingleBracket5BaseTax">
+      <Description>Tax at the start of ordinary bracket 5 for single.
+        Rev. Proc. 2024-40 §3.01 Table 3. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>40199</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateSingleBracket6Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 6 for single.
+        Rev. Proc. 2024-40 §3.01 Table 3. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>626350</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateSingleBracket6BaseTax">
+      <Description>Tax at the start of ordinary bracket 6 for single.
+        Rev. Proc. 2024-40 §3.01 Table 3. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>57231</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateSingleBracket7BaseTax">
+      <Description>Tax at the start of ordinary bracket 7 for single.
+        Rev. Proc. 2024-40 §3.01 Table 3. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>188769.75</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfsBracket1Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 1 for married filing separately.
+        Rev. Proc. 2024-40 §3.01 Table 4. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>11925</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfsBracket2Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 2 for married filing separately.
+        Rev. Proc. 2024-40 §3.01 Table 4. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>48475</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfsBracket2BaseTax">
+      <Description>Tax at the start of ordinary bracket 2 for married filing separately.
+        Rev. Proc. 2024-40 §3.01 Table 4. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>1192.5</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfsBracket3Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 3 for married filing separately.
+        Rev. Proc. 2024-40 §3.01 Table 4. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>103350</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfsBracket3BaseTax">
+      <Description>Tax at the start of ordinary bracket 3 for married filing separately.
+        Rev. Proc. 2024-40 §3.01 Table 4. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>5578.5</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfsBracket4Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 4 for married filing separately.
+        Rev. Proc. 2024-40 §3.01 Table 4. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>197300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfsBracket4BaseTax">
+      <Description>Tax at the start of ordinary bracket 4 for married filing separately.
+        Rev. Proc. 2024-40 §3.01 Table 4. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>17651</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfsBracket5Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 5 for married filing separately.
+        Rev. Proc. 2024-40 §3.01 Table 4. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>250525</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfsBracket5BaseTax">
+      <Description>Tax at the start of ordinary bracket 5 for married filing separately.
+        Rev. Proc. 2024-40 §3.01 Table 4. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>40199</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfsBracket6Ceiling">
+      <Description>Upper taxable income limit of ordinary bracket 6 for married filing separately.
+        Rev. Proc. 2024-40 §3.01 Table 4. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>375800</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfsBracket6BaseTax">
+      <Description>Tax at the start of ordinary bracket 6 for married filing separately.
+        Rev. Proc. 2024-40 §3.01 Table 4. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>57231</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/ordinaryRateMfsBracket7BaseTax">
+      <Description>Tax at the start of ordinary bracket 7 for married filing separately.
+        Rev. Proc. 2024-40 §3.01 Table 4. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>101077.25</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/standardDeductionSingle">
+      <Description>Standard deduction for single and married filing separately.
+        2025 Instructions for Form 1040, Line 12e. https://www.irs.gov/pub/irs-pdf/i1040gi.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>15750</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/standardDeductionMfj">
+      <Description>Standard deduction for married filing jointly and qualifying surviving spouse.
+        2025 Instructions for Form 1040, Line 12e. https://www.irs.gov/pub/irs-pdf/i1040gi.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>31500</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/standardDeductionHoh">
+      <Description>Standard deduction for head of household.
+        2025 Instructions for Form 1040, Line 12e. https://www.irs.gov/pub/irs-pdf/i1040gi.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>23625</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/additionalStandardDeductionUnmarried">
+      <Description>Additional deduction per age or blindness qualification for unmarried filers who are not qualifying surviving spouses.
+        Rev. Proc. 2024-40 §3.15. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>2000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/additionalStandardDeductionMarried">
+      <Description>Additional deduction per age or blindness qualification for married filers and qualifying surviving spouses.
+        Rev. Proc. 2024-40 §3.15. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>1600</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/dependentStandardDeductionMinimum">
+      <Description>Minimum standard deduction for a filer who can be claimed as a dependent.
+        Rev. Proc. 2024-40 §3.15. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>1350</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/dependentStandardDeductionEarnedIncomeAddOn">
+      <Description>Amount added to earned income when calculating the standard deduction for a dependent.
+        Rev. Proc. 2024-40 §3.15. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>450</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgZeroRateMaxSingle">
+      <Description>Maximum taxable income for the 0% capital gains rate, single.
+        Rev. Proc. 2024-40 §3.03. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>48350</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgZeroRateMaxMfj">
+      <Description>Maximum taxable income for the 0% capital gains rate, married filing jointly or qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.03. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>96700</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgZeroRateMaxMfs">
+      <Description>Maximum taxable income for the 0% capital gains rate, married filing separately.
+        Rev. Proc. 2024-40 §3.03. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>48350</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgZeroRateMaxHoh">
+      <Description>Maximum taxable income for the 0% capital gains rate, head of household.
+        Rev. Proc. 2024-40 §3.03. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>64750</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgFifteenRateMaxSingle">
+      <Description>Maximum taxable income for the 15% capital gains rate, single.
+        Rev. Proc. 2024-40 §3.03. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>533400</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgFifteenRateMaxMfj">
+      <Description>Maximum taxable income for the 15% capital gains rate, married filing jointly or qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.03. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>600050</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgFifteenRateMaxMfs">
+      <Description>Maximum taxable income for the 15% capital gains rate, married filing separately.
+        Rev. Proc. 2024-40 §3.03. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>300000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qdcgFifteenRateMaxHoh">
+      <Description>Maximum taxable income for the 15% capital gains rate, head of household.
+        Rev. Proc. 2024-40 §3.03. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>566700</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form8615UnearnedIncomeThreshold">
+      <Description>Unearned income threshold for Form 8615.
+        2025 Instructions for Form 1040, Line 16, Form 8615. https://www.irs.gov/pub/irs-pdf/i1040gi.pdf
+      </Description>
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>2700</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/foreignTaxCreditDeMinimisSingle">
+      <Description>De minimis foreign tax credit election limit for an individual under IRC §904(j), statutory, not indexed.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Dollar>300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossLimit">
+      <Description>Net capital loss deduction limit. IRC section 1211(b)(1).</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Dollar>3000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/capitalLossLimitMfs">
+      <Description>Net capital loss deduction limit for married filing separately. IRC section 1211(b)(1).</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Dollar>1500</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qbiThresholdSingle">
+      <Description>Form 8995 taxable income threshold for single (All Other Returns).
+        Rev. Proc. 2024-40 §3.27. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+
+      <Derived>
+        <Dollar>197300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qbiThresholdMfs">
+      <Description>Form 8995 taxable income threshold for married filing separately (Married Individuals Filing Separate Returns).
+        Rev. Proc. 2024-40 §3.27. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+
+      <Derived>
+        <Dollar>197300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qbiThresholdMfj">
+      <Description>Form 8995 taxable income threshold for married filing jointly (Married Individuals Filing Joint Returns).
+        Rev. Proc. 2024-40 §3.27. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+
+      <Derived>
+        <Dollar>394600</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qbiThresholdHoh">
+      <Description>Form 8995 taxable income threshold for head of household (All Other Returns).
+        Rev. Proc. 2024-40 §3.27. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+
+      <Derived>
+        <Dollar>197300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/qbiThresholdQss">
+      <Description>Form 8995 taxable income threshold for qualifying surviving spouse: the "All Other Returns" amount, since QSS is not a joint return (only MFJ gets the joint threshold).
+        Rev. Proc. 2024-40 §3.27. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+
+      <Derived>
+        <Dollar>197300</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleATaxYearStart">
+      <Description>Start of the calendar year for determining when state estimated taxes were paid.
+        Calendar year of the return.
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Day>2025-01-01</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleATaxYearEnd">
+      <Description>End of the calendar year for determining when state estimated taxes were paid.
+        Calendar year of the return.
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Day>2025-12-31</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saltDeductionMaximum">
+      <Description>Schedule A line 5e cap before any phase-down.
+        2025 Instructions for Schedule A, State and Local Tax Deduction Limitation Worksheet. https://www.irs.gov/pub/irs-pdf/i1040sca.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>40000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saltDeductionMinimumCap">
+      <Description>Schedule A line 5e floor on the maximum deduction.
+        2025 Instructions for Schedule A, State and Local Tax Deduction Limitation Worksheet. https://www.irs.gov/pub/irs-pdf/i1040sca.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>10000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saltDeductionPhaseDownThreshold">
+      <Description>SALT limitation worksheet line 5.
+        2025 Instructions for Schedule A, State and Local Tax Deduction Limitation Worksheet. https://www.irs.gov/pub/irs-pdf/i1040sca.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>500000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/saltDeductionPhaseDownThresholdMfs">
+      <Description>SALT limitation worksheet line 5 for married filing separately.
+        2025 Instructions for Schedule A, State and Local Tax Deduction Limitation Worksheet. https://www.irs.gov/pub/irs-pdf/i1040sca.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>250000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleASaltPhaseDownRate">
+      <Description>SALT limitation worksheet line 7.
+        2025 Instructions for Schedule A, State and Local Tax Deduction Limitation Worksheet. https://www.irs.gov/pub/irs-pdf/i1040sca.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Rational>3/10</Rational>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleACharityFloorRateNumerator">
+      <Description>No 0.5% charitable floor before 2026 (the floor applies to tax years beginning after 2025; 2025 Instructions for Schedule A have none), so the rate numerator is 0.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Int>0</Int>
+      </Derived>
+    </Fact>
+
+    <Fact path="/scheduleAItemizedLimitRateNumerator">
+      <Description>No 2/37 (5.4%) itemized deduction limit before 2026 (OBBBA §68 as amended applies to tax years beginning after 2025; 2025 Instructions for Schedule A have none), so the rate numerator is 0.</Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Int>0</Int>
+      </Derived>
+    </Fact>
+
+    <Fact path="/nonItemizerCharityLimitSingle">
+      <Description>Form 1040 line 12f maximum except for joint filers. This deduction begins in TY2026.
+        2025 Instructions for Form 1040, Line 12. https://www.irs.gov/pub/irs-pdf/i1040gi.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/nonItemizerCharityLimitMfj">
+      <Description>Form 1040 line 12f maximum for joint filers. This deduction begins in TY2026.
+        2025 Instructions for Form 1040, Line 12. https://www.irs.gov/pub/irs-pdf/i1040gi.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionSingleOrHoh">
+      <Description>AMT exemption for single or head of household.
+        Rev. Proc. 2024-40 §3.11. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>88100</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionJoint">
+      <Description>AMT exemption for married filing jointly or qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.11. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>137000</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionMfs">
+      <Description>AMT exemption for married filing separately.
+        Rev. Proc. 2024-40 §3.11. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>68500</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionPhaseoutJoint">
+      <Description>AMT exemption phaseout threshold for married filing jointly or qualifying surviving spouse.
+        Rev. Proc. 2024-40 §3.11. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>1252700</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionPhaseoutOther">
+      <Description>AMT exemption phaseout threshold for other filing statuses.
+        Rev. Proc. 2024-40 §3.11. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>626350</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtExemptionPhaseoutRate">
+      <Description>Fraction of AMTI above the threshold that reduces the exemption under IRC §55(d)(3).
+        Rev. Proc. 2024-40 §3.11. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Rational>1/4</Rational>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtRateBreakpointMfs">
+      <Description>Amount where the AMT rate changes from 26 to 28 percent for married filing separately.
+        Rev. Proc. 2024-40 §3.11. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>119550</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/amtRateBreakpointOther">
+      <Description>Amount where the AMT rate changes from 26 to 28 percent for other filing statuses.
+        Rev. Proc. 2024-40 §3.11. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <TaxYear>2025</TaxYear>
+      <Derived>
+        <Dollar>239100</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q1DueDate">
+      <Description>Form 2210 regular method installment 1 due date.
+        2025 Instructions for Form 2210, Line 11 and the weekend and holiday rule. https://www.irs.gov/instructions/i2210
+      </Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Day>2025-04-15</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q2DueDate">
+      <Description>Form 2210 regular method installment 2 due date.
+        2025 Instructions for Form 2210, Line 11 and the weekend and holiday rule. https://www.irs.gov/instructions/i2210
+      </Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Day>2025-06-16</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q3DueDate">
+      <Description>Form 2210 regular method installment 3 due date.
+        2025 Instructions for Form 2210, Line 11 and the weekend and holiday rule. https://www.irs.gov/instructions/i2210
+      </Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Day>2025-09-15</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q4DueDate">
+      <Description>Form 2210 regular method installment 4 due date.
+        2025 Instructions for Form 2210, Line 11 and the weekend and holiday rule. https://www.irs.gov/instructions/i2210
+      </Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Day>2026-01-15</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q4FilingExceptionDeadline">
+      <Description>TY2025 Form 2210 fourth-installment exception: file and pay by January 31, 2026 (TY2025 Instructions for Form 2210, line 11); January 31, 2026 is a Saturday, so the weekend rule moves it to Monday, February 2, 2026.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Day>2026-02-02</Day>
+      </Derived>
+    </Fact>
+
+    <Fact path="/educationDistributionTaxUsesLine5">
+      <Description>Whether Schedule 2 reports Form 5329 Part II tax on line 5.
+        2025 Schedule 2, line 8. https://www.irs.gov/pub/irs-prior/f1040s2--2025.pdf
+      </Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <False />
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

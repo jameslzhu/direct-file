@@ -27,7 +27,7 @@
       <Derived>
         <Switch>
           <Case>
-            <When><Dependency path="/educationDistributionTaxUsesLine5" /></When>
+            <When><Dependency module="yearConstants" path="/educationDistributionTaxUsesLine5" /></When>
             <Then><Dependency module="form1099Q" path="/form5329Line8" /></Then>
           </Case>
           <Case>
@@ -51,7 +51,7 @@
       <Derived>
         <Switch>
           <Case>
-            <When><Not><Dependency path="/educationDistributionTaxUsesLine5" /></Not></When>
+            <When><Not><Dependency module="yearConstants" path="/educationDistributionTaxUsesLine5" /></Not></When>
             <Then><Dependency module="form1099Q" path="/form5329Line8" /></Then>
           </Case>
           <Case>
@@ -59,16 +59,6 @@
             <Then><Dollar>0</Dollar></Then>
           </Case>
         </Switch>
-      </Derived>
-    </Fact>
-
-    <Fact path="/educationDistributionTaxUsesLine5">
-      <Description>Schedule 2 moved the additional tax from line 8 to line 5 in 2026.</Description>
-      <Derived>
-        <GreaterThanOrEqual>
-          <Left><Dependency module="yearConstants" path="/taxYear" /></Left>
-          <Right><Int>2026</Int></Right>
-        </GreaterThanOrEqual>
       </Derived>
     </Fact>
 

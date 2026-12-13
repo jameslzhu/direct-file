@@ -570,8 +570,6 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [filers.xml:352](../../direct-file/backend/src/main/resources/tax/filers.xml#L352) | `/filers/*/dateOfBirth` | Day | `2024-01-01` | Yes |
 | [filers.xml:3394](../../direct-file/backend/src/main/resources/tax/filers.xml#L3394) | `/secondaryFilerDateOfDeath` | Day | `2025-01-01` | Yes |
 | [form1099Rs.xml:3343](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L3343) | `/form1099Rs/*/writableDateOfPayment` | Day | `2025-01-01` | Yes |
-| [form2210.xml:716](../../direct-file/backend/src/main/resources/tax/form2210.xml#L716) | `/form2210Q4FilingExceptionDeadline` | Day | `2027-02-01` | No |
-| [form2210.xml:720](../../direct-file/backend/src/main/resources/tax/form2210.xml#L720) | `/form2210Q4FilingExceptionDeadline` | Day | `2025-01-31` | No |
 | [imported.xml:56](../../direct-file/backend/src/main/resources/tax/imported.xml#L56) | `/importedPrimaryFilerDateOfBirth` | Day | `2024-01-01` | No |
 | [scheduleA.xml:473](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L473) | `/mortgages/*/principalBeforeCutoff` | Day | `2017-12-16` | No |
 | [scheduleA.xml:504](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L504) | `/mortgages/*/principalFromCutoff` | Day | `2017-12-16` | No |
@@ -582,10 +580,11 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [yearConstants.xml:198](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L198) | `/hsaForm5498DueDate` | Day | `2025-06-02` | No |
 | [yearConstants.xml:978](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L978) | `/scheduleATaxYearStart` | Day | `2024-01-01` | Yes |
 | [yearConstants.xml:987](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L987) | `/scheduleATaxYearEnd` | Day | `2024-12-31` | Yes |
-| [yearConstants.xml:1149](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L1149) | `/form2210Q1DueDate` | Day | `2024-04-15` | No |
-| [yearConstants.xml:1157](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L1157) | `/form2210Q2DueDate` | Day | `2024-06-17` | No |
-| [yearConstants.xml:1165](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L1165) | `/form2210Q3DueDate` | Day | `2024-09-16` | No |
-| [yearConstants.xml:1173](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L1173) | `/form2210Q4DueDate` | Day | `2025-01-15` | No |
+| [yearConstants.xml:1149](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L1149) | `/form2210Q1DueDate` | Day | `2024-04-15` | Yes |
+| [yearConstants.xml:1157](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L1157) | `/form2210Q2DueDate` | Day | `2024-06-17` | Yes |
+| [yearConstants.xml:1165](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L1165) | `/form2210Q3DueDate` | Day | `2024-09-16` | Yes |
+| [yearConstants.xml:1173](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L1173) | `/form2210Q4DueDate` | Day | `2025-01-15` | Yes |
+| [yearConstants.xml:1181](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L1181) | `/form2210Q4FilingExceptionDeadline` | Day | `2025-01-31` | Yes |
 
 ## other
 
@@ -690,20 +689,19 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [form1099Rs.xml:2525](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L2525) | `/form1099Rs/*/writablePayerStateNumber` | Int | `16` | No |
 | [form1099Rs.xml:2645](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L2645) | `/form1099Rs/*/writableLocality` | Int | `20` | No |
 | [form1099Rs.xml:3384](../../direct-file/backend/src/main/resources/tax/form1099Rs.xml#L3384) | `/form1099Rs/*/writableAccountNumber` | Int | `30` | No |
-| [form2210.xml:87](../../direct-file/backend/src/main/resources/tax/form2210.xml#L87) | `/form2210Line5` | Int | `90` | No |
-| [form2210.xml:91](../../direct-file/backend/src/main/resources/tax/form2210.xml#L91) | `/form2210Line5` | Int | `100` | No |
-| [form2210.xml:146](../../direct-file/backend/src/main/resources/tax/form2210.xml#L146) | `/form2210Line8` | Int | `110` | No |
-| [form2210.xml:150](../../direct-file/backend/src/main/resources/tax/form2210.xml#L150) | `/form2210Line8` | Int | `100` | No |
-| [form2210.xml:156](../../direct-file/backend/src/main/resources/tax/form2210.xml#L156) | `/form2210Line8` | Int | `100` | No |
-| [form2210.xml:201](../../direct-file/backend/src/main/resources/tax/form2210.xml#L201) | `/form2210MeetsTaxMinimum` | Dollar | `1000` | No |
-| [form2210.xml:205](../../direct-file/backend/src/main/resources/tax/form2210.xml#L205) | `/form2210MeetsTaxMinimum` | Dollar | `1000` | No |
-| [form2210.xml:217](../../direct-file/backend/src/main/resources/tax/form2210.xml#L217) | `/form2210PriorYearAgiThreshold` | Dollar | `75000` | No |
-| [form2210.xml:221](../../direct-file/backend/src/main/resources/tax/form2210.xml#L221) | `/form2210PriorYearAgiThreshold` | Dollar | `150000` | No |
-| [form2210.xml:279](../../direct-file/backend/src/main/resources/tax/form2210.xml#L279) | `/form2210Installment` | Int | `100` | No |
-| [form2210.xml:282](../../direct-file/backend/src/main/resources/tax/form2210.xml#L282) | `/form2210Installment` | Int | `4` | No |
-| [form2210.xml:286](../../direct-file/backend/src/main/resources/tax/form2210.xml#L286) | `/form2210Installment` | Int | `100` | No |
-| [form2210.xml:303](../../direct-file/backend/src/main/resources/tax/form2210.xml#L303) | `/form2210QuarterlyWithholding` | Int | `4` | No |
-| [form2210.xml:713](../../direct-file/backend/src/main/resources/tax/form2210.xml#L713) | `/form2210Q4FilingExceptionDeadline` | Int | `2026` | No |
+| [form2210.xml:87](../../direct-file/backend/src/main/resources/tax/form2210.xml#L87) | `/form2210Line5` | Int | `90` | Yes |
+| [form2210.xml:91](../../direct-file/backend/src/main/resources/tax/form2210.xml#L91) | `/form2210Line5` | Int | `100` | Yes |
+| [form2210.xml:146](../../direct-file/backend/src/main/resources/tax/form2210.xml#L146) | `/form2210Line8` | Int | `110` | Yes |
+| [form2210.xml:150](../../direct-file/backend/src/main/resources/tax/form2210.xml#L150) | `/form2210Line8` | Int | `100` | Yes |
+| [form2210.xml:156](../../direct-file/backend/src/main/resources/tax/form2210.xml#L156) | `/form2210Line8` | Int | `100` | Yes |
+| [form2210.xml:201](../../direct-file/backend/src/main/resources/tax/form2210.xml#L201) | `/form2210MeetsTaxMinimum` | Dollar | `1000` | Yes |
+| [form2210.xml:205](../../direct-file/backend/src/main/resources/tax/form2210.xml#L205) | `/form2210MeetsTaxMinimum` | Dollar | `1000` | Yes |
+| [form2210.xml:217](../../direct-file/backend/src/main/resources/tax/form2210.xml#L217) | `/form2210PriorYearAgiThreshold` | Dollar | `75000` | Yes |
+| [form2210.xml:221](../../direct-file/backend/src/main/resources/tax/form2210.xml#L221) | `/form2210PriorYearAgiThreshold` | Dollar | `150000` | Yes |
+| [form2210.xml:279](../../direct-file/backend/src/main/resources/tax/form2210.xml#L279) | `/form2210Installment` | Int | `100` | Yes |
+| [form2210.xml:282](../../direct-file/backend/src/main/resources/tax/form2210.xml#L282) | `/form2210Installment` | Int | `4` | Yes |
+| [form2210.xml:286](../../direct-file/backend/src/main/resources/tax/form2210.xml#L286) | `/form2210Installment` | Int | `100` | Yes |
+| [form2210.xml:303](../../direct-file/backend/src/main/resources/tax/form2210.xml#L303) | `/form2210QuarterlyWithholding` | Int | `4` | Yes |
 | [form6251.xml:533](../../direct-file/backend/src/main/resources/tax/form6251.xml#L533) | `/form6251Line18` | Rational | `28/100` | Yes |
 | [form6251.xml:539](../../direct-file/backend/src/main/resources/tax/form6251.xml#L539) | `/form6251Line18` | Rational | `2/100` | Yes |
 | [form6251.xml:552](../../direct-file/backend/src/main/resources/tax/form6251.xml#L552) | `/form6251Line18` | Rational | `26/100` | Yes |
@@ -779,7 +777,6 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [paymentMethod.xml:361](../../direct-file/backend/src/main/resources/tax/paymentMethod.xml#L361) | `/xmlHasUltimateBankAccount` | Int | `4` | No |
 | [refundPrefs.xml:108](../../direct-file/backend/src/main/resources/tax/refundPrefs.xml#L108) | `/thirdPartyDesigneeFullName` | Int | `35` | Yes |
 | [refundPrefs.xml:328](../../direct-file/backend/src/main/resources/tax/refundPrefs.xml#L328) | `/presidentalCampaignDesignationAmount` | Dollar | `3` | Yes |
-| [schedule2.xml:70](../../direct-file/backend/src/main/resources/tax/schedule2.xml#L70) | `/educationDistributionTaxUsesLine5` | Int | `2026` | Yes |
 | [scheduleA.xml:307](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L307) | `/scheduleASaltFloor` | Int | `2` | Yes |
 | [scheduleA.xml:347](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L347) | `/scheduleASaltEffectiveCap` | Int | `2` | Yes |
 | [scheduleA.xml:589](../../direct-file/backend/src/main/resources/tax/scheduleA.xml#L589) | `/scheduleAMortgageLimitExceeded` | Dollar | `1000000` | No |
@@ -856,6 +853,16 @@ Generated from the base tax XML. The static dependency closure covers `/totalTax
 | [yearConstants.xml:1123](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L1123) | `/amtExemptionPhaseoutRate` | Rational | `1/4` | Yes |
 | [yearConstants.xml:1132](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L1132) | `/amtRateBreakpointMfs` | Dollar | `116300` | Yes |
 | [yearConstants.xml:1141](../../direct-file/backend/src/main/resources/tax/yearConstants.xml#L1141) | `/amtRateBreakpointOther` | Dollar | `232600` | Yes |
+
+## TY2025 stale facts
+
+| Location | Fact | Status |
+|---|---|---|
+| [yearConstants.xml:45](../../engine/years/2025/yearConstants.xml#L45) | `/saversCreditOctDateForSameYearContribution` | STALE: TY2024 value, no TY2025 source supplied |
+| [yearConstants.xml:102](../../engine/years/2025/yearConstants.xml#L102) | `/alaskaPfdAmount` | STALE: TY2024 value, no TY2025 source supplied |
+| [yearConstants.xml:117](../../engine/years/2025/yearConstants.xml#L117) | `/alaskaPfdAmountDividendPortion` | STALE: TY2024 value, no TY2025 source supplied |
+| [yearConstants.xml:129](../../engine/years/2025/yearConstants.xml#L129) | `/alaskaPfdAmountEnergyReliefPaymentPortion` | STALE: TY2024 value, no TY2025 source supplied |
+| [yearConstants.xml:185](../../engine/years/2025/yearConstants.xml#L185) | `/hsaForm5498DueDate` | STALE: confirm. |
 
 ## TY2026 stale facts
 

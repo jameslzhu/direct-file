@@ -180,6 +180,22 @@ federalEstimatedPayments:
     expect(value(graph, '/form2210PenaltyApplies')).toBe(penalty);
   });
 
+  it.each([
+    ['2026-02-02', 'false'],
+    ['2026-02-03', 'true'],
+  ])('applies the TY2025 fourth-installment filing exception on %s (Jan 31, 2026 is a Saturday)', (date, penalty) => {
+    const ty2025 = baseline.replace(/taxYear: 2026/, 'taxYear: 2025');
+    const graph = buildGraph(loadDictionary({ taxYear: 2025 }), toPersister(parseReturn(ty2025 + `returnFiledAndPaidDate: ${date}
+federalEstimatedPayments:
+  - { date: 2025-04-15, amount: 1312.88 }
+  - { date: 2025-06-16, amount: 1312.88 }
+`)));
+    // Required installment 95,251.50 / 4 = 23,812.88 (90% of 105,835); withholding 22,950 per quarter.
+    // Overpayments 450 -> 900 -> 37.12 carry forward; Q4 22,987.12 leaves 825.76 short.
+    expect(installments(graph, 17)).toEqual(['0.00', '0.00', '0.00', '825.76']);
+    expect(value(graph, '/form2210PenaltyApplies')).toBe(penalty);
+  });
+
   it('keeps the earlier installment penalty when a return is filed and paid by the exception deadline', () => {
     const graph = graphFor(baseline + 'returnFiledAndPaidDate: 2027-02-01\n');
     expect(value(graph, '/form2210PenaltyApplies')).toBe('true');
