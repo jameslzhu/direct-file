@@ -17,6 +17,16 @@ export function standardDeductionCarryoverWarning(graph: FactGraph): string | un
   }
 }
 
+export function charitableCarryoverFloorWarning(graph: FactGraph): string | undefined {
+  const applied = charityCategories.some((category) => {
+    const disallowed = readFact(graph, `/charityCarryoverFloorDisallowed${capitalize(category)}`);
+    return disallowed.complete && Number(disallowed.value) > 0;
+  });
+  if (applied) {
+    return 'Warning: unconfirmed behavior (T13): the 0.5% floor was applied to charitable carryovers; revisit when the 2026 Pub 526 is published';
+  }
+}
+
 function capitalize(category: string): string {
   return category[0].toUpperCase() + category.slice(1);
 }
@@ -44,15 +54,18 @@ export function createCarryoverFile(input: ReturnInput, graph: FactGraph): Carry
   const entries = (input.carryoverIn?.charitable ?? []).filter((entry) =>
     isEligibleCharitableCarryover(entry, taxYear)
   ).sort((a, b) => a.contributionYear - b.contributionYear);
+  const floorTreatment = readFact(graph, '/charityCarriesFloorDisallowance');
+  const carriesFloor = floorTreatment.complete && floorTreatment.value === 'true';
 
   for (const category of charityCategories) {
     const suffix = capitalize(category);
-    // The graph determines the deductible total. Spend it on the oldest eligible gifts first.
-    let remainingDeduction = requiredCents(graph, `/charityCarryoverAllowed${suffix}`);
+    // Use the oldest gifts first. When floor disallowance is lost, remove it along with the deduction.
+    let consumed = requiredCents(graph, `/charityCarryoverAllowed${suffix}`);
+    if (carriesFloor) consumed -= requiredCents(graph, `/charityCarryoverFloorDisallowed${suffix}`);
     for (const entry of entries.filter((gift) => gift.category === category)) {
       const cents = Math.round(entry.amount * 100);
-      const used = Math.min(cents, remainingDeduction);
-      remainingDeduction -= used;
+      const used = Math.min(cents, consumed);
+      consumed -= used;
       if (cents === used) continue;
       const remainder = { ...entry, amount: (cents - used) / 100 };
       if (taxYear - entry.contributionYear === charitableCarryoverYears) {

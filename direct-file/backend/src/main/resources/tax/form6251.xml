@@ -105,16 +105,46 @@
       </Derived>
     </Fact>
 
+    <Fact path="/form6251Line3">
+      <Description>Provisionally reverse the section 68 itemized deduction reduction for AMT under section 56(b)(1)(F).</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="taxCalculations" path="/wantsStandardDeduction" />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Subtract>
+                <Minuend><Dollar>0</Dollar></Minuend>
+                <Subtrahends>
+                  <Dependency module="scheduleA" path="/scheduleAItemizedWorksheetLine8" />
+                </Subtrahends>
+              </Subtract>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
     <!-- The headless schema supports single filers only. Before enabling married filing separately,
       implement the line 4 add-back in the draft TY2026 Form 6251 instructions: 50% of AMTI above
       $640,200, capped at $70,100. For TY2024 the threshold is $875,950 and the cap is $66,650. -->
     <Fact path="/form6251Line4">
-      <Description>Alternative minimum taxable income. Other line 2 and 3 adjustments are outside scope.</Description>
+      <Description>Alternative minimum taxable income after the supported adjustments on lines 2 and 3.</Description>
       <Derived>
         <Add>
           <Dependency path="/form6251Line1b" />
           <Dependency path="/form6251Line2a" />
           <Dependency path="/form6251Line2g" />
+          <Dependency path="/form6251Line3" />
         </Add>
       </Derived>
     </Fact>

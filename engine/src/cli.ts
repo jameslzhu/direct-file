@@ -3,7 +3,8 @@ import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stringify } from 'yaml';
 import {
-  createCarryoverFile, describeExpiredCharity, expiredCharitableCarryovers, standardDeductionCarryoverWarning,
+  charitableCarryoverFloorWarning, createCarryoverFile, describeExpiredCharity, expiredCharitableCarryovers,
+  standardDeductionCarryoverWarning,
 } from './carryover.js';
 import { loadDictionary } from './dictionary.js';
 import { explain, maxExplainDepth } from './explain.js';
@@ -156,6 +157,12 @@ function reportScopeWarnings(graph: FactGraph, taxYear: number, writeError: (lin
   warnAboutTraditionalIraBasis(graph, writeError);
   const standardWarning = standardDeductionCarryoverWarning(graph);
   if (standardWarning) writeError(standardWarning);
+  const charityFloorWarning = charitableCarryoverFloorWarning(graph);
+  if (charityFloorWarning) writeError(charityFloorWarning);
+  const amtAdjustment = readFact(graph, '/form6251Line3');
+  if (amtAdjustment.complete && Number(amtAdjustment.value) !== 0) {
+    writeError('Warning: unconfirmed behavior (T12): AMT reverses the 5.4% itemized cut (§56(b)(1)(F)) on Form 6251 line 3; revisit when the final 2026 Form 6251 instructions are published');
+  }
   const { fired, unresolved } = evaluateKnockouts(graph);
   const amt = readFact(graph, '/form6251Line11');
   const owesAmt = amt.complete && Number(amt.value) > 0;

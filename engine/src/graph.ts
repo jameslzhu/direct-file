@@ -88,10 +88,6 @@ export function buildGraph(dictionary: FactDictionary, persisterFacts: Record<st
         throw new Error(`${path}: expired charitable carryover from ${contributionYear.value} for tax year ${taxYear}`);
       }
     }
-    const floorRate = readFact(graph, '/scheduleACharityFloorRateNumerator');
-    if (floorRate.complete && Number(floorRate.value) > 0) {
-      throw new Error('charitable carryover applied in a 0.5%-floor year (TY2026+): needs owner decision T13');
-    }
     const standard = readFact(graph, '/wantsStandardDeduction');
     if (!standard.complete) throw new Error('Incomplete deduction choice for charitable carryover');
     if (standard.value === 'true') {
