@@ -1514,7 +1514,7 @@
 
     <!-- Apply the worksheet floor once and allocate the same reduction in statutory order. -->
     <Fact path="/scheduleALine14">
-      <Description>Deductible charitable carryover from prior years in a year without the floor.</Description>
+      <Description>Charitable carryover from prior years allowed by the AGI limits, before the floor.</Description>
       <Derived>
         <Add>
           <Dependency path="/charityCarryoverAllowedCash60" />
@@ -1625,6 +1625,36 @@
       </Derived>
     </Fact>
 
+    <Fact path="/charityCarryoverFloorDisallowedCapitalGain30">
+      <Description>Floor disallowance attributed to carryovers after giving priority to current gifts in this category.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/charityCarryoverAllowedCapitalGain30" />
+          <Dependency path="/charityFloorDisallowedCapitalGain30" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityCarryoverFloorDisallowedOther50">
+      <Description>Floor disallowance attributed to carryovers after giving priority to current gifts in this category.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/charityCarryoverAllowedOther50" />
+          <Dependency path="/charityFloorDisallowedOther50" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/charityCarryoverFloorDisallowedCash60">
+      <Description>Floor disallowance attributed to carryovers after giving priority to current gifts in this category.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/charityCarryoverAllowedCash60" />
+          <Dependency path="/charityFloorDisallowedCash60" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
     <Fact path="/scheduleALine11">
       <Description>Cash gifts allowed after the AGI limit, before the floor.</Description>
       <Derived>
@@ -1650,7 +1680,7 @@
     </Fact>
 
     <Fact path="/charityHasAgiLimitExcess">
-      <Description>Whether any category has an AGI-limit carryover for the year under section 170(d)(1)(C)(i), before applying the floor.</Description>
+      <Description>Whether current-year contributions exceed the AGI limits under section 170(d)(1)(C)(i), before applying the floor.</Description>
       <Derived>
         <GreaterThan>
           <Left>
@@ -1688,7 +1718,10 @@
             <Then>
               <Add>
                 <Dependency path="/charityWorksheet2Line31" />
-                <Dependency path="/charityFloorDisallowedCapitalGain30" />
+                <Subtract>
+                  <Minuend><Dependency path="/charityFloorDisallowedCapitalGain30" /></Minuend>
+                  <Subtrahends><Dependency path="/charityCarryoverFloorDisallowedCapitalGain30" /></Subtrahends>
+                </Subtract>
               </Add>
             </Then>
           </Case>
@@ -1713,7 +1746,10 @@
             <Then>
               <Add>
                 <Dependency path="/charityWorksheet2Line18" />
-                <Dependency path="/charityFloorDisallowedOther50" />
+                <Subtract>
+                  <Minuend><Dependency path="/charityFloorDisallowedOther50" /></Minuend>
+                  <Subtrahends><Dependency path="/charityCarryoverFloorDisallowedOther50" /></Subtrahends>
+                </Subtract>
               </Add>
             </Then>
           </Case>
@@ -1738,7 +1774,10 @@
             <Then>
               <Add>
                 <Dependency path="/charityWorksheet2Line14" />
-                <Dependency path="/charityFloorDisallowedCash60" />
+                <Subtract>
+                  <Minuend><Dependency path="/charityFloorDisallowedCash60" /></Minuend>
+                  <Subtrahends><Dependency path="/charityCarryoverFloorDisallowedCash60" /></Subtrahends>
+                </Subtract>
               </Add>
             </Then>
           </Case>
@@ -2017,6 +2056,7 @@
 
     <Fact path="/scheduleAItemizedWorksheetLine8">
       <Description>Exact whole-dollar itemized deduction reduction at 5.4% for TY2026.</Description>
+      <Export downstreamFacts="true" />
       <Derived>
         <Switch>
           <Case>

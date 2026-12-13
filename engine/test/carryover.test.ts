@@ -10,6 +10,7 @@ import type { CarryoverFile, CharitableCarryover } from '../src/input/schema.js'
 const base = parse(readFileSync(new URL('../fixtures/synthetic/single-w2-60k.yaml', import.meta.url), 'utf8'));
 const gift = (amount: number, contributionYear = 2022): CharitableCarryover =>
   ({ category: 'capitalGain30', contributionYear, amount });
+const floorWarning = 'Warning: unconfirmed behavior (T13): the 0.5% floor was applied to charitable carryovers; revisit when the 2026 Pub 526 is published';
 const stock = {
   organization: 'Example Donor Fund', type: 'daf', description: 'Example shares',
   dateAcquired: '2020-11-15', dateGiven: '2026-11-15', fairMarketValue: 120000, basis: 20000, publiclyTraded: true,
@@ -78,12 +79,98 @@ describe('carryover files', () => {
       ...withWages(2026, 130000),
       carryoverIn: { ...output, fromTaxYear: 2025, charitable: [gift(31500, 2025)] },
     };
-    expect(() => run('eval', synthetic, '/scheduleDLine6'))
-      .toThrow('charitable carryover applied in a 0.5%-floor year (TY2026+): needs owner decision T13');
+    expect(run('eval', synthetic, '/scheduleDLine6').stderr).toContain(floorWarning);
     synthetic.carryoverIn.charitable = [];
     expect(run('eval', synthetic, '/scheduleDLine6', '/priorYearAgi', '/form2210Line8').stdout).toEqual([
       '/scheduleDLine6\t5000.00', '/priorYearAgi\t300000.00', '/form2210Line8\t38047.90',
     ]);
+  });
+
+  it('T13 applies the floor to a carryover and drops the floor amount when there is no AGI-limit excess', () => {
+    const wages = withWages(2026, 300000);
+    const input = {
+      ...wages, realEstateTaxes: 20000,
+      w2s: [{ ...wages.w2s[0], stateWithholding: 30000 }],
+      carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, charitable: [gift(31500, 2025)] },
+    };
+    const { stdout, stderr } = run('eval', input, '/scheduleALine15', '/totalTax');
+    expect(stdout).toEqual(['/scheduleALine15\t30000.00', '/totalTax\t50828.00']);
+    expect(stderr).toContain(floorWarning);
+    const exported = run('carryover', input);
+    expect(exported.stderr).toContain(floorWarning);
+    expect(parse(exported.stdout.join('\n')).charitable).toEqual([]);
+  });
+
+  it('T13 preserves contribution years for floor amounts when current gifts exceed their AGI limit', () => {
+    const input = {
+      ...withWages(2026, 300000), realEstateTaxes: 20000,
+      charitableNoncash: [{ ...stock, fairMarketValue: 60000, basis: 60000 }],
+      carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, charitable: [
+        { category: 'cash60', amount: 10000, contributionYear: 2025 },
+        { category: 'cash60', amount: 150000, contributionYear: 2021 },
+      ] },
+    };
+    expect(run('eval', input, '/scheduleALine15').stdout).toEqual(['/scheduleALine15\t158500.00']);
+    const exported = exportCarryover(input);
+    // The other50 gift exceeds its limit by $60,000. The $1,500 cash floor falls on the 2025
+    // carryover because the deduction uses the 2021 cash first and then the 2025 cash.
+    expect(exported.charitable).toEqual([
+      { category: 'cash60', amount: 1500, contributionYear: 2025 },
+      { category: 'other50', amount: 60000, contributionYear: 2026 },
+    ]);
+    expect(exported.notes).toEqual([]);
+  });
+
+  it('T13 loses the floor amount when only a prior-year carryover exceeds the AGI limit', () => {
+    const input = {
+      ...withWages(2026, 300000),
+      carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, charitable: [
+        gift(100000, 2025), { category: 'cash60', amount: 90000, contributionYear: 2025 },
+      ] },
+    };
+    // Worksheet 2 line 28 is $150,000 (line 26) less $90,000 (line 27), or $60,000.
+    // Line 30 is the least of that $60,000 room, the $90,000 cap on line 29, and the $100,000 carryover.
+    // The $1,500 floor leaves $58,500 deductible. Lines 14, 18, and 31 are zero, so the floor
+    // amount is also consumed. The 2025 balance is $100,000 - $58,500 - $1,500 = $40,000.
+    expect(run('eval', input,
+      '/charityWorksheet2Line26', '/charityWorksheet2Line27', '/charityWorksheet2Line28',
+      '/charityWorksheet2Line29', '/charityWorksheet2Line30', '/charityCarryoverFloorDisallowedCapitalGain30',
+      '/charityWorksheet2Line14', '/charityWorksheet2Line18', '/charityWorksheet2Line31').stdout).toEqual([
+      '/charityWorksheet2Line26\t150000.00', '/charityWorksheet2Line27\t90000.00', '/charityWorksheet2Line28\t60000.00',
+      '/charityWorksheet2Line29\t90000.00', '/charityWorksheet2Line30\t60000.00', '/charityCarryoverFloorDisallowedCapitalGain30\t1500.00',
+      '/charityWorksheet2Line14\t0.00', '/charityWorksheet2Line18\t0.00', '/charityWorksheet2Line31\t0.00',
+    ]);
+    expect(exportCarryover(input).charitable).toEqual([gift(40000, 2025)]);
+  });
+
+  it('T13 exports no current-year cash carryover when only an expiring cash carryover exceeds the limit', () => {
+    const input = {
+      ...withWages(2026, 300000),
+      carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, charitable: [
+        { category: 'cash60', amount: 190000, contributionYear: 2021 },
+      ] },
+    };
+    const exported = exportCarryover(input);
+    expect(exported.charitable).toEqual([]);
+    expect(exported.notes).toEqual(['Expired charitable carryover: cash60, contribution year 2021, $10000.00']);
+  });
+
+  it.each([
+    ['lands on a carryover in the same category', [], true, '1500.00'],
+    ['is absorbed by a current gift in an earlier category', [{ ...stock, fairMarketValue: 2000, basis: 500 }], false, '0.00'],
+  ] as const)('T13 reports the floor warning when the floor %s', (_label, charitableNoncash, warns, disallowed) => {
+    const input = {
+      ...withWages(2026, 300000),
+      charitableCash: [{ organization: 'Example Charity', amount: 20000, type: 'public' }],
+      charitableNoncash,
+      carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, charitable: [
+        { category: 'cash60', amount: 5000, contributionYear: 2025 },
+      ] },
+    };
+    const evaluated = run('eval', input, '/charityCarryoverFloorDisallowedCash60');
+    expect(evaluated.stdout).toEqual([`/charityCarryoverFloorDisallowedCash60\t${disallowed}`]);
+    expect(evaluated.stderr.includes(floorWarning)).toBe(warns);
+    expect(run('carryover', input).stderr.includes(floorWarning)).toBe(warns);
   });
 
   it.each([

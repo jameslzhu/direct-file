@@ -90,13 +90,39 @@ const itemizingProbe = returnWithWages(150_000,
   '    stateWithholding: 5000\nmortgages: [{ interest: 10000, outstandingPrincipal: 300000, originationDate: 2020-01-01 }]\n' +
   bondDividends(50_000));
 const electionWarning = 'Warning: AMT is due; electing to itemize (electToItemize: true) may lower total tax — compare both';
+const itemizedCutWarning = 'Warning: unconfirmed behavior (T12): AMT reverses the 5.4% itemized cut (§56(b)(1)(F)) on Form 6251 line 3; revisit when the final 2026 Form 6251 instructions are published';
+
+function highWageReturn(statements = '') {
+  return returnWithWages(800_000, '    stateWithholding: 30000\nrealEstateTaxes: 20000\n' + statements)
+    .replace('socialSecurityWages: 60000', 'socialSecurityWages: 184500')
+    .replace('medicareWages: 60000', 'medicareWages: 800000')
+    .replace('medicareWithheld: 870', 'medicareWithheld: 11600');
+}
+
+const itemizedCutProbe = highWageReturn(
+  'charitableCash: [{ organization: Example Charity, amount: 20000, type: public }]\n' + bondDividends(300_000),
+);
+
+function run(command: string, yaml: string, ...facts: string[]) {
+  const directory = mkdtempSync(join(tmpdir(), 'engine-amt-'));
+  try {
+    const path = join(directory, 'return.yaml');
+    writeFileSync(path, yaml);
+    const stdout: string[] = [];
+    const stderr: string[] = [];
+    runCli([command, path, ...facts], (line) => stdout.push(line), (line) => stderr.push(line));
+    return { stdout, stderr };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
 
 it.each([
   {
     name: 'compares deductions when the election is absent',
     yaml: itemizingProbe,
     outputs: {
-      wantsStandardDeduction: 'true', form6251Line11: '3840.00', totalTax: '28574.00',
+      wantsStandardDeduction: 'true', form6251Line3: '0.00', form6251Line11: '3840.00', totalTax: '28574.00',
     },
     warnings: [electionWarning],
   },
@@ -111,28 +137,48 @@ it.each([
     warnings: [],
   },
   {
+    name: 'T12 reverses the itemized deduction reduction for AMT',
+    yaml: itemizedCutProbe,
+    outputs: {
+      scheduleAItemizedWorksheetLine8: '1404.00', form6251Line3: '-1404.00', form6251Line4: '1084000.00',
+      form6251Line7: '298630.00', form6251Line11: '55773.00', totalTax: '304030.00',
+    },
+    warnings: [itemizedCutWarning],
+  },
+  {
+    name: 'T12 leaves line 3 zero for a high-AGI standard-deduction return',
+    yaml: highWageReturn(),
+    outputs: {
+      scheduleALine7: '10000.00', standardDeduction: '16100.00',
+      wantsStandardDeduction: 'true', form6251Line3: '0.00',
+    },
+    warnings: [],
+  },
+  {
+    name: 'T12 leaves line 3 zero for a TY2024 itemizer',
+    yaml: returnWithWages(60_000, '    stateWithholding: 5000\nrealEstateTaxes: 5000\n' +
+      'mortgages: [{ interest: 10000, outstandingPrincipal: 300000, originationDate: 2020-01-01 }]\n')
+      .replace('taxYear: 2026', 'taxYear: 2024'),
+    outputs: { wantsStandardDeduction: 'false', form6251Line3: '0.00' },
+    warnings: [],
+  },
+  {
     name: 'completes total tax with AMT when the Saver’s Credit is zero',
     yaml: returnWithWages(5_000, bondDividends(100_000)),
     outputs: { form6251Line11: '3874.00', totalTax: '3874.00' },
     warnings: [],
   },
 ])('eval $name', ({ yaml, outputs, warnings }) => {
-  const directory = mkdtempSync(join(tmpdir(), 'engine-amt-'));
-  try {
-    const path = join(directory, 'return.yaml');
-    writeFileSync(path, yaml);
-    const facts = Object.entries(outputs).map(([fact, value]) => [`/${fact}`, value]);
-    const actual: string[] = [];
-    const stderr: string[] = [];
-    runCli(['eval', path, ...facts.map(([fact]) => fact)],
-      (line) => actual.push(line), (line) => stderr.push(line));
+  const facts = Object.entries(outputs).map(([fact, value]) => [`/${fact}`, value]);
+  const { stdout, stderr } = run('eval', yaml, ...facts.map(([fact]) => fact));
+  expect(stdout).toEqual(facts.map(([fact, value]) => `${fact}\t${value}`));
+  expect(stderr.filter((line) => line === electionWarning || line.includes('unconfirmed behavior (T12)') ||
+    line.startsWith('Warning: /totalTax is incomplete')))
+    .toEqual(warnings);
+});
 
-    expect(actual).toEqual(facts.map(([fact, value]) => `${fact}\t${value}`));
-    expect(stderr.filter((line) => line === electionWarning || line.startsWith('Warning: /totalTax is incomplete')))
-      .toEqual(warnings);
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+it('T12 warns when exporting the itemizer’s carryover file', () => {
+  expect(run('carryover', itemizedCutProbe).stderr).toContain(itemizedCutWarning);
 });
 
 it.each([

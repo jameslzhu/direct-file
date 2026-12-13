@@ -401,7 +401,11 @@ computes the carryover and warns.
 - **Follow the draft form.** Where the plan's transcription differed from
   the 2026 draft Form 6251, the draft wins: line 10 subtracts Schedule 3
   line 1, and the line 7a trigger is the capital-gain-distributions box.
-- **§68 and AMT, unresolved.** The draft takes line 1a after the 5.4%
+- **§68 and AMT: owner guess (2026-12-12), revisit spring 2027.** AMT
+  switches the 5.4% itemized cut off (the historical §56(b)(1)(F) rule):
+  Form 6251 line 3 subtracts the Itemized Deduction Worksheet reduction,
+  and `eval` warns "unconfirmed behavior (T12)" when it is nonzero.
+  Earlier note (superseded by the guess above): the draft takes line 1a after the 5.4%
   itemized limit (§68) and line 2a as Schedule A line 7. Historically
   §56(b)(1)(F) switched §68 off for AMT, and pre-2018 forms added the
   reduction back. Neither the 2026 draft form nor its instructions
@@ -437,7 +441,7 @@ not be subject to tax under section 1411 on the distribution". The line
 pins NIIT at 0 for the 529 example. The same rule covers HSA and
 Archer MSA distributions.
 
-### T13. Does the 0.5% floor apply again to charitable carryovers? (owner decision needed)
+### T13. Does the 0.5% floor apply again to charitable carryovers? (owner guess 2026-12-12; revisit spring 2027)
 
 Carryovers from earlier years are deducted in later years, oldest first,
 within each category's AGI limits (Pub 526). From 2026 on, the 0.5%
@@ -446,8 +450,32 @@ deducted in 2027 counts toward that year's floor (reduced again), or was
 already floored in its own year, isn't settled by the statute text
 reviewed here, and the 2026 Pub 526 isn't published.
 
-Until decided, the engine applies carryovers in years without the floor
-(TY2024 and earlier) and errors in floor years: "charitable carryover
+**Supporting text.** The draft Charitable Contribution Limitation
+Worksheet (2026 draft Schedule A instructions) adds Schedule A line 14
+(carryovers) into its line 4 before subtracting the floor, which
+supports the owner's guess.
+
+**Agent clarifications (M12 review):**
+
+- **What counts as an excess.** For floor carryover (T10), only
+  current-year gifts over their AGI limits count; leftover carryovers
+  from earlier years do not. §170(d)(1)(C)(i) applies to a year "from
+  which an excess is carried forward", and leftover carryovers are
+  carried from their own years. The draft instructions say "unless your
+  contributions for this year exceed...".
+- **Which year absorbs the floor.** Within a category, the floor comes
+  out of the dollars deducted last: carryovers after current gifts, and
+  the youngest carryover vintage used. That favors the taxpayer, and no
+  amount can extend past its original 5-year window.
+
+**Owner decision (2026-12-12), a provisional guess:** in a floor year, a
+carryover being deducted counts toward that year's floor, so it is floored
+again, in the same statutory category order. `eval` warns "unconfirmed
+behavior (T13)" whenever this happens. Revisit when the 2026 Pub 526 is
+published (spring 2027).
+
+Previously the engine applied carryovers only in years without the floor
+(TY2024 and earlier) and errored in floor years: "charitable carryover
 applied in a 0.5%-floor year (TY2026+): needs owner decision T13". This
 first matters for the owner's TY2027 return, if a DAF gift in 2026
 exceeds the 30% limit.
