@@ -981,6 +981,36 @@
       </Writable>
     </Fact>
 
+    <Fact path="/filers/*/hsaEligibleMonths">
+      <Description>Number of eligible HDHP months for a single filer with partial-year coverage.</Description>
+      <Writable>
+        <Int />
+        <Limit type="Min"><Int>1</Int></Limit>
+        <Limit type="Max"><Int>11</Int></Limit>
+      </Writable>
+    </Fact>
+
+    <Fact path="/filers/*/hsaLastMonthRuleUsed">
+      <Description>Records when December 1 eligibility is used to treat partial-year HDHP coverage as full-year coverage.</Description>
+      <Writable>
+        <Boolean />
+      </Writable>
+    </Fact>
+
+    <Fact path="/filers/*/hasHsaEligibleMonths">
+      <Description>Partial-year coverage with a supplied month count for a single filer.</Description>
+      <Derived>
+        <All>
+          <Dependency module="filingStatus" path="/isFilingStatusSingle" />
+          <IsComplete><Dependency path="../hsaEligibleMonths" /></IsComplete>
+          <Equal>
+            <Left><Dependency path="../hsaHdhpCoverageStatusDerived" /></Left>
+            <Right><Enum optionsPath="/hsaHdhpCoverageStatusOptions">partOfYear</Enum></Right>
+          </Equal>
+        </All>
+      </Derived>
+    </Fact>
+
     <Fact path="/filers/*/hsaHdhpCoverageStatusDerived">
       <Description>Whether the filer had a HDHP for all, part, or none of the year. After accounting for edit
         conditions.</Description>
@@ -1089,6 +1119,7 @@
       <Description>Whether the filer is knocked out due to their HDHP coverage status.</Description>
       <Derived>
         <All>
+          <Not><Dependency path="../hasHsaEligibleMonths" /></Not>
           <IsComplete>
             <Dependency path="../hsaHdhpCoverageStatusDerived" />
           </IsComplete>
@@ -1128,11 +1159,14 @@
       </Derived>
     </Fact>
 
-    <Fact path="/filers/*/wasEligibleToMakeHsaContributionsAllYear">
-      <Description>Whether the filer was eligible to make HSA contributions all year. Rule of last year does not apply.</Description>
+    <Fact path="/filers/*/isEligibleForHsaContributionLimit">
+      <Description>Whether the filer is eligible for a full-year or prorated HSA contribution limit.</Description>
       <Derived>
         <All>
-          <Dependency path="../hasHdhpCoverageAllYear" />
+          <Any>
+            <Dependency path="../hasHdhpCoverageAllYear" />
+            <Dependency path="../hasHsaEligibleMonths" />
+          </Any>
           <Equal>
             <Left>
               <Dependency path="../enrolledInMedicareDerived" />
@@ -1558,7 +1592,10 @@
           <Not>
             <Dependency path="/flowKnockoutNotEnrolledInHdhp" />
           </Not>
-          <Dependency path="../hasHdhpCoverageAllYear" />
+          <Any>
+            <Dependency path="../hasHdhpCoverageAllYear" />
+            <Dependency path="../hasHsaEligibleMonths" />
+          </Any>
         </All>
       </Derived>
     </Fact>
@@ -1860,14 +1897,14 @@
                   <Case>
                     <When>
                       <All>
-                        <Dependency path="../wasEligibleToMakeHsaContributionsAllYear" />
+                        <Dependency path="../isEligibleForHsaContributionLimit" />
                         <Dependency module="filers" path="../age55OrOlder" />
                         <Dependency path="../isCoveredByFamilyHdhp" />
                         <Dependency module="filers" path="/isMarried" />
                       </All>
                     </When>
                     <Then>
-                      <Dependency module="constants" path="/hsaOver55AdditionalCoverageLimit" />
+                      <Dependency module="yearConstants" path="/hsaOver55AdditionalCoverageLimit" />
                     </Then>
                   </Case>
                   <Case>
@@ -2541,7 +2578,7 @@
           <Case>
             <When>
               <All>
-                <Dependency path="../wasEligibleToMakeHsaContributionsAllYear" />
+                <Dependency path="../isEligibleForHsaContributionLimit" />
                 <Equal>
                   <Left>
                     <Dependency path="../typeOfHdhpDerived" />
@@ -2556,23 +2593,21 @@
               </All>
             </When>
             <Then>
-              <Dependency module="constants" path="/hsaSelfOnlyCoverageLimit" />
+              <Dependency module="yearConstants" path="/hsaSelfOnlyCoverageLimit" />
             </Then>
           </Case>
           <Case>
             <When>
               <All>
-                <Dependency path="../wasEligibleToMakeHsaContributionsAllYear" />
+                <Dependency path="../isEligibleForHsaContributionLimit" />
                 <Dependency path="../isCoveredByFamilyHdhp" />
               </All>
             </When>
             <Then>
-              <Dependency module="constants" path="/hsaFamilyCoverageLimit" />
+              <Dependency module="yearConstants" path="/hsaFamilyCoverageLimit" />
             </Then>
           </Case>
           <Case>
-            <!-- Partial year coverage would not have $0 limit, but we rely on KOs to ensure that anyone reaching this
-            calculation does have $0 limit. -->
             <When>
               <True />
             </When>
@@ -2584,10 +2619,8 @@
       </Derived>
     </Fact>
 
-    <Fact path="/filers/*/hsaInitialContributionLimit">
-      <Description>Maximum amount of HSA contributions for the tax year. Reported on line 3 of form 8889.</Description>
-      <Export mef="true" />
-      <ExportZero />
+    <Fact path="/filers/*/hsaAnnualContributionLimit">
+      <Description>Annual HSA contribution limit before proration.</Description>
       <Derived>
         <Switch>
           <Case>
@@ -2601,7 +2634,7 @@
                     <When>
                       <Any>
                         <All>
-                          <Dependency path="../wasEligibleToMakeHsaContributionsAllYear" />
+                          <Dependency path="../isEligibleForHsaContributionLimit" />
                           <Dependency module="filers" path="../age55OrOlder" />
                           <Any>
                             <Dependency path="../isCoveredByFamilyHdhp" />
@@ -2612,7 +2645,7 @@
                           </Not>
                         </All>
                         <All>
-                          <Dependency path="../wasEligibleToMakeHsaContributionsAllYear" />
+                          <Dependency path="../isEligibleForHsaContributionLimit" />
                           <Dependency module="filers" path="../age55OrOlder" />
                           <Dependency path="../isCoveredBySelfOnlyHdhp" />
                           <Dependency module="filers" path="/isMarried" />
@@ -2622,7 +2655,7 @@
                     <Then>
                       <Add>
                         <Dependency path="../hsaBaseContributionLimit" />
-                        <Dependency module="constants" path="/hsaOver55AdditionalCoverageLimit" />
+                        <Dependency module="yearConstants" path="/hsaOver55AdditionalCoverageLimit" />
                       </Add>
                     </Then>
                   </Case>
@@ -2637,6 +2670,36 @@
                 </Switch>
               </Round>
             </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/filers/*/hsaInitialContributionLimit">
+      <Description>Form 8889 line 3. Contribution limit prorated by eligible months when supplied.</Description>
+      <Export mef="true" />
+      <ExportZero />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><Dependency path="../hasHsaEligibleMonths" /></When>
+            <Then>
+              <Round>
+                <Divide>
+                  <Dividend>
+                    <Multiply>
+                      <Dependency path="../hsaAnnualContributionLimit" />
+                      <Dependency path="../hsaEligibleMonths" />
+                    </Multiply>
+                  </Dividend>
+                  <Divisors><Int>12</Int></Divisors>
+                </Divide>
+              </Round>
+            </Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dependency path="../hsaAnnualContributionLimit" /></Then>
           </Case>
         </Switch>
       </Derived>

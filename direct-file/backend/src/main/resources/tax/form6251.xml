@@ -1,0 +1,915 @@
+<?xml-model href="./FactDictionaryModule.rng"?>
+<FactDictionaryModule>
+  <!-- 2026 draft Form 6251 and its instructions, available at https://www.irs.gov/draft-tax-forms.
+    The supported return has no AMT-specific capital gain adjustments.
+    Keep the cents in the component taxes through line 40 and round line 7. -->
+  <Facts>
+    <Fact path="/form6251Line1a">
+      <Description>Total deductions. Schedule 1-A line 43 is zero in scope.</Description>
+      <Derived>
+        <Dependency module="taxCalculations" path="/totalDeductions" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line1b">
+      <Description>Adjusted gross income less line 1a. Carry a negative amount to line 4.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency module="taxCalculations" path="/agi" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/form6251Line1a" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line2a">
+      <Description>Add back the standard deduction or the taxes deducted on Schedule A line 7.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="taxCalculations" path="/wantsStandardDeduction" />
+            </When>
+            <Then>
+              <Round>
+                <Dependency module="standardDeduction" path="/standardDeduction" />
+              </Round>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency module="scheduleA" path="/scheduleALine7" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line2g">
+      <Description>Specified private activity bond interest from Forms 1099-INT box 9 and 1099-DIV box 13.</Description>
+      <Derived>
+        <Round>
+          <Add>
+            <Switch>
+              <Case>
+                <When>
+                  <IsComplete>
+                    <Dependency module="interest" path="/interestReports" />
+                  </IsComplete>
+                </When>
+                <Then>
+                  <CollectionSum>
+                    <Dependency module="interest" path="/interestReports/*/specifiedPrivateActivityBondInterest" />
+                  </CollectionSum>
+                </Then>
+              </Case>
+              <Case>
+                <When>
+                  <True />
+                </When>
+                <Then>
+                  <Dollar>0</Dollar>
+                </Then>
+              </Case>
+            </Switch>
+            <Switch>
+              <Case>
+                <When>
+                  <IsComplete>
+                    <Dependency module="dividends" path="/form1099Divs" />
+                  </IsComplete>
+                </When>
+                <Then>
+                  <CollectionSum>
+                    <Dependency module="dividends" path="/form1099Divs/*/privateActivityBondInterestDividends" />
+                  </CollectionSum>
+                </Then>
+              </Case>
+              <Case>
+                <When>
+                  <True />
+                </When>
+                <Then>
+                  <Dollar>0</Dollar>
+                </Then>
+              </Case>
+            </Switch>
+          </Add>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line3">
+      <Description>Provisionally reverse the section 68 itemized deduction reduction for AMT under section 56(b)(1)(F).</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="taxCalculations" path="/wantsStandardDeduction" />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Subtract>
+                <Minuend><Dollar>0</Dollar></Minuend>
+                <Subtrahends>
+                  <Dependency module="scheduleA" path="/scheduleAItemizedWorksheetLine8" />
+                </Subtrahends>
+              </Subtract>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <!-- The headless schema supports single filers only. Before enabling married filing separately,
+      implement the line 4 add-back in the draft TY2026 Form 6251 instructions: 50% of AMTI above
+      $640,200, capped at $70,100. For TY2024 the threshold is $875,950 and the cap is $66,650. -->
+    <Fact path="/form6251Line4">
+      <Description>Alternative minimum taxable income after the supported adjustments on lines 2 and 3.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form6251Line1b" />
+          <Dependency path="/form6251Line2a" />
+          <Dependency path="/form6251Line2g" />
+          <Dependency path="/form6251Line3" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Exemption">
+      <Description>Maximum AMT exemption for the filing status.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Any>
+                <Dependency module="filingStatus" path="/isFilingStatusMFJ" />
+                <Dependency module="filingStatus" path="/isFilingStatusQSS" />
+              </Any>
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/amtExemptionJoint" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusMFS" />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/amtExemptionMfs" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/amtExemptionSingleOrHoh" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251ExemptionPhaseoutThreshold">
+      <Description>AMTI above this threshold reduces the exemption.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Any>
+                <Dependency module="filingStatus" path="/isFilingStatusMFJ" />
+                <Dependency module="filingStatus" path="/isFilingStatusQSS" />
+              </Any>
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/amtExemptionPhaseoutJoint" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/amtExemptionPhaseoutOther" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line5">
+      <Description>Exemption after the phaseout, floored at zero.</Description>
+      <Derived>
+        <Round>
+          <GreaterOf>
+            <Subtract>
+              <Minuend>
+                <Dependency path="/form6251Exemption" />
+              </Minuend>
+              <Subtrahends>
+                <Multiply>
+                  <GreaterOf>
+                    <Subtract>
+                      <Minuend>
+                        <Dependency path="/form6251Line4" />
+                      </Minuend>
+                      <Subtrahends>
+                        <Dependency path="/form6251ExemptionPhaseoutThreshold" />
+                      </Subtrahends>
+                    </Subtract>
+                    <Dollar>0</Dollar>
+                  </GreaterOf>
+                  <Dependency module="yearConstants" path="/amtExemptionPhaseoutRate" />
+                </Multiply>
+              </Subtrahends>
+            </Subtract>
+            <Dollar>0</Dollar>
+          </GreaterOf>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line6">
+      <Description>AMTI less the exemption, floored at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/form6251Line4" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/form6251Line5" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251RateBreakpoint">
+      <Description>Amount above which the 28 percent AMT rate applies.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="filingStatus" path="/isFilingStatusMFS" />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/amtRateBreakpointMfs" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency module="yearConstants" path="/amtRateBreakpointOther" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251UsePartIII">
+      <Description>Part III applies to qualified dividends, directly reported capital gain distributions, or gains on both Schedule D lines 15 and 16.</Description>
+      <Derived>
+        <Any>
+          <GreaterThan>
+            <Left>
+              <Dependency module="income" path="/qualifiedDividends" />
+            </Left>
+            <Right>
+              <Dollar>0</Dollar>
+            </Right>
+          </GreaterThan>
+          <Dependency module="income" path="/capitalGainsScheduleDNotRequired" />
+          <Dependency module="capitalGains" path="/scheduleDLine17" />
+        </Any>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line7">
+      <Description>AMT before the foreign tax credit. Use Part III for preferential gains.</Description>
+      <Derived>
+        <Round>
+          <Switch>
+            <Case>
+              <When>
+                <All>
+                  <GreaterThan>
+                    <Left>
+                      <Dependency path="/form6251Line6" />
+                    </Left>
+                    <Right>
+                      <Dollar>0</Dollar>
+                    </Right>
+                  </GreaterThan>
+                  <Dependency path="/form6251UsePartIII" />
+                </All>
+              </When>
+              <Then>
+                <Dependency path="/form6251Line40" />
+              </Then>
+            </Case>
+            <Case>
+              <When>
+                <True />
+              </When>
+              <Then>
+                <Dependency path="/form6251Line39" />
+              </Then>
+            </Case>
+          </Switch>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line8">
+      <Description>AMT foreign tax credit. Under the section 904(j) election, use Schedule 3 line 1 (draft Form 6251 instructions, line 8).</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThan>
+                <Left>
+                  <Dependency path="/form6251Line7" />
+                </Left>
+                <Right>
+                  <Dependency path="/form6251Line10" />
+                </Right>
+              </GreaterThan>
+            </When>
+            <Then>
+              <Dependency module="schedule3" path="/sched3Line1" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line9">
+      <Description>Tentative minimum tax. Subtract line 8 from line 7.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/form6251Line7" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/form6251Line8" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line10">
+      <Description>Regular tax plus Schedule 2 line 1z, less Schedule 3 line 1, floored at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency module="taxCalculations" path="/regularTaxIncludingPtcRepayment" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency module="schedule3" path="/sched3Line1" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line11">
+      <Description>AMT for Schedule 2 line 2. Subtract line 10 from line 9 and floor at zero.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/form6251Line9" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/form6251Line10" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line12">
+      <Description>Amount from line 6.</Description>
+      <Derived>
+        <Dependency path="/form6251Line6" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line13">
+      <Description>Preferential gains from line 13 of the Schedule D Tax Worksheet or line 4 of the Qualified Dividends and Capital Gain Tax Worksheet.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="scheduleDTaxWorksheet" path="/sdtwHasSpecialRateGains" />
+            </When>
+            <Then>
+              <Dependency module="scheduleDTaxWorksheet" path="/sdtwLine13" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency module="qdcgWorksheet" path="/qdcgLine4" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line14">
+      <Description>Unrecaptured section 1250 gain from Schedule D line 19.</Description>
+      <Derived>
+        <Dependency module="capitalGains" path="/scheduleDLine19" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line15">
+      <Description>With the Schedule D Tax Worksheet, the smaller of lines 13 plus 14 or worksheet line 10. Otherwise, line 13.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="scheduleDTaxWorksheet" path="/sdtwHasSpecialRateGains" />
+            </When>
+            <Then>
+              <LesserOf>
+                <Add>
+                  <Dependency path="/form6251Line13" />
+                  <Dependency path="/form6251Line14" />
+                </Add>
+                <Dependency module="scheduleDTaxWorksheet" path="/sdtwLine10" />
+              </LesserOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency path="/form6251Line13" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line16">
+      <Description>Smaller of lines 12 and 15.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/form6251Line12" />
+          <Dependency path="/form6251Line15" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line17">
+      <Description>AMT income taxed at ordinary rates. Subtract line 16 from line 12.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/form6251Line12" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/form6251Line16" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line18">
+      <Description>Apply the 26 and 28 percent AMT rates to line 17.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThan>
+                <Left>
+                  <Dependency path="/form6251Line17" />
+                </Left>
+                <Right>
+                  <Dependency path="/form6251RateBreakpoint" />
+                </Right>
+              </GreaterThan>
+            </When>
+            <Then>
+              <Subtract>
+                <Minuend>
+                  <Multiply>
+                    <Dependency path="/form6251Line17" />
+                    <Rational>28/100</Rational>
+                  </Multiply>
+                </Minuend>
+                <Subtrahends>
+                  <Multiply>
+                    <Dependency path="/form6251RateBreakpoint" />
+                    <Rational>2/100</Rational>
+                  </Multiply>
+                </Subtrahends>
+              </Subtract>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Multiply>
+                <Dependency path="/form6251Line17" />
+                <Rational>26/100</Rational>
+              </Multiply>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line19">
+      <Description>Upper threshold for the 0 percent capital gains rate.</Description>
+      <Derived>
+        <Dependency module="qdcgWorksheet" path="/qdcgLine6" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line20">
+      <Description>Regular-tax income from Schedule D Tax Worksheet line 14, Qualified Dividends and Capital Gain Tax Worksheet line 5, or Form 1040 line 15.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="scheduleDTaxWorksheet" path="/sdtwUseWorksheet" />
+            </When>
+            <Then>
+              <Dependency module="scheduleDTaxWorksheet" path="/sdtwLine14" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <All>
+                <GreaterThan>
+                  <Left>
+                    <Dependency module="taxCalculations" path="/taxableIncome" />
+                  </Left>
+                  <Right>
+                    <Dollar>0</Dollar>
+                  </Right>
+                </GreaterThan>
+                <GreaterThan>
+                  <Left>
+                    <Dependency module="qdcgWorksheet" path="/qdcgLine4" />
+                  </Left>
+                  <Right>
+                    <Dollar>0</Dollar>
+                  </Right>
+                </GreaterThan>
+              </All>
+            </When>
+            <Then>
+              <Dependency module="qdcgWorksheet" path="/qdcgLine5" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency module="taxCalculations" path="/taxableIncome" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line21">
+      <Description>Room remaining in the 0 percent bracket. Subtract line 20 from line 19 and floor at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/form6251Line19" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/form6251Line20" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line22">
+      <Description>Smaller of lines 12 and 13.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/form6251Line12" />
+          <Dependency path="/form6251Line13" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line23">
+      <Description>Preferential gains taxed at 0 percent.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/form6251Line21" />
+          <Dependency path="/form6251Line22" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line24">
+      <Description>Preferential gains left after the 0 percent bracket.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/form6251Line22" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/form6251Line23" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line25">
+      <Description>Upper threshold for the 15 percent capital gains rate.</Description>
+      <Derived>
+        <Dependency module="qdcgWorksheet" path="/qdcgLine13" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line26">
+      <Description>Amount from line 21.</Description>
+      <Derived>
+        <Dependency path="/form6251Line21" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line27">
+      <Description>Regular-tax income from Schedule D Tax Worksheet line 21, Qualified Dividends and Capital Gain Tax Worksheet line 5, or Form 1040 line 15.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency module="scheduleDTaxWorksheet" path="/sdtwUseWorksheet" />
+            </When>
+            <Then>
+              <Dependency module="scheduleDTaxWorksheet" path="/sdtwLine21" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <All>
+                <GreaterThan>
+                  <Left>
+                    <Dependency module="taxCalculations" path="/taxableIncome" />
+                  </Left>
+                  <Right>
+                    <Dollar>0</Dollar>
+                  </Right>
+                </GreaterThan>
+                <GreaterThan>
+                  <Left>
+                    <Dependency module="qdcgWorksheet" path="/qdcgLine4" />
+                  </Left>
+                  <Right>
+                    <Dollar>0</Dollar>
+                  </Right>
+                </GreaterThan>
+              </All>
+            </When>
+            <Then>
+              <Dependency module="qdcgWorksheet" path="/qdcgLine5" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dependency module="taxCalculations" path="/taxableIncome" />
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line28">
+      <Description>Add lines 26 and 27.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form6251Line26" />
+          <Dependency path="/form6251Line27" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line29">
+      <Description>Room remaining in the 15 percent bracket. Subtract line 28 from line 25 and floor at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/form6251Line25" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/form6251Line28" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line30">
+      <Description>Preferential gains taxed at 15 percent.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/form6251Line24" />
+          <Dependency path="/form6251Line29" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line31">
+      <Description>Tax on the amount in the 15 percent bracket.</Description>
+      <Derived>
+        <Multiply>
+          <Dependency path="/form6251Line30" />
+          <Rational>15/100</Rational>
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line32">
+      <Description>Total preferential gains taxed at 0 or 15 percent.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form6251Line23" />
+          <Dependency path="/form6251Line30" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line33">
+      <Description>Preferential gains taxed at 20 percent.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/form6251Line22" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/form6251Line32" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line34">
+      <Description>Tax on the amount in the 20 percent bracket.</Description>
+      <Derived>
+        <Multiply>
+          <Dependency path="/form6251Line33" />
+          <Rational>20/100</Rational>
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line35">
+      <Description>Total income taxed at ordinary rates or at 0, 15, or 20 percent.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form6251Line17" />
+          <Dependency path="/form6251Line32" />
+          <Dependency path="/form6251Line33" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line36">
+      <Description>Unrecaptured section 1250 gain taxed at 25 percent.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/form6251Line12" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/form6251Line35" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line37">
+      <Description>Tax on the amount subject to the 25 percent rate.</Description>
+      <Derived>
+        <Multiply>
+          <Dependency path="/form6251Line36" />
+          <Rational>25/100</Rational>
+        </Multiply>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line38">
+      <Description>Combined tax from lines 18, 31, 34, and 37.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form6251Line18" />
+          <Dependency path="/form6251Line31" />
+          <Dependency path="/form6251Line34" />
+          <Dependency path="/form6251Line37" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line39">
+      <Description>Apply the 26 and 28 percent AMT rates to all of line 12.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThan>
+                <Left>
+                  <Dependency path="/form6251Line12" />
+                </Left>
+                <Right>
+                  <Dependency path="/form6251RateBreakpoint" />
+                </Right>
+              </GreaterThan>
+            </When>
+            <Then>
+              <Subtract>
+                <Minuend>
+                  <Multiply>
+                    <Dependency path="/form6251Line12" />
+                    <Rational>28/100</Rational>
+                  </Multiply>
+                </Minuend>
+                <Subtrahends>
+                  <Multiply>
+                    <Dependency path="/form6251RateBreakpoint" />
+                    <Rational>2/100</Rational>
+                  </Multiply>
+                </Subtrahends>
+              </Subtract>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Multiply>
+                <Dependency path="/form6251Line12" />
+                <Rational>26/100</Rational>
+              </Multiply>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form6251Line40">
+      <Description>Smaller of lines 38 and 39. Carry to line 7.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/form6251Line38" />
+          <Dependency path="/form6251Line39" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

@@ -1,0 +1,13 @@
+<FactDictionaryModule>
+  <Facts>
+    <Fact path="/syntheticLimit">
+      <Derived><Dollar>200</Dollar></Derived>
+    </Fact>
+    <Fact path="/syntheticCount">
+      <Derived><Int>3</Int></Derived>
+    </Fact>
+    <Fact path="/unexpectedSyntheticFact">
+      <Derived><Int>1</Int></Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

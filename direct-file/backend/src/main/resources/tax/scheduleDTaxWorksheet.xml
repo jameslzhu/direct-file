@@ -1,0 +1,1294 @@
+<?xml-model href="./FactDictionaryModule.rng"?>
+<FactDictionaryModule>
+  <!-- Schedule D (Form 1040) worksheets. IRS draft instructions for TY2026.
+    https://www.irs.gov/pub/irs-dft/i1040sd--dft.pdf -->
+  <Facts>
+    <Fact path="/rateGain28Line1">
+      <Description>28% Rate Gain Worksheet line 1. Net collectible gains and losses on Form 8949 Part II.</Description>
+      <Derived>
+        <Dependency module="capitalGains" path="/form8949LongTermCollectibleGain" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/rateGain28Line2">
+      <Description>28% Rate Gain Worksheet line 2. Eligible portion of section 1202 exclusions. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/rateGain28Line3">
+      <Description>28% Rate Gain Worksheet line 3. Collectible gain or loss from other forms. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/rateGain28Line4">
+      <Description>28% Rate Gain Worksheet line 4. Collectible gain distributions, Form 1099-DIV box 2d.</Description>
+      <Derived>
+        <Dependency module="dividends" path="/form1099DivCollectiblesGain" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/rateGain28Line5">
+      <Description>28% Rate Gain Worksheet line 5. Long-term loss carryover, entered as a negative amount.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dollar>0</Dollar>
+          </Minuend>
+          <Subtrahends>
+            <Dependency module="capitalGains" path="/scheduleDLine14" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/rateGain28Line6">
+      <Description>28% Rate Gain Worksheet line 6. Net short-term loss from Schedule D line 7, entered as a negative amount.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency module="capitalGains" path="/scheduleDLine7" />
+          <Dollar>0</Dollar>
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/rateGain28Line7">
+      <Description>28% Rate Gain Worksheet line 7. Total of lines 1 through 6, floored at zero.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <GreaterOf>
+          <Add>
+            <Dependency path="/rateGain28Line1" />
+            <Dependency path="/rateGain28Line2" />
+            <Dependency path="/rateGain28Line3" />
+            <Dependency path="/rateGain28Line4" />
+            <Dependency path="/rateGain28Line5" />
+            <Dependency path="/rateGain28Line6" />
+          </Add>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line1">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 1. Eligible gain or depreciation on section 1250 property reported on Form 4797. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line2">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 2. Ordinary recapture from Form 4797. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line3">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 3. Subtract line 2 from line 1.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/unrecaptured1250Line1" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/unrecaptured1250Line2" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line4">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 4. Unrecaptured gain from installment sales on Form 6252. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line5">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 5. Unrecaptured gain reported by partnerships or S corporations on Schedule K-1. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line6">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 6. Add lines 3 through 5.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/unrecaptured1250Line3" />
+          <Dependency path="/unrecaptured1250Line4" />
+          <Dependency path="/unrecaptured1250Line5" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line7">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 7. Smaller of line 6 or the gain from Form 4797 line 8. Form 4797 is outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line8">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 8. Gain from Form 4797 line 9. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line9">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 9. Subtract line 8 from line 7 and floor at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/unrecaptured1250Line7" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/unrecaptured1250Line8" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line10">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 10. Unrecaptured gain from the sale or exchange of a partnership interest. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line11">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 11. Unrecaptured gain distributions from Form 1099-DIV box 2b.</Description>
+      <Derived>
+        <Dependency module="dividends" path="/form1099DivUnrecapturedSection1250Gain" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line12">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 12. Other dispositions of section 1250 property. Outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line13">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 13. Add lines 9 through 12.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/unrecaptured1250Line9" />
+          <Dependency path="/unrecaptured1250Line10" />
+          <Dependency path="/unrecaptured1250Line11" />
+          <Dependency path="/unrecaptured1250Line12" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line14">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 14. Net collectible gain or loss and section 1202 amounts before carryover and short-term losses.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/rateGain28Line1" />
+          <Dependency path="/rateGain28Line2" />
+          <Dependency path="/rateGain28Line3" />
+          <Dependency path="/rateGain28Line4" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line15">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 15. Net short-term loss from Schedule D line 7.</Description>
+      <Derived>
+        <Dependency path="/rateGain28Line6" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line16">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 16. Long-term loss carryover from Schedule D line 14 as a negative amount.</Description>
+      <Derived>
+        <Dependency path="/rateGain28Line5" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line17">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 17. Negative balance from lines 14 through 16, entered as a positive offset.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dollar>0</Dollar>
+          </Minuend>
+          <Subtrahends>
+            <LesserOf>
+              <Add>
+                <Dependency path="/unrecaptured1250Line14" />
+                <Dependency path="/unrecaptured1250Line15" />
+                <Dependency path="/unrecaptured1250Line16" />
+              </Add>
+              <Dollar>0</Dollar>
+            </LesserOf>
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/unrecaptured1250Line18">
+      <Description>Unrecaptured Section 1250 Gain Worksheet line 18. Subtract the loss offset from line 13 and floor at zero.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/unrecaptured1250Line13" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/unrecaptured1250Line17" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwUseWorksheet">
+      <Description>Use the Schedule D Tax Worksheet with positive taxable income and net long-term gain in a special-rate category.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <All>
+          <GreaterThan>
+            <Left>
+              <Dependency path="/sdtwLine1" />
+            </Left>
+            <Right>
+              <Dollar>0</Dollar>
+            </Right>
+          </GreaterThan>
+          <Dependency path="/sdtwHasSpecialRateGains" />
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwHasSpecialRateGains">
+      <Description>Positive net long-term and overall gains, with positive Schedule D line 18 or 19.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <All>
+          <Dependency module="capitalGains" path="/scheduleDLine17" />
+          <Any>
+            <GreaterThan>
+              <Left>
+                <Dependency module="capitalGains" path="/scheduleDLine18" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
+            <GreaterThan>
+              <Left>
+                <Dependency module="capitalGains" path="/scheduleDLine19" />
+              </Left>
+              <Right>
+                <Dollar>0</Dollar>
+              </Right>
+            </GreaterThan>
+          </Any>
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwComputeLines23Through43">
+      <Description>Continue past line 22 when taxable income exceeds the 0% threshold.</Description>
+      <Derived>
+        <GreaterThan>
+          <Left>
+            <Dependency path="/sdtwLine1" />
+          </Left>
+          <Right>
+            <Dependency path="/sdtwLine16" />
+          </Right>
+        </GreaterThan>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwComputeLines33Through43">
+      <Description>Continue past line 32 when taxable income exceeds the gains allocated to the 0% and 15% rates.</Description>
+      <Derived>
+        <All>
+          <Dependency path="/sdtwComputeLines23Through43" />
+          <GreaterThan>
+            <Left>
+              <Dependency path="/sdtwLine1" />
+            </Left>
+            <Right>
+              <Dependency path="/sdtwLine32" />
+            </Right>
+          </GreaterThan>
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwComputeSection1250Tax">
+      <Description>Lines 35 through 40 apply when Schedule D line 19 is positive and lines 33 through 43 are in use.</Description>
+      <Derived>
+        <All>
+          <Dependency path="/sdtwComputeLines33Through43" />
+          <GreaterThan>
+            <Left>
+              <Dependency module="capitalGains" path="/scheduleDLine19" />
+            </Left>
+            <Right>
+              <Dollar>0</Dollar>
+            </Right>
+          </GreaterThan>
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwComputeCollectiblesTax">
+      <Description>Lines 41 through 43 apply when Schedule D line 18 is positive and lines 33 through 43 are in use.</Description>
+      <Derived>
+        <All>
+          <Dependency path="/sdtwComputeLines33Through43" />
+          <GreaterThan>
+            <Left>
+              <Dependency module="capitalGains" path="/scheduleDLine18" />
+            </Left>
+            <Right>
+              <Dollar>0</Dollar>
+            </Right>
+          </GreaterThan>
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine1">
+      <Description>Schedule D Tax Worksheet line 1. Taxable income from Form 1040 line 15.</Description>
+      <Derived>
+        <Dependency module="taxCalculations" path="/taxableIncome" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine2">
+      <Description>Schedule D Tax Worksheet line 2. Qualified dividends from Form 1040 line 3a.</Description>
+      <Derived>
+        <Dependency module="income" path="/qualifiedDividends" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine3">
+      <Description>Schedule D Tax Worksheet line 3. Amount from Form 4952 line 4g. Form 4952 is outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine4">
+      <Description>Schedule D Tax Worksheet line 4. Amount from Form 4952 line 4e. Form 4952 is outside scope.</Description>
+      <Derived>
+        <Dollar>0</Dollar>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine5">
+      <Description>Schedule D Tax Worksheet line 5. Subtract line 4 from line 3 and floor at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/sdtwLine3" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/sdtwLine4" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine6">
+      <Description>Schedule D Tax Worksheet line 6. Subtract line 5 from line 2 and floor at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/sdtwLine2" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/sdtwLine5" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine7">
+      <Description>Schedule D Tax Worksheet line 7. Smaller of Schedule D lines 15 and 16.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency module="capitalGains" path="/scheduleDLine15" />
+          <Dependency module="capitalGains" path="/scheduleDLine16" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine8">
+      <Description>Schedule D Tax Worksheet line 8. Smaller of lines 3 and 4.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/sdtwLine3" />
+          <Dependency path="/sdtwLine4" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine9">
+      <Description>Schedule D Tax Worksheet line 9. Subtract line 8 from line 7 and floor at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/sdtwLine7" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/sdtwLine8" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine10">
+      <Description>Schedule D Tax Worksheet line 10. Add lines 6 and 9.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Add>
+          <Dependency path="/sdtwLine6" />
+          <Dependency path="/sdtwLine9" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine11">
+      <Description>Schedule D Tax Worksheet line 11. Add Schedule D lines 18 and 19.</Description>
+      <Derived>
+        <Add>
+          <Dependency module="capitalGains" path="/scheduleDLine18" />
+          <Dependency module="capitalGains" path="/scheduleDLine19" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine12">
+      <Description>Schedule D Tax Worksheet line 12. Smaller of lines 9 and 11.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/sdtwLine9" />
+          <Dependency path="/sdtwLine11" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine13">
+      <Description>Schedule D Tax Worksheet line 13. Subtract line 12 from line 10.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/sdtwLine10" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/sdtwLine12" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine14">
+      <Description>Schedule D Tax Worksheet line 14. Subtract line 13 from line 1 and floor at zero.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/sdtwLine1" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/sdtwLine13" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine15">
+      <Description>Schedule D Tax Worksheet line 15. Maximum taxable income for the 0% capital gains rate.</Description>
+      <Derived>
+        <Dependency module="qdcgWorksheet" path="/qdcgLine6" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine16">
+      <Description>Schedule D Tax Worksheet line 16. Smaller of lines 1 and 15.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/sdtwLine1" />
+          <Dependency path="/sdtwLine15" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine17">
+      <Description>Schedule D Tax Worksheet line 17. Smaller of lines 14 and 16.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/sdtwLine14" />
+          <Dependency path="/sdtwLine16" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine18">
+      <Description>Schedule D Tax Worksheet line 18. Subtract line 10 from line 1 and floor at zero.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend>
+              <Dependency path="/sdtwLine1" />
+            </Minuend>
+            <Subtrahends>
+              <Dependency path="/sdtwLine10" />
+            </Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine19">
+      <Description>Schedule D Tax Worksheet line 19. Smaller of taxable income or the ceiling of the 24% ordinary bracket.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/sdtwLine1" />
+          <Switch>
+            <Case>
+              <When>
+                <Any>
+                  <Dependency module="filingStatus" path="/isFilingStatusMFJ" />
+                  <Dependency module="filingStatus" path="/isFilingStatusQSS" />
+                </Any>
+              </When>
+              <Then>
+                <Dependency module="yearConstants" path="/ordinaryRateMfjBracket4Ceiling" />
+              </Then>
+            </Case>
+            <Case>
+              <When>
+                <Dependency module="filingStatus" path="/isFilingStatusMFS" />
+              </When>
+              <Then>
+                <Dependency module="yearConstants" path="/ordinaryRateMfsBracket4Ceiling" />
+              </Then>
+            </Case>
+            <Case>
+              <When>
+                <Dependency module="filingStatus" path="/isFilingStatusHOH" />
+              </When>
+              <Then>
+                <Dependency module="yearConstants" path="/ordinaryRateHohBracket4Ceiling" />
+              </Then>
+            </Case>
+            <Case>
+              <When>
+                <Dependency module="filingStatus" path="/isFilingStatusSingle" />
+              </When>
+              <Then>
+                <Dependency module="yearConstants" path="/ordinaryRateSingleBracket4Ceiling" />
+              </Then>
+            </Case>
+          </Switch>
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine20">
+      <Description>Schedule D Tax Worksheet line 20. Smaller of lines 14 and 19.</Description>
+      <Derived>
+        <LesserOf>
+          <Dependency path="/sdtwLine14" />
+          <Dependency path="/sdtwLine19" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine21">
+      <Description>Schedule D Tax Worksheet line 21. Larger of lines 18 and 20, income taxed at ordinary rates.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <GreaterOf>
+          <Dependency path="/sdtwLine18" />
+          <Dependency path="/sdtwLine20" />
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine22">
+      <Description>Schedule D Tax Worksheet line 22. Subtract line 17 from line 16 to find gains taxed at 0%.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend>
+            <Dependency path="/sdtwLine16" />
+          </Minuend>
+          <Subtrahends>
+            <Dependency path="/sdtwLine17" />
+          </Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine23">
+      <Description>Schedule D Tax Worksheet line 23. Smaller of lines 1 and 13.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeLines23Through43" />
+            </When>
+            <Then>
+              <LesserOf>
+                <Dependency path="/sdtwLine1" />
+                <Dependency path="/sdtwLine13" />
+              </LesserOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine24">
+      <Description>Schedule D Tax Worksheet line 24. Amount from line 22.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeLines23Through43" />
+            </When>
+            <Then>
+              <Dependency path="/sdtwLine22" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine25">
+      <Description>Schedule D Tax Worksheet line 25. Subtract line 24 from line 23 and floor at zero.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeLines23Through43" />
+            </When>
+            <Then>
+              <GreaterOf>
+                <Subtract>
+                  <Minuend>
+                    <Dependency path="/sdtwLine23" />
+                  </Minuend>
+                  <Subtrahends>
+                    <Dependency path="/sdtwLine24" />
+                  </Subtrahends>
+                </Subtract>
+                <Dollar>0</Dollar>
+              </GreaterOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine26">
+      <Description>Schedule D Tax Worksheet line 26. Maximum taxable income for the 15% capital gains rate.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeLines23Through43" />
+            </When>
+            <Then>
+              <Dependency module="qdcgWorksheet" path="/qdcgLine13" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine27">
+      <Description>Schedule D Tax Worksheet line 27. Smaller of lines 1 and 26.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeLines23Through43" />
+            </When>
+            <Then>
+              <LesserOf>
+                <Dependency path="/sdtwLine1" />
+                <Dependency path="/sdtwLine26" />
+              </LesserOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine28">
+      <Description>Schedule D Tax Worksheet line 28. Add lines 21 and 22.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeLines23Through43" />
+            </When>
+            <Then>
+              <Add>
+                <Dependency path="/sdtwLine21" />
+                <Dependency path="/sdtwLine22" />
+              </Add>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine29">
+      <Description>Schedule D Tax Worksheet line 29. Subtract line 28 from line 27 and floor at zero.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeLines23Through43" />
+            </When>
+            <Then>
+              <GreaterOf>
+                <Subtract>
+                  <Minuend>
+                    <Dependency path="/sdtwLine27" />
+                  </Minuend>
+                  <Subtrahends>
+                    <Dependency path="/sdtwLine28" />
+                  </Subtrahends>
+                </Subtract>
+                <Dollar>0</Dollar>
+              </GreaterOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine30">
+      <Description>Schedule D Tax Worksheet line 30. Smaller of lines 25 and 29, gains taxed at 15%.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeLines23Through43" />
+            </When>
+            <Then>
+              <LesserOf>
+                <Dependency path="/sdtwLine25" />
+                <Dependency path="/sdtwLine29" />
+              </LesserOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine31">
+      <Description>Schedule D Tax Worksheet line 31. Tax at 15% on line 30.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeLines23Through43" />
+            </When>
+            <Then>
+              <Multiply>
+                <Rational>15/100</Rational>
+                <Dependency path="/sdtwLine30" />
+              </Multiply>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine32">
+      <Description>Schedule D Tax Worksheet line 32. Add lines 24 and 30.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeLines23Through43" />
+            </When>
+            <Then>
+              <Add>
+                <Dependency path="/sdtwLine24" />
+                <Dependency path="/sdtwLine30" />
+              </Add>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine33">
+      <Description>Schedule D Tax Worksheet line 33. Subtract line 32 from line 23 to find gains taxed at 20%.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeLines33Through43" />
+            </When>
+            <Then>
+              <Subtract>
+                <Minuend>
+                  <Dependency path="/sdtwLine23" />
+                </Minuend>
+                <Subtrahends>
+                  <Dependency path="/sdtwLine32" />
+                </Subtrahends>
+              </Subtract>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine34">
+      <Description>Schedule D Tax Worksheet line 34. Tax at 20% on line 33.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeLines33Through43" />
+            </When>
+            <Then>
+              <Multiply>
+                <Rational>20/100</Rational>
+                <Dependency path="/sdtwLine33" />
+              </Multiply>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine35">
+      <Description>Schedule D Tax Worksheet line 35. Smaller of line 9 or Schedule D line 19.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeSection1250Tax" />
+            </When>
+            <Then>
+              <LesserOf>
+                <Dependency path="/sdtwLine9" />
+                <Dependency module="capitalGains" path="/scheduleDLine19" />
+              </LesserOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine36">
+      <Description>Schedule D Tax Worksheet line 36. Add lines 10 and 21.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeSection1250Tax" />
+            </When>
+            <Then>
+              <Add>
+                <Dependency path="/sdtwLine10" />
+                <Dependency path="/sdtwLine21" />
+              </Add>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine37">
+      <Description>Schedule D Tax Worksheet line 37. Taxable income from line 1.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeSection1250Tax" />
+            </When>
+            <Then>
+              <Dependency path="/sdtwLine1" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine38">
+      <Description>Schedule D Tax Worksheet line 38. Subtract line 37 from line 36 and floor at zero.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeSection1250Tax" />
+            </When>
+            <Then>
+              <GreaterOf>
+                <Subtract>
+                  <Minuend>
+                    <Dependency path="/sdtwLine36" />
+                  </Minuend>
+                  <Subtrahends>
+                    <Dependency path="/sdtwLine37" />
+                  </Subtrahends>
+                </Subtract>
+                <Dollar>0</Dollar>
+              </GreaterOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine39">
+      <Description>Schedule D Tax Worksheet line 39. Subtract line 38 from line 35 and floor at zero to find gain taxed at 25%.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeSection1250Tax" />
+            </When>
+            <Then>
+              <GreaterOf>
+                <Subtract>
+                  <Minuend>
+                    <Dependency path="/sdtwLine35" />
+                  </Minuend>
+                  <Subtrahends>
+                    <Dependency path="/sdtwLine38" />
+                  </Subtrahends>
+                </Subtract>
+                <Dollar>0</Dollar>
+              </GreaterOf>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine40">
+      <Description>Schedule D Tax Worksheet line 40. Tax at 25% on line 39.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeSection1250Tax" />
+            </When>
+            <Then>
+              <Multiply>
+                <Rational>25/100</Rational>
+                <Dependency path="/sdtwLine39" />
+              </Multiply>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine41">
+      <Description>Schedule D Tax Worksheet line 41. Add lines 21, 22, 30, 33, and 39.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeCollectiblesTax" />
+            </When>
+            <Then>
+              <Add>
+                <Dependency path="/sdtwLine21" />
+                <Dependency path="/sdtwLine22" />
+                <Dependency path="/sdtwLine30" />
+                <Dependency path="/sdtwLine33" />
+                <Dependency path="/sdtwLine39" />
+              </Add>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine42">
+      <Description>Schedule D Tax Worksheet line 42. Subtract line 41 from line 1 to find gain taxed at 28%.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeCollectiblesTax" />
+            </When>
+            <Then>
+              <Subtract>
+                <Minuend>
+                  <Dependency path="/sdtwLine1" />
+                </Minuend>
+                <Subtrahends>
+                  <Dependency path="/sdtwLine41" />
+                </Subtrahends>
+              </Subtract>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine43">
+      <Description>Schedule D Tax Worksheet line 43. Tax at 28% on line 42.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Dependency path="/sdtwComputeCollectiblesTax" />
+            </When>
+            <Then>
+              <Multiply>
+                <Rational>28/100</Rational>
+                <Dependency path="/sdtwLine42" />
+              </Multiply>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine44">
+      <Description>Schedule D Tax Worksheet line 44. Ordinary tax on line 21 from the Tax Table or Tax Computation Worksheet.</Description>
+      <Derived>
+        <Dependency module="taxCalculations" path="/ordinaryTaxOnSdtwLine21" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine45">
+      <Description>Schedule D Tax Worksheet line 45. Add taxes from lines 31, 34, 40, 43, and 44.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/sdtwLine31" />
+          <Dependency path="/sdtwLine34" />
+          <Dependency path="/sdtwLine40" />
+          <Dependency path="/sdtwLine43" />
+          <Dependency path="/sdtwLine44" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <!-- Line 1 is Form 1040 taxable income, so line 46 reuses its ordinary tax computation. -->
+
+    <Fact path="/sdtwLine46">
+      <Description>Schedule D Tax Worksheet line 46. Ordinary tax on line 1 from the Tax Table or Tax Computation Worksheet.</Description>
+      <Derived>
+        <Dependency module="taxCalculations" path="/ordinaryTaxOnTaxableIncome" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/sdtwLine47">
+      <Description>Schedule D Tax Worksheet line 47. Smaller of lines 45 and 46, for Form 1040 line 16.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <LesserOf>
+          <Dependency path="/sdtwLine45" />
+          <Dependency path="/sdtwLine46" />
+        </LesserOf>
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

@@ -1,0 +1,17 @@
+taxYear: 2025
+filingStatus: single
+filer:
+  dateOfBirth: 1990-01-01
+  tin: "123456789"
+w2s:
+  - employer: Example Corp
+    wages: 60000
+    federalWithholding: 7000
+    socialSecurityWages: 60000
+    medicareWages: 60000
+    medicareWithheld: 870
+    box12W: 3000
+hsa:
+  coverage: selfOnly
+  monthsCovered: 12
+  personalContributions: 1300

@@ -1,0 +1,22 @@
+taxYear: 2025
+filingStatus: single
+filer:
+  dateOfBirth: 1990-01-01
+  tin: "123456789"
+w2s:
+  - employer: Example Corp
+    wages: 180000
+    federalWithholding: 30000
+    socialSecurityWages: 176100
+    medicareWages: 180000
+    medicareWithheld: 2610
+form1099Bs:
+  - broker: Example Brokerage
+    lots:
+      - description: EXAMPLE FUND shares
+        dateAcquired: 2022-06-10
+        dateSold: 2025-10-13
+        proceeds: 80000
+        reportedBasis: 30000
+        term: long
+        basisReportedToIrs: true

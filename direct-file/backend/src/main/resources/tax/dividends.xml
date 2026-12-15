@@ -1,0 +1,526 @@
+<?xml-model href="./FactDictionaryModule.rng"?>
+<FactDictionaryModule>
+  <Facts>
+    <Fact path="/form1099Divs">
+      <Description>Form 1099-DIV: Dividends and Distributions.</Description>
+      <Export downstreamFacts="true" />
+      <Writable>
+        <Collection />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/payer">
+      <Description>Name of the Form 1099-DIV payer.</Description>
+      <Writable>
+        <String />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/writableOrdinaryDividends">
+      <Description>Form 1099-DIV box 1a: Total ordinary dividends.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/writableQualifiedDividends">
+      <Description>Form 1099-DIV box 1b: Qualified dividends.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/writableCapitalGainDistributions">
+      <Description>Form 1099-DIV box 2a: Total capital gain distributions.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/writableUnrecapturedSection1250Gain">
+      <Description>Form 1099-DIV box 2b: Unrecaptured section 1250 gain.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/unrecapturedSection1250Gain">
+      <Description>Form 1099-DIV box 2b, zero if omitted.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="../writableUnrecapturedSection1250Gain" />
+              </IsComplete>
+            </When>
+            <Then>
+              <Dependency path="../writableUnrecapturedSection1250Gain" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/writableCollectiblesGain">
+      <Description>Form 1099-DIV box 2d: Collectibles gain.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/collectiblesGain">
+      <Description>Form 1099-DIV box 2d, zero if omitted.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="../writableCollectiblesGain" />
+              </IsComplete>
+            </When>
+            <Then>
+              <Dependency path="../writableCollectiblesGain" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/writableNondividendDistributions">
+      <Description>Form 1099-DIV box 3: Nondividend distributions.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/writableFederalWithholding">
+      <Description>Form 1099-DIV box 4: Federal income tax withheld.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/federalWithholding">
+      <Description>Federal income tax withheld on Form 1099-DIV, with zero when box 4 is omitted.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="../writableFederalWithholding" />
+              </IsComplete>
+            </When>
+            <Then>
+              <Dependency path="../writableFederalWithholding" />
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/writableSection199ADividends">
+      <Description>Form 1099-DIV box 5: Section 199A dividends.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/section199ADividends">
+      <Description>Section 199A dividends, defaulting missing box 5 to zero for previously persisted returns.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="../writableSection199ADividends" /></IsComplete></When>
+            <Then><Dependency path="../writableSection199ADividends" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/writableForeignTaxPaid">
+      <Description>Form 1099-DIV box 7: Foreign tax paid.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/writableFatcaFilingRequired">
+      <Description>Form 1099-DIV box 11: FATCA filing requirement.</Description>
+      <Writable>
+        <Boolean />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/writableExemptInterestDividends">
+      <Description>Form 1099-DIV box 12: Exempt-interest dividends.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/writablePrivateActivityBondInterestDividends">
+      <Description>Form 1099-DIV box 13: Specified private activity bond interest dividends included in box 12.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/form1099Divs/*/privateActivityBondInterestDividends">
+      <Description>Form 1099-DIV box 13, zero if omitted.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="../writablePrivateActivityBondInterestDividends" /></IsComplete></When>
+            <Then><Dependency path="../writablePrivateActivityBondInterestDividends" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099DivSection199ADividends">
+      <Description>Section 199A dividends summed across all Forms 1099-DIV before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When><IsComplete><Dependency path="/form1099Divs" /></IsComplete></When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form1099Divs/*/section199ADividends" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099DivOrdinaryDividends">
+      <Description>Ordinary dividends from all Forms 1099-DIV, before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form1099Divs" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form1099Divs/*/writableOrdinaryDividends" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099DivRoundedOrdinaryDividends">
+      <Description>Ordinary dividends from all Forms 1099-DIV, with each payer rounded for Schedule B.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form1099Divs" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Round>
+                  <Dependency path="/form1099Divs/*/writableOrdinaryDividends" />
+                </Round>
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099DivQualifiedDividends">
+      <Description>Qualified dividends from all Forms 1099-DIV, before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form1099Divs" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form1099Divs/*/writableQualifiedDividends" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099DivRoundedQualifiedDividends">
+      <Description>Qualified dividends from all Forms 1099-DIV, with each payer rounded for Schedule B.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form1099Divs" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Round>
+                  <Dependency path="/form1099Divs/*/writableQualifiedDividends" />
+                </Round>
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099DivCapitalGainDistributions">
+      <Description>Capital gain distributions from all Forms 1099-DIV, before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form1099Divs" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form1099Divs/*/writableCapitalGainDistributions" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099DivExemptInterestDividends">
+      <Description>Exempt-interest dividends from all Forms 1099-DIV, before line 2a rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form1099Divs" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form1099Divs/*/writableExemptInterestDividends" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099DivForeignTaxPaid">
+      <Description>Foreign tax paid on all Forms 1099-DIV, before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form1099Divs" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form1099Divs/*/writableForeignTaxPaid" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099DivUnrecapturedSection1250Gain">
+      <Description>Total Form 1099-DIV box 2b before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form1099Divs" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form1099Divs/*/unrecapturedSection1250Gain" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099DivCollectiblesGain">
+      <Description>Total Form 1099-DIV box 2d before rounding.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <IsComplete>
+                <Dependency path="/form1099Divs" />
+              </IsComplete>
+            </When>
+            <Then>
+              <CollectionSum>
+                <Dependency path="/form1099Divs/*/collectiblesGain" />
+              </CollectionSum>
+            </Then>
+          </Case>
+          <Case>
+            <When>
+              <True />
+            </When>
+            <Then>
+              <Dollar>0</Dollar>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099DivDistributionsRequireScheduleD">
+      <Description>Whether Form 1099-DIV reports special-rate gains that require Schedule D.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Any>
+          <GreaterThan>
+            <Left>
+              <Dependency path="/form1099DivUnrecapturedSection1250Gain" />
+            </Left>
+            <Right>
+              <Dollar>0</Dollar>
+            </Right>
+          </GreaterThan>
+          <GreaterThan>
+            <Left>
+              <Dependency path="/form1099DivCollectiblesGain" />
+            </Left>
+            <Right>
+              <Dollar>0</Dollar>
+            </Right>
+          </GreaterThan>
+        </Any>
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

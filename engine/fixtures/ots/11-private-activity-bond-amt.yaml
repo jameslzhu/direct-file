@@ -1,0 +1,16 @@
+taxYear: 2025
+filingStatus: single
+filer:
+  dateOfBirth: 1990-01-01
+  tin: "123456789"
+w2s:
+  - employer: Example Corp
+    wages: 100000
+    federalWithholding: 13000
+    socialSecurityWages: 100000
+    medicareWages: 100000
+    medicareWithheld: 1450
+form1099Ints:
+  - payer: Example Brokerage
+    taxExemptInterest: 85000
+    privateActivityBondInterest: 85000

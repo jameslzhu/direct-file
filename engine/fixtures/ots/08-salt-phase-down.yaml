@@ -1,0 +1,19 @@
+taxYear: 2025
+filingStatus: single
+filer:
+  dateOfBirth: 1990-01-01
+  tin: "123456789"
+w2s:
+  - employer: Example Corp
+    wages: 600000
+    federalWithholding: 165000
+    socialSecurityWages: 176100
+    medicareWages: 600000
+    medicareWithheld: 12300
+    stateWithholding: 40000
+realEstateTaxes: 16000
+personalPropertyTaxes: 1500
+mortgages:
+  - interest: 28000
+    outstandingPrincipal: 575000
+    originationDate: 2021-08-16

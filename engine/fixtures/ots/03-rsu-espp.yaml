@@ -1,0 +1,32 @@
+taxYear: 2025
+filingStatus: single
+filer:
+  dateOfBirth: 1990-01-01
+  tin: "123456789"
+w2s:
+  - employer: Example Corp
+    wages: 60000
+    federalWithholding: 7000
+    socialSecurityWages: 60000
+    medicareWages: 60000
+    medicareWithheld: 870
+# W-2 wages include the compensation used to adjust both lots' basis.
+form1099Bs:
+  - broker: Example Brokerage
+    lots:
+      - description: Example Corp RSU shares
+        dateAcquired: 2025-03-14
+        dateSold: 2025-03-17
+        proceeds: 12500
+        reportedBasis: 0
+        correctBasis: 12000
+        term: short
+        basisReportedToIrs: true
+      - description: Example Corp ESPP shares, disqualifying disposition
+        dateAcquired: 2025-06-30
+        dateSold: 2025-08-12
+        proceeds: 6500
+        reportedBasis: 5100
+        correctBasis: 6000
+        term: short
+        basisReportedToIrs: true

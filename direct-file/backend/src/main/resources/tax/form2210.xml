@@ -1,0 +1,763 @@
+<?xml-model href="./FactDictionaryModule.rng"?>
+<FactDictionaryModule>
+  <Facts>
+    <Fact path="/priorYearTax">
+      <Description>Prior-year tax as defined in the Form 2210 line 8 instructions.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/priorYearAgi">
+      <Description>Adjusted gross income from the prior-year return.</Description>
+      <Writable>
+        <Dollar />
+      </Writable>
+    </Fact>
+
+    <Fact path="/priorYearReturnFiledFullYear">
+      <Description>Whether a return covering the full prior tax year was filed.</Description>
+      <Writable><Boolean /></Writable>
+    </Fact>
+
+    <Fact path="/citizenOrResidentAllPriorYear">
+      <Description>Whether the filer was a U.S. citizen or resident alien throughout the prior tax year.</Description>
+      <Writable><Boolean /></Writable>
+    </Fact>
+
+    <Fact path="/returnFiledAndPaidDate">
+      <Description>Date by which the return had been filed and the full balance paid.</Description>
+      <Writable><Day /></Writable>
+    </Fact>
+
+    <Fact path="/form2210Line1">
+      <Description>Form 1040 line 22, tax after nonrefundable credits including AMT.</Description>
+      <Derived>
+        <Dependency module="taxCalculations" path="/taxLessNonRefundableCredits" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Line2">
+      <Description>Other taxes in scope, including Additional Medicare Tax and Net Investment Income Tax.</Description>
+      <Derived>
+        <Dependency module="schedule2" path="/schedule2Line21" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Line3">
+      <Description>Refundable credits, entered as a negative adjustment.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend><Dollar>0</Dollar></Minuend>
+          <Subtrahends><Dependency module="taxCalculations" path="/totalOtherPaymentsRefundableCredits" /></Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Line4">
+      <Description>Current-year tax for estimated tax purposes.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form2210Line1" />
+          <Dependency path="/form2210Line2" />
+          <Dependency path="/form2210Line3" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/taxForNextYearForm2210Line8">
+      <Description>Tax for next year's Form 2210 line 8 before the AGI multiplier. The line 8 definition includes the same components as line 4 for the modeled taxes and credits. https://www.irs.gov/instructions/i2210</Description>
+      <Derived>
+        <GreaterOf>
+          <Dollar>0</Dollar>
+          <Dependency path="/form2210Line4" />
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <!-- Rate multipliers express the result in cents so Round applies half-up at cent precision. -->
+    <Fact path="/form2210Line5">
+      <Description>Ninety percent of current-year tax, rounded to cents.</Description>
+      <Derived>
+        <Divide>
+          <Dividend>
+            <Round>
+              <Multiply>
+                <Dependency path="/form2210Line4" />
+                <Int>90</Int>
+              </Multiply>
+            </Round>
+          </Dividend>
+          <Divisors><Int>100</Int></Divisors>
+        </Divide>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Line6">
+      <Description>Total withholding as reported on Form 1040 line 25d.</Description>
+      <Derived>
+        <Round>
+          <Add>
+            <Round>
+              <Dependency module="formW2s" path="/formW2WithholdingUnrounded" />
+            </Round>
+            <Dependency module="taxCalculations" path="/form1099Withholding" />
+            <Dependency module="form8959" path="/form8959Line24" />
+          </Add>
+        </Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Line7">
+      <Description>Current-year tax less withholding.</Description>
+      <Derived>
+        <Subtract>
+          <Minuend><Dependency path="/form2210Line4" /></Minuend>
+          <Subtrahends><Dependency path="/form2210Line6" /></Subtrahends>
+        </Subtract>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Line8">
+      <Description>Required annual payment based on a full prior-year return, rounded to cents.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <All>
+                <Dependency path="/form2210MeetsTaxMinimum" />
+                <Dependency path="/priorYearReturnFiledFullYear" />
+              </All>
+            </When>
+            <Then>
+              <Divide>
+                <Dividend>
+                  <Round>
+                    <Multiply>
+                      <Dependency path="/priorYearTax" />
+                      <Switch>
+                        <Case>
+                          <When>
+                            <GreaterThan>
+                              <Left><Dependency path="/priorYearAgi" /></Left>
+                              <Right><Dependency path="/form2210PriorYearAgiThreshold" /></Right>
+                            </GreaterThan>
+                          </When>
+                          <Then><Int>110</Int></Then>
+                        </Case>
+                        <Case>
+                          <When><True /></When>
+                          <Then><Int>100</Int></Then>
+                        </Case>
+                      </Switch>
+                    </Multiply>
+                  </Round>
+                </Dividend>
+                <Divisors><Int>100</Int></Divisors>
+              </Divide>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Line9">
+      <Description>Required annual payment, rounded to cents.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><Dependency path="/form2210NoPriorYearTax" /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+          <Case>
+            <When>
+              <Any>
+                <Not><Dependency path="/priorYearReturnFiledFullYear" /></Not>
+                <!-- A zero prior-year amount cannot provide a safe harbor when the exception is unavailable. -->
+                <Dependency path="/form2210PriorYearTaxIsZero" />
+              </Any>
+            </When>
+            <Then><Dependency path="/form2210Line5" /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then>
+              <LesserOf>
+                <Dependency path="/form2210Line5" />
+                <Dependency path="/form2210Line8" />
+              </LesserOf>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210MeetsTaxMinimum">
+      <Description>Both current-year tax and tax less withholding reach the $1,000 minimum.</Description>
+      <Derived>
+        <All>
+          <GreaterThanOrEqual>
+            <Left><Dependency path="/form2210Line4" /></Left>
+            <Right><Dollar>1000</Dollar></Right>
+          </GreaterThanOrEqual>
+          <GreaterThanOrEqual>
+            <Left><Dependency path="/form2210Line7" /></Left>
+            <Right><Dollar>1000</Dollar></Right>
+          </GreaterThanOrEqual>
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210PriorYearAgiThreshold">
+      <Description>Threshold for the 110 percent prior-year safe harbor.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><Dependency module="filingStatus" path="/isFilingStatusMFS" /></When>
+            <Then><Dollar>75000</Dollar></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>150000</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210PriorYearTaxIsZero">
+      <Description>The supplied prior-year tax was zero.</Description>
+      <Derived>
+        <All>
+          <IsComplete><Dependency path="/priorYearTax" /></IsComplete>
+          <Equal>
+            <Left><Dependency path="/priorYearTax" /></Left>
+            <Right><Dollar>0</Dollar></Right>
+          </Equal>
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210NoPriorYearTax">
+      <Description>The filer meets the full-year return, citizenship or residency, and zero prior-year tax requirements for the exception.</Description>
+      <Derived>
+        <All>
+          <Dependency path="/priorYearReturnFiledFullYear" />
+          <Dependency path="/form2210PriorYearTaxIsZero" />
+          <Dependency path="/citizenOrResidentAllPriorYear" />
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210PartIIIRequired">
+      <Description>Installment worksheet applies after the minimum-tax and prior-year exceptions.</Description>
+      <Derived>
+        <All>
+          <Dependency path="/form2210MeetsTaxMinimum" />
+          <Not>
+            <Dependency path="/form2210NoPriorYearTax" />
+          </Not>
+          <IsComplete><Dependency path="/form2210Line9" /></IsComplete>
+        </All>
+      </Derived>
+    </Fact>
+
+    <!-- Convert dollars to cents before dividing so Round can resolve half-cent ties. -->
+    <Fact path="/form2210Installment">
+      <Description>One-quarter of the rounded annual requirement, rounded to cents.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><Dependency path="/form2210PartIIIRequired" /></When>
+            <Then>
+              <Divide>
+                <Dividend>
+                  <Round>
+                    <Divide>
+                      <Dividend>
+                        <Multiply>
+                          <Dependency path="/form2210Line9" />
+                          <Int>100</Int>
+                        </Multiply>
+                      </Dividend>
+                      <Divisors><Int>4</Int></Divisors>
+                    </Divide>
+                  </Round>
+                </Dividend>
+                <Divisors><Int>100</Int></Divisors>
+              </Divide>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210QuarterlyWithholding">
+      <Description>One-quarter share of the rounded whole-dollar annual withholding.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><Dependency path="/form2210PartIIIRequired" /></When>
+            <Then>
+              <Divide>
+                <Dividend><Dependency path="/form2210Line6" /></Dividend>
+                <Divisors><Int>4</Int></Divisors>
+              </Divide>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <!-- Part III Section A, installment 1. -->
+
+    <Fact path="/form2210Q1Line10">
+      <Description>Required installment.</Description>
+      <Derived>
+        <Dependency path="/form2210Installment" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q1Line11">
+      <Description>Estimated payments in this installment period plus one quarter of annual withholding.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form2210QuarterlyWithholding" />
+          <Dependency module="estimatedPayments" path="/federalEstimatedPaymentsQ1" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q1Line12">
+      <Description>Overpayment from the preceding installment.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When><Dependency path="/form2210PartIIIRequired" /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q1Line13">
+      <Description>Current payments plus prior overpayment.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form2210Q1Line11" />
+          <Dependency path="/form2210Q1Line12" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q1Line14">
+      <Description>Unpaid balance from preceding installments.</Description>
+      <Derived>
+        <Dependency path="/form2210Q1Line12" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q1Line15">
+      <Description>Payments available for the current installment.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Q1Line13" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Q1Line14" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q1Line16">
+      <Description>Prior unpaid balance remaining after current payments.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Q1Line14" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Q1Line13" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q1Line17">
+      <Description>Underpayment at this due date.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Installment" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Q1Line15" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q1Line18">
+      <Description>Overpayment available for the next installment.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Q1Line15" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Installment" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <!-- Part III Section A, installment 2. -->
+
+    <Fact path="/form2210Q2Line10">
+      <Description>Required installment.</Description>
+      <Derived>
+        <Dependency path="/form2210Installment" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q2Line11">
+      <Description>Estimated payments in this installment period plus one quarter of annual withholding.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form2210QuarterlyWithholding" />
+          <Dependency module="estimatedPayments" path="/federalEstimatedPaymentsQ2" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q2Line12">
+      <Description>Overpayment from the preceding installment.</Description>
+      <Derived>
+        <Dependency path="/form2210Q1Line18" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q2Line13">
+      <Description>Current payments plus prior overpayment.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form2210Q2Line11" />
+          <Dependency path="/form2210Q2Line12" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q2Line14">
+      <Description>Unpaid balance from preceding installments.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form2210Q1Line16" />
+          <Dependency path="/form2210Q1Line17" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q2Line15">
+      <Description>Payments available for the current installment.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Q2Line13" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Q2Line14" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q2Line16">
+      <Description>Prior unpaid balance remaining after current payments.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Q2Line14" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Q2Line13" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q2Line17">
+      <Description>Underpayment at this due date.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Installment" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Q2Line15" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q2Line18">
+      <Description>Overpayment available for the next installment.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Q2Line15" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Installment" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <!-- Part III Section A, installment 3. -->
+
+    <Fact path="/form2210Q3Line10">
+      <Description>Required installment.</Description>
+      <Derived>
+        <Dependency path="/form2210Installment" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q3Line11">
+      <Description>Estimated payments in this installment period plus one quarter of annual withholding.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form2210QuarterlyWithholding" />
+          <Dependency module="estimatedPayments" path="/federalEstimatedPaymentsQ3" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q3Line12">
+      <Description>Overpayment from the preceding installment.</Description>
+      <Derived>
+        <Dependency path="/form2210Q2Line18" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q3Line13">
+      <Description>Current payments plus prior overpayment.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form2210Q3Line11" />
+          <Dependency path="/form2210Q3Line12" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q3Line14">
+      <Description>Unpaid balance from preceding installments.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form2210Q2Line16" />
+          <Dependency path="/form2210Q2Line17" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q3Line15">
+      <Description>Payments available for the current installment.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Q3Line13" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Q3Line14" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q3Line16">
+      <Description>Prior unpaid balance remaining after current payments.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Q3Line14" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Q3Line13" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q3Line17">
+      <Description>Underpayment at this due date.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Installment" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Q3Line15" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q3Line18">
+      <Description>Overpayment available for the next installment.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Q3Line15" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Installment" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <!-- Part III Section A, installment 4. -->
+
+    <Fact path="/form2210Q4Line10">
+      <Description>Required installment.</Description>
+      <Derived>
+        <Dependency path="/form2210Installment" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q4Line11">
+      <Description>Estimated payments in this installment period plus one quarter of annual withholding.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form2210QuarterlyWithholding" />
+          <Dependency module="estimatedPayments" path="/federalEstimatedPaymentsQ4" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q4Line12">
+      <Description>Overpayment from the preceding installment.</Description>
+      <Derived>
+        <Dependency path="/form2210Q3Line18" />
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q4Line13">
+      <Description>Current payments plus prior overpayment.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form2210Q4Line11" />
+          <Dependency path="/form2210Q4Line12" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q4Line14">
+      <Description>Unpaid balance from preceding installments.</Description>
+      <Derived>
+        <Add>
+          <Dependency path="/form2210Q3Line16" />
+          <Dependency path="/form2210Q3Line17" />
+        </Add>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q4Line15">
+      <Description>Payments available for the current installment.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Q4Line13" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Q4Line14" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q4Line16">
+      <Description>Prior unpaid balance remaining after current payments.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Q4Line14" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Q4Line13" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q4Line17">
+      <Description>Underpayment at this due date.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Installment" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Q4Line15" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q4Line18">
+      <Description>Overpayment available for the next installment.</Description>
+      <Derived>
+        <GreaterOf>
+          <Subtract>
+            <Minuend><Dependency path="/form2210Q4Line15" /></Minuend>
+            <Subtrahends><Dependency path="/form2210Installment" /></Subtrahends>
+          </Subtract>
+          <Dollar>0</Dollar>
+        </GreaterOf>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210Q4FilingException">
+      <Description>The return was filed and the balance paid by the fourth installment exception deadline.</Description>
+      <Derived>
+        <All>
+          <IsComplete><Dependency path="/returnFiledAndPaidDate" /></IsComplete>
+          <LessThanOrEqual>
+            <Left><Dependency path="/returnFiledAndPaidDate" /></Left>
+            <Right><Dependency module="yearConstants" path="/form2210Q4FilingExceptionDeadline" /></Right>
+          </LessThanOrEqual>
+        </All>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form2210PenaltyApplies">
+      <Description>Whether a reported installment underpayment is subject to the regular-method penalty.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <Any>
+                <Not>
+                  <Dependency path="/form2210MeetsTaxMinimum" />
+                </Not>
+                <Dependency path="/form2210NoPriorYearTax" />
+              </Any>
+            </When>
+            <Then><False /></Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then>
+              <Any>
+                <GreaterThan>
+                  <Left><Dependency path="/form2210Q1Line17" /></Left>
+                  <Right><Dollar>0</Dollar></Right>
+                </GreaterThan>
+                <GreaterThan>
+                  <Left><Dependency path="/form2210Q2Line17" /></Left>
+                  <Right><Dollar>0</Dollar></Right>
+                </GreaterThan>
+                <GreaterThan>
+                  <Left><Dependency path="/form2210Q3Line17" /></Left>
+                  <Right><Dollar>0</Dollar></Right>
+                </GreaterThan>
+                <All>
+                  <Not><Dependency path="/form2210Q4FilingException" /></Not>
+                  <GreaterThan>
+                    <Left><Dependency path="/form2210Q4Line17" /></Left>
+                    <Right><Dollar>0</Dollar></Right>
+                  </GreaterThan>
+                </All>
+              </Any>
+            </Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+  </Facts>
+</FactDictionaryModule>

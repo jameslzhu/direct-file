@@ -1,0 +1,31 @@
+taxYear: 2025
+filingStatus: single
+filer:
+  dateOfBirth: 1990-01-01
+  tin: "123456789"
+w2s:
+  - employer: Example Corp
+    wages: 60000
+    federalWithholding: 7000
+    socialSecurityWages: 60000
+    medicareWages: 60000
+    medicareWithheld: 870
+form1099Bs:
+  - broker: Example Brokerage
+    lots:
+      - description: Example Corp shares with partial wash sale
+        dateAcquired: 2025-01-28
+        dateSold: 2025-04-03
+        proceeds: 1000
+        reportedBasis: 1800
+        washSaleDisallowed: 600
+        term: short
+        basisReportedToIrs: true
+      - description: EXAMPLE FUND short-term gold ETF
+        dateAcquired: 2025-02-10
+        dateSold: 2025-07-11
+        proceeds: 4200
+        reportedBasis: 3000
+        term: short
+        collectible: true
+        basisReportedToIrs: false
