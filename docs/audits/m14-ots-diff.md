@@ -64,7 +64,7 @@ The sales converter passes the fixture's holding period and precomputed column (
 From `engine/`:
 
 ```bash
-export OTS_BIN_DIR=/home/jzhu/proj/direct-file/vendor-ots/ots-2025/built
+export OTS_BIN_DIR="$(git rev-parse --show-toplevel)/vendor-ots/ots-2025/built"
 for scenario in fixtures/ots/*.yaml; do
   npx tsx src/cli.ts ots-diff "$scenario"
 done
