@@ -22,6 +22,10 @@ function wrap(type: string, item: unknown) {
   return { $type: `gov.irs.factgraph.persisters.${type}Wrapper`, item };
 }
 
+function dollar(amount: number) {
+  return wrap('Dollar', amount.toFixed(2));
+}
+
 function enumValue(options: string, value: string) {
   return wrap('Enum', { enumOptionsPath: options, value: [value] });
 }
@@ -54,7 +58,7 @@ function addStatements<Box extends string>(
       const value = statement[box];
       fields[boxFacts[box]] = typeof value === 'boolean'
         ? wrap('Boolean', value)
-        : wrap('Dollar', value.toFixed(2));
+        : dollar(value);
     }
     return fields;
   });
@@ -107,16 +111,16 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     const path = `/formW2s/#${w2Ids[index]}`;
     facts[`${path}/filer`] = wrap('CollectionItem', { id: filerId });
     facts[`${path}/employerName`] = wrap('String', w2.employer);
-    facts[`${path}/writableWages`] = wrap('Dollar', w2.wages.toFixed(2));
-    facts[`${path}/writableFederalWithholding`] = wrap('Dollar', w2.federalWithholding.toFixed(2));
-    facts[`${path}/writableOasdiWages`] = wrap('Dollar', w2.socialSecurityWages.toFixed(2));
-    facts[`${path}/writableMedicareWages`] = wrap('Dollar', w2.medicareWages.toFixed(2));
-    facts[`${path}/writableMedicareWithholding`] = wrap('Dollar', w2.medicareWithheld.toFixed(2));
+    facts[`${path}/writableWages`] = dollar(w2.wages);
+    facts[`${path}/writableFederalWithholding`] = dollar(w2.federalWithholding);
+    facts[`${path}/writableOasdiWages`] = dollar(w2.socialSecurityWages);
+    facts[`${path}/writableMedicareWages`] = dollar(w2.medicareWages);
+    facts[`${path}/writableMedicareWithholding`] = dollar(w2.medicareWithheld);
     if (w2.box12W !== undefined) {
-      facts[`${path}/employerHsaContributions`] = wrap('Dollar', w2.box12W.toFixed(2));
+      facts[`${path}/employerHsaContributions`] = dollar(w2.box12W);
     }
     if (w2.stateWithholding !== undefined) {
-      facts[`${path}/writableStateWithholding`] = wrap('Dollar', w2.stateWithholding.toFixed(2));
+      facts[`${path}/writableStateWithholding`] = dollar(w2.stateWithholding);
     }
   });
   if (input.hsa) {
@@ -141,13 +145,13 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     facts[`${filer}/hasMadeQualifiedHsaFundingDistribution`] = wrap('Boolean', hsaAssumedAnswers.qualifiedHsaFundingDistribution);
     facts[`${filer}/writableChangeInMaritalStatusDuringTaxYear`] =
       enumValue('/changeInMaritalStatusDuringTaxYearOptions', 'wasNotMarriedNorDivorcedThisYear');
-    facts[`${filer}/writableHsaNonemployerContributionsTaxYear`] = wrap('Dollar', personalContributions.toFixed(2));
+    facts[`${filer}/writableHsaNonemployerContributionsTaxYear`] = dollar(personalContributions);
     if (!hasFullYearLimit) facts[`${filer}/hsaEligibleMonths`] = wrap('Int', monthsCovered);
     if (usesLastMonthRule) facts[`${filer}/hsaLastMonthRuleUsed`] = wrap('Boolean', true);
     addCollection(facts, '/hsaDistributions', distributions, ({ gross, qualifiedExpenses }) => ({
       filer: wrap('CollectionItem', { id: filerId }),
-      writableGrossDistribution: wrap('Dollar', gross.toFixed(2)),
-      writableQualifiedMedExpenses: wrap('Dollar', qualifiedExpenses.toFixed(2)),
+      writableGrossDistribution: dollar(gross),
+      writableQualifiedMedExpenses: dollar(qualifiedExpenses),
       hsaDistributionCode: enumValue('/hsaDistributionCodeOptions', 'normalDistribution'),
       writableDistributionsRolloverBool: wrap('Boolean', false),
       hasWithdrawnExcessContributions: wrap('Boolean', false),
@@ -157,20 +161,20 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     facts['/electToItemize'] = wrap('Boolean', input.electToItemize);
   }
   if (input.form8960Line9bOverride !== undefined) {
-    facts['/form8960Line9bOverride'] = wrap('Dollar', input.form8960Line9bOverride.toFixed(2));
+    facts['/form8960Line9bOverride'] = dollar(input.form8960Line9bOverride);
   }
   for (const field of scheduleATaxInputs) {
     const value = input[field];
-    if (value !== undefined) facts[`/${field}`] = wrap('Dollar', value.toFixed(2));
+    if (value !== undefined) facts[`/${field}`] = dollar(value);
   }
   addCollection(facts, '/stateEstimatedPayments', input.stateEstimatedPayments ?? [], ({ date, amount }) => ({
     date: wrap('Day', { date }),
-    amount: wrap('Dollar', amount.toFixed(2)),
+    amount: dollar(amount),
   }));
   if (input.federalEstimatedPayments !== undefined) {
     addCollection(facts, '/federalEstimatedPayments', input.federalEstimatedPayments, ({ date, amount }) => ({
       date: wrap('Day', { date }),
-      amount: wrap('Dollar', amount.toFixed(2)),
+      amount: dollar(amount),
     }));
     facts['/paidEstimatedTaxesOrFromLastYear'] = wrap('Boolean', input.federalEstimatedPayments.length > 0);
     if (input.federalEstimatedPayments.length > 0) {
@@ -183,14 +187,14 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     facts['/returnFiledAndPaidDate'] = wrap('Day', { date: input.returnFiledAndPaidDate });
   }
   addCollection(facts, '/mortgages', input.mortgages ?? [], (mortgage) => ({
-    interest: wrap('Dollar', mortgage.interest.toFixed(2)),
-    points: wrap('Dollar', mortgage.points.toFixed(2)),
-    outstandingPrincipal: wrap('Dollar', mortgage.outstandingPrincipal.toFixed(2)),
+    interest: dollar(mortgage.interest),
+    points: dollar(mortgage.points),
+    outstandingPrincipal: dollar(mortgage.outstandingPrincipal),
     originationDate: wrap('Day', { date: mortgage.originationDate }),
   }));
   addCollection(facts, '/charitableCash', input.charitableCash ?? [], (gift) => ({
     organization: wrap('String', gift.organization),
-    amount: wrap('Dollar', gift.amount.toFixed(2)),
+    amount: dollar(gift.amount),
     isDonorAdvisedFund: wrap('Boolean', gift.type === 'daf'),
   }));
   addCollection(facts, '/charitableNoncash', input.charitableNoncash ?? [], (gift) => ({
@@ -199,8 +203,8 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
     description: wrap('String', gift.description),
     dateAcquired: wrap('Day', { date: gift.dateAcquired }),
     dateGiven: wrap('Day', { date: gift.dateGiven }),
-    fairMarketValue: wrap('Dollar', gift.fairMarketValue.toFixed(2)),
-    basis: wrap('Dollar', gift.basis.toFixed(2)),
+    fairMarketValue: dollar(gift.fairMarketValue),
+    basis: dollar(gift.basis),
     publiclyTraded: wrap('Boolean', gift.publiclyTraded),
   }));
   const charitableCarryovers = input.carryoverIn?.charitable?.filter((entry) =>
@@ -209,7 +213,7 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
   addCollection(facts, '/charitableCarryovers', charitableCarryovers, (entry) => ({
     contributionYear: wrap('Int', entry.contributionYear),
     ...Object.fromEntries(charityCategories.map((category) =>
-      [category, wrap('Dollar', (category === entry.category ? entry.amount : 0).toFixed(2))]
+      [category, dollar(category === entry.category ? entry.amount : 0)]
     )),
   }));
   addStatements(facts, '/interestReports', input.form1099Ints ?? [], interestBoxFacts, {
@@ -219,36 +223,33 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
   addStatements(facts, '/form1099Divs', input.form1099Divs ?? [], dividendBoxFacts);
   addCollection(facts, '/retirementDistributions', input.retirementDistributions ?? [], (distribution) => ({
     payer: wrap('String', distribution.payer),
-    gross: wrap('Dollar', distribution.gross.toFixed(2)),
-    pretax: wrap('Dollar', distribution.pretax.toFixed(2)),
+    gross: dollar(distribution.gross),
+    pretax: dollar(distribution.pretax),
     date: wrap('Day', { date: distribution.date }),
     code: wrap('String', distribution.code),
-    directPlan: wrap('Dollar', distribution.directPlan.toFixed(2)),
-    sixtyDayPlan: wrap('Dollar', distribution.sixtyDayPlan.toFixed(2)),
-    ...(distribution.taxableAmount !== undefined && { taxableAmount: wrap('Dollar', distribution.taxableAmount.toFixed(2)) }),
+    directPlan: dollar(distribution.directPlan),
+    sixtyDayPlan: dollar(distribution.sixtyDayPlan),
+    ...(distribution.taxableAmount !== undefined && { taxableAmount: dollar(distribution.taxableAmount) }),
     ...(distribution.federalWithholding !== undefined && {
-      writableFederalWithholding: wrap('Dollar', distribution.federalWithholding.toFixed(2)),
+      writableFederalWithholding: dollar(distribution.federalWithholding),
     }),
-    ...Object.fromEntries(rolloverDestinations.map((field) => [field, wrap('Dollar', distribution[field].toFixed(2))])),
+    ...Object.fromEntries(rolloverDestinations.map((field) => [field, dollar(distribution[field])])),
   }));
   addCollection(facts, '/form1099Qs', input.form1099Qs ?? [], ({ payer, gross, earnings, basis }) => ({
     payer: wrap('String', payer),
-    gross: wrap('Dollar', gross.toFixed(2)),
-    earnings: wrap('Dollar', earnings.toFixed(2)),
-    basis: wrap('Dollar', basis.toFixed(2)),
+    gross: dollar(gross),
+    earnings: dollar(earnings),
+    basis: dollar(basis),
   }));
   if (input.qualifiedEducationExpenses !== undefined) {
-    facts['/qualifiedEducationExpenses'] = wrap('Dollar', input.qualifiedEducationExpenses.toFixed(2));
+    facts['/qualifiedEducationExpenses'] = dollar(input.qualifiedEducationExpenses);
   }
   const lots = [
     ...(input.form1099Bs ?? []).flatMap(({ broker, lots }) => lots.map((lot) => ({ ...lot, broker }))),
     ...(input.otherSales ?? []).map((lot) => ({ ...lot, broker: '' })),
   ];
-  const lotIds = lots.map((_, index) => uuidV5(`/form8949Lots/${index}`, namespace));
-  facts['/form8949Lots'] = wrap('Collection', { items: lotIds });
-  lots.forEach((lot, index) => {
-    const path = `/form8949Lots/#${lotIds[index]}`;
-    // The graph has no string concatenation. Form 8949 orders combined codes alphabetically.
+  addCollection(facts, '/form8949Lots', lots, (lot) => {
+    // Built here, not with a Paste node in the XML. Form 8949 orders combined codes alphabetically.
     const codes = [
       lot.broker !== '' && lot.reportedBasis !== null &&
         lot.correctBasis !== undefined && lot.reportedBasis !== lot.correctBasis ? 'B' : '',
@@ -256,25 +257,28 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
       lot.broker !== '' && lot.sellingExpenses > 0 ? 'E' : '',
       lot.washSaleDisallowed > 0 ? 'W' : '',
     ];
-    facts[`${path}/code`] = wrap('String', codes.join(''));
-    for (const field of ['broker', 'description', 'dateAcquired'] as const) {
-      facts[`${path}/${field}`] = wrap('String', lot[field]);
-    }
-    facts[`${path}/dateSold`] = wrap('Day', { date: lot.dateSold });
-    facts[`${path}/isBrokerSale`] = wrap('Boolean', lot.broker !== '');
-    facts[`${path}/isLongTerm`] = wrap('Boolean', lot.term === 'long');
-    facts[`${path}/basisReportedToIrs`] = wrap('Boolean', lot.basisReportedToIrs);
-    facts[`${path}/collectible`] = wrap('Boolean', lot.collectible);
+    const fields: Record<string, unknown> = {
+      code: wrap('String', codes.join('')),
+      broker: wrap('String', lot.broker),
+      description: wrap('String', lot.description),
+      dateAcquired: wrap('String', lot.dateAcquired),
+      dateSold: wrap('Day', { date: lot.dateSold }),
+      isBrokerSale: wrap('Boolean', lot.broker !== ''),
+      isLongTerm: wrap('Boolean', lot.term === 'long'),
+      basisReportedToIrs: wrap('Boolean', lot.basisReportedToIrs),
+      collectible: wrap('Boolean', lot.collectible),
+    };
     for (const field of ['proceeds', 'reportedBasis', 'correctBasis', 'accruedMarketDiscount', 'washSaleDisallowed', 'sellingExpenses'] as const) {
       const value = lot[field];
-      if (value !== null && value !== undefined) facts[`${path}/${field}`] = wrap('Dollar', value.toFixed(2));
+      if (value !== null && value !== undefined) fields[field] = dollar(value);
     }
+    return fields;
   });
-  facts['/priorShortTermCapitalLoss'] = wrap('Dollar', (input.carryoverIn?.shortTermCapitalLoss ?? 0).toFixed(2));
-  facts['/priorLongTermCapitalLoss'] = wrap('Dollar', (input.carryoverIn?.longTermCapitalLoss ?? 0).toFixed(2));
+  facts['/priorShortTermCapitalLoss'] = dollar(input.carryoverIn?.shortTermCapitalLoss ?? 0);
+  facts['/priorLongTermCapitalLoss'] = dollar(input.carryoverIn?.longTermCapitalLoss ?? 0);
   for (const field of ['priorYearTax', 'priorYearAgi'] as const) {
     const value = input.carryoverIn?.[field];
-    if (value !== undefined) facts[`/${field}`] = wrap('Dollar', value.toFixed(2));
+    if (value !== undefined) facts[`/${field}`] = dollar(value);
   }
   const { priorYearReturn, citizenOrResidentAllPriorYear } = input.carryoverIn ?? {};
   if (priorYearReturn !== undefined) {

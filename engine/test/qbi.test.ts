@@ -4,6 +4,7 @@ import { loadDictionary } from '../src/dictionary.js';
 import { buildGraph, readFact } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
 import { toPersister } from '../src/input/toPersister.js';
+import { expectFacts } from './helpers.js';
 
 const dictionary = loadDictionary({ taxYear: 2026 });
 const header = readFileSync(new URL('../fixtures/synthetic/single-w2-400k-ty2026.yaml', import.meta.url), 'utf8')
@@ -23,15 +24,6 @@ form1099Divs:
     qualifiedDividends: ${qualified}
     section199ADividends: ${reit}
 `;
-}
-
-function expectFacts(yaml: string, expected: Record<string, number | boolean>) {
-  const graph = buildGraph(dictionary, toPersister(parseReturn(yaml)));
-  for (const [name, amount] of Object.entries(expected)) {
-    const path = '/' + name;
-    const value = typeof amount === 'number' ? amount.toFixed(2) : String(amount);
-    expect(readFact(graph, path), path).toEqual({ complete: true, value });
-  }
 }
 
 describe('Form 8995 REIT deduction', () => {

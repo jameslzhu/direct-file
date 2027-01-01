@@ -1,9 +1,6 @@
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
-import { loadDictionary } from '../dictionary.js';
-import { buildGraph, readFact, validateHsaScope, validateScheduleAScope } from '../graph.js';
 import { DEFAULT_TAX_YEAR, requireSupportedTaxYear, schedule1ASeniorBirthDateCutoffs } from '../taxYear.js';
 import type { TaxYear } from '../taxYear.js';
-import { toPersister } from './toPersister.js';
 
 export interface W2Input {
   employer: string;
@@ -232,6 +229,19 @@ function optionalAmount(entry: ReturnType<typeof mapping>, field: string, path: 
   return entry.has(field) ? amount(entry.get(field, true), path) : 0;
 }
 
+function requiredText(entry: ReturnType<typeof mapping>, field: string, label: string): string {
+  const value = entry.get(field);
+  if (typeof value !== 'string' || value.trim() === '') throw new Error(`${label} must be a nonempty string`);
+  return value;
+}
+
+function optionalBool(entry: ReturnType<typeof mapping>, field: string, label: string): boolean {
+  if (!entry.has(field)) return false;
+  const value = entry.get(field);
+  if (typeof value !== 'boolean') throw new Error(`${label} must be a boolean`);
+  return value;
+}
+
 function sequence<T>(node: unknown, path: string, parseItem: (item: unknown, path: string) => T): T[] {
   if (!isSeq(node)) throw new Error(`${path} must be a sequence`);
   return node.items.map((item, index) => parseItem(item, `${path}[${index}]`));
@@ -239,22 +249,14 @@ function sequence<T>(node: unknown, path: string, parseItem: (item: unknown, pat
 
 function parseRetirementDistribution(item: unknown, path: string): RetirementDistribution {
   const entry = mapping(item, path, [
-    'payer', 'gross', 'pretax', 'afterTaxBasis', 'taxableAmount', 'code', 'destinations', 'age', 'date', 'federalWithholding',
-    'iraBasis', 'iraSepSimple', 'designatedRoth',
+    'payer', 'gross', 'pretax', 'afterTaxBasis', 'taxableAmount', 'code', 'destinations', 'date', 'federalWithholding',
+    'iraSepSimple',
   ]);
-  if (entry.has('age')) throw new Error(`${path}.age: use filer.dateOfBirth and distribution date`);
-  const payer = entry.get('payer');
-  if (typeof payer !== 'string' || payer.trim() === '') throw new Error(`${path}.payer must be a nonempty string`);
-  if (entry.has('iraBasis') || entry.get('iraSepSimple') === true) {
+  const payer = requiredText(entry, 'payer', `${path}.payer`);
+  if (optionalBool(entry, 'iraSepSimple', `${path}.iraSepSimple`)) {
     throw new Error(`${path}: IRA distributions and Form 8606 basis are not supported`);
   }
   const code = String(entry.get('code'));
-  if (entry.get('designatedRoth') === true || code === 'H' || code.includes('B')) {
-    throw new Error(`${path}: designated Roth account distributions are not supported`);
-  }
-  for (const flag of ['iraSepSimple', 'designatedRoth']) {
-    if (entry.has(flag) && typeof entry.get(flag) !== 'boolean') throw new Error(`${path}.${flag} must be a boolean`);
-  }
   if (code !== 'G' && code !== '1' && code !== '7') throw new Error(`${path}.code must be G, 1, or 7`);
   const cents = (field: string) => Math.round(amount(entry.get(field, true), `${path}.${field}`) * 100);
   const gross = cents('gross');
@@ -328,10 +330,8 @@ function parseRetirementDistribution(item: unknown, path: string): RetirementDis
 }
 
 function parse1099Q(item: unknown, path: string): Form1099Q {
-  const entry = mapping(item, path, ['payer', 'gross', 'earnings', 'basis', 'qualifiedExpenses', 'exception', 'rollover']);
-  if (entry.has('qualifiedExpenses')) throw new Error(`${path}.qualifiedExpenses: use top-level qualifiedEducationExpenses`);
-  const payer = entry.get('payer');
-  if (typeof payer !== 'string' || payer.trim() === '') throw new Error(`${path}.payer must be a nonempty string`);
+  const entry = mapping(item, path, ['payer', 'gross', 'earnings', 'basis', 'exception', 'rollover']);
+  const payer = requiredText(entry, 'payer', `${path}.payer`);
   for (const field of ['exception', 'rollover']) {
     if (entry.has(field) && entry.get(field) !== false) throw new Error(`${path}.${field}: 529 exceptions and rollovers are not supported`);
   }
@@ -356,10 +356,7 @@ function calendarDate(value: unknown, path: string): string {
 }
 
 function charitableRecipient(entry: ReturnType<typeof mapping>, path: string): Pick<CharitableCash, 'organization' | 'type'> {
-  const organization = entry.get('organization');
-  if (typeof organization !== 'string' || organization.trim() === '') {
-    throw new Error(`${path}.organization must be a nonempty string`);
-  }
+  const organization = requiredText(entry, 'organization', `${path}.organization`);
   const type = entry.get('type');
   if (type !== 'public' && type !== 'daf') throw new Error(`${path}.type must be public or daf`);
   return { organization, type };
@@ -370,10 +367,7 @@ function parseLot(node: unknown, path: string, taxYear: TaxYear, hasBroker: bool
     'description', 'dateAcquired', 'dateSold', 'proceeds', 'reportedBasis', 'accruedMarketDiscount',
     'washSaleDisallowed', 'term', 'basisReportedToIrs', 'collectible', 'correctBasis', 'sellingExpenses',
   ]);
-  const description = lot.get('description');
-  if (typeof description !== 'string' || description.trim() === '') {
-    throw new Error(`${path}.description must be a nonempty string`);
-  }
+  const description = requiredText(lot, 'description', `${path}.description`);
   const term = lot.get('term');
   if (term !== 'short' && term !== 'long') {
     throw new Error(`${path}.term must be short or long, including for Form 1099-B with an undetermined term`);
@@ -390,8 +384,7 @@ function parseLot(node: unknown, path: string, taxYear: TaxYear, hasBroker: bool
     throw new Error(`${path}.basisReportedToIrs must be a boolean`);
   }
   if (!hasBroker && basisReportedToIrs) throw new Error(`${path} has no broker to report basis to the IRS`);
-  const collectible = lot.has('collectible') ? lot.get('collectible') : false;
-  if (typeof collectible !== 'boolean') throw new Error(`${path}.collectible must be a boolean`);
+  const collectible = optionalBool(lot, 'collectible', `${path}.collectible`);
   const proceeds = amount(lot.get('proceeds', true), `${path}.proceeds`);
   const basisNode = lot.get('reportedBasis', true);
   const reportedBasis = isScalar(basisNode) && basisNode.value === null
@@ -400,13 +393,10 @@ function parseLot(node: unknown, path: string, taxYear: TaxYear, hasBroker: bool
   if (reportedBasis === null && (basisReportedToIrs || correctBasis === undefined)) {
     throw new Error(`${path}: a null reportedBasis requires noncovered basis and a correctBasis`);
   }
-  const accruedMarketDiscount = lot.has('accruedMarketDiscount')
-    ? amount(lot.get('accruedMarketDiscount', true), `${path}.accruedMarketDiscount`) : 0;
+  const accruedMarketDiscount = optionalAmount(lot, 'accruedMarketDiscount', `${path}.accruedMarketDiscount`);
   if (accruedMarketDiscount > 0) throw new Error(`${path}: Form 1099-B box 1f market discount is not supported`);
-  const washSaleDisallowed = lot.has('washSaleDisallowed')
-    ? amount(lot.get('washSaleDisallowed', true), `${path}.washSaleDisallowed`) : 0;
-  const sellingExpenses = lot.has('sellingExpenses')
-    ? amount(lot.get('sellingExpenses', true), `${path}.sellingExpenses`) : 0;
+  const washSaleDisallowed = optionalAmount(lot, 'washSaleDisallowed', `${path}.washSaleDisallowed`);
+  const sellingExpenses = optionalAmount(lot, 'sellingExpenses', `${path}.sellingExpenses`);
   const lossCents = Math.round((correctBasis ?? reportedBasis ?? 0) * 100) +
     Math.round(sellingExpenses * 100) - Math.round(proceeds * 100);
   if (washSaleDisallowed > 0 && Math.round(washSaleDisallowed * 100) > lossCents) {
@@ -418,11 +408,8 @@ function parseLot(node: unknown, path: string, taxYear: TaxYear, hasBroker: bool
   };
 }
 
-function parseAnswers(node: unknown, taxYear: TaxYear, hasInterestReports: boolean): NonNullable<ReturnInput['answers']> {
-  const entries = mapping(node, 'answers', [...Object.keys(answerDefaults), 'hasInterestReports']);
-  if (entries.has('hasInterestReports') && entries.get('hasInterestReports') !== hasInterestReports) {
-    throw new Error('answers.hasInterestReports must match whether form1099Ints contains any statements');
-  }
+function parseAnswers(node: unknown, taxYear: TaxYear): NonNullable<ReturnInput['answers']> {
+  const entries = mapping(node, 'answers', Object.keys(answerDefaults));
   const answers: NonNullable<ReturnInput['answers']> = {};
   for (const name of Object.keys(answerDefaults) as AnswerName[]) {
     if (!entries.has(name)) continue;
@@ -464,10 +451,7 @@ function parseStatements<Box extends string, Parsed>(
   return node.items.map((item, index) => {
     const path = `${collection}[${index}]`;
     const entry = mapping(item, path, ['payer', ...boxes, ...extraFields]);
-    const payer = entry.get('payer');
-    if (typeof payer !== 'string' || payer.trim() === '') {
-      throw new Error(`${path}.payer must be a nonempty string`);
-    }
+    const payer = requiredText(entry, 'payer', `${path}.payer`);
     const amounts = {} as Record<Box, number>;
     for (const box of boxes) {
       amounts[box] = entry.has(box) ? amount(entry.get(box, true), `${path}.${box}`) : 0;
@@ -491,17 +475,12 @@ function parseHsa(node: unknown): HsaInput {
   }
   let coveredOnDecember1: boolean | undefined;
   if (entry.has('coveredOnDecember1')) {
-    const value = entry.get('coveredOnDecember1');
-    if (typeof value !== 'boolean') throw new Error('hsa.coveredOnDecember1 must be a boolean');
-    coveredOnDecember1 = value;
+    coveredOnDecember1 = optionalBool(entry, 'coveredOnDecember1', 'hsa.coveredOnDecember1');
   } else if (monthsCovered < 12) {
     throw new Error('hsa.coveredOnDecember1 is required when hsa.monthsCovered is less than 12');
   }
   for (const field of unsupported) {
-    if (!entry.has(field)) continue;
-    const value = entry.get(field);
-    if (typeof value !== 'boolean') throw new Error(`hsa.${field} must be a boolean`);
-    if (value) throw new Error(`hsa.${field} not supported`);
+    if (optionalBool(entry, field, `hsa.${field}`)) throw new Error(`hsa.${field} not supported`);
   }
 
   const distributions = entry.has('distributions')
@@ -599,12 +578,9 @@ export function parseReturn(yamlText: string): ReturnInput {
     'taxYear', 'filingStatus', 'electToItemize', 'filer', 'w2s', 'form1099Ints', 'form1099Divs',
     'form1099Bs', 'otherSales', 'carryoverIn', 'afterTax401kBasisYearEnd', 'answers', ...scheduleATaxInputs,
     'stateEstimatedPayments', 'federalEstimatedPayments', 'returnFiledAndPaidDate', 'mortgages', 'charitableCash', 'charitableNoncash',
-    'charitableCarryoverIn', 'hsa', 'retirementDistributions', 'form1099Qs', 'qualifiedEducationExpenses',
+    'hsa', 'retirementDistributions', 'form1099Qs', 'qualifiedEducationExpenses',
     ...schedule1AInputs, 'form8960Line9bOverride',
   ]);
-  if (input.has('charitableCarryoverIn')) {
-    throw new Error('Use carryoverIn.charitable instead of charitableCarryoverIn');
-  }
   const yearNode = input.get('taxYear', true);
   const taxYear = requireSupportedTaxYear(isScalar(yearNode) ? yearNode.value : undefined);
   if (!isScalar(yearNode) || yearNode.source !== String(taxYear)) {
@@ -612,8 +588,7 @@ export function parseReturn(yamlText: string): ReturnInput {
   }
   const filingStatus = input.get('filingStatus');
   if (filingStatus !== 'single') throw new Error('filingStatus must be single');
-  const electToItemize = input.has('electToItemize') ? input.get('electToItemize') : false;
-  if (typeof electToItemize !== 'boolean') throw new Error('electToItemize must be a boolean');
+  const electToItemize = optionalBool(input, 'electToItemize', 'electToItemize');
 
   const filer = mapping(input.get('filer', true), 'filer', ['dateOfBirth', 'tin']);
   const dateOfBirth = calendarDate(filer.get('dateOfBirth'), 'filer.dateOfBirth');
@@ -625,7 +600,6 @@ export function parseReturn(yamlText: string): ReturnInput {
     if (optionalAmount(input, field, field) > 0) throw new Error(`${field}: Schedule 1-A not supported yet`);
   }
   const tin = filer.get('tin');
-  const date = new Date(dateOfBirth);
   if (typeof tin !== 'string' || !/^\d{9}$/.test(tin)) {
     throw new Error('filer.tin must be a quoted string of nine digits');
   }
@@ -640,10 +614,7 @@ export function parseReturn(yamlText: string): ReturnInput {
       'employer', 'wages', 'federalWithholding', 'socialSecurityWages', 'medicareWages', 'medicareWithheld',
       'stateWithholding', 'box12W',
     ]);
-    const employer = w2.get('employer');
-    if (typeof employer !== 'string' || employer.trim() === '') {
-      throw new Error(`${path}.employer must be a nonempty string`);
-    }
+    const employer = requiredText(w2, 'employer', `${path}.employer`);
     const medicareWages = amount(w2.get('medicareWages', true), `${path}.medicareWages`);
     const medicareWithheld = medicareWages > 0 || w2.has('medicareWithheld')
       ? amount(w2.get('medicareWithheld', true), `${path}.medicareWithheld`)
@@ -721,10 +692,7 @@ export function parseReturn(yamlText: string): ReturnInput {
         'organization', 'type', 'description', 'dateAcquired', 'dateGiven', 'fairMarketValue', 'basis', 'publiclyTraded',
       ]);
       const recipient = charitableRecipient(entry, path);
-      const description = entry.get('description');
-      if (typeof description !== 'string' || description.trim() === '') {
-        throw new Error(`${path}.description must be a nonempty string`);
-      }
+      const description = requiredText(entry, 'description', `${path}.description`);
       const dateAcquired = calendarDate(entry.get('dateAcquired'), `${path}.dateAcquired`);
       const dateGiven = calendarDate(entry.get('dateGiven'), `${path}.dateGiven`);
       if (!dateGiven.startsWith(`${taxYear}-`)) throw new Error(`${path}.dateGiven must be in the tax year`);
@@ -744,8 +712,7 @@ export function parseReturn(yamlText: string): ReturnInput {
   const form1099Bs = input.has('form1099Bs')
     ? sequence(input.get('form1099Bs', true), 'form1099Bs', (item, path) => {
       const entry = mapping(item, path, ['broker', 'lots']);
-      const broker = entry.get('broker');
-      if (typeof broker !== 'string' || broker.trim() === '') throw new Error(`${path}.broker must be a nonempty string`);
+      const broker = requiredText(entry, 'broker', `${path}.broker`);
       const lots = sequence(entry.get('lots', true), `${path}.lots`, (lot, lotPath) => parseLot(lot, lotPath, taxYear, true));
       return { broker, lots };
     })
@@ -793,23 +760,13 @@ export function parseReturn(yamlText: string): ReturnInput {
           throw new Error(`${path} box ${box} not supported`);
         }
       }
-      const fatca = entry.has('fatcaFilingRequired') ? entry.get('fatcaFilingRequired') : false;
-      if (typeof fatca !== 'boolean') throw new Error(`${path}.fatcaFilingRequired must be a boolean`);
+      const fatca = optionalBool(entry, 'fatcaFilingRequired', `${path}.fatcaFilingRequired`);
       if (fatca) throw new Error(`${path}: FATCA filing (Form 8938) not supported`);
       return { ...statement, fatcaFilingRequired: fatca };
     },
   );
-  // Keep the early single-filer input error in sync with /foreignTaxCreditDeMinimisSingle (IRC §904(j)).
-  const foreignTaxElectionLimit = 30_000;
-  const dividendForeignTax = form1099Divs.reduce((sum, form) => sum + Math.round(form.foreignTaxPaid * 100), 0);
-  const interestForeignTax = form1099Ints.reduce((sum, form) => sum + Math.round(form.foreignTaxPaid * 100), 0);
-  if (dividendForeignTax + interestForeignTax > foreignTaxElectionLimit) {
-    const reportedBox = dividendForeignTax > 0 ? 'Form 1099-DIV box 7' : 'Form 1099-INT box 6';
-    throw new Error(`${reportedBox}: total foreign tax exceeds $300. Form 1116 not supported`);
-  }
-
   const answers = input.has('answers')
-    ? parseAnswers(input.get('answers', true), taxYear, form1099Ints.length > 0)
+    ? parseAnswers(input.get('answers', true), taxYear)
     : undefined;
   const result: ReturnInput = {
     taxYear, filingStatus, filer: { dateOfBirth, tin }, w2s, form1099Ints, form1099Divs,
@@ -832,39 +789,5 @@ export function parseReturn(yamlText: string): ReturnInput {
   if (input.has('form8960Line9bOverride')) {
     result.form8960Line9bOverride = amount(input.get('form8960Line9bOverride', true), 'form8960Line9bOverride');
   }
-  const inputGraph = () => buildGraph(loadDictionary({ taxYear }), toPersister(result));
-  let graph: ReturnType<typeof inputGraph> | undefined;
-  if (mortgages.length) {
-    graph = inputGraph();
-    validateScheduleAScope(graph);
-  }
-  if (hsa || result.form8960Line9bOverride || retirementDistributions.length ||
-      carryoverIn?.charitable?.some((entry) => isEligibleCharitableCarryover(entry, taxYear))) {
-    graph ??= inputGraph();
-    if (hsa) validateHsaScope(graph);
-  }
-  if (taxYear - date.getUTCFullYear() < 24) {
-    const taxableInterest = form1099Ints.reduce((sum, form) =>
-      sum + Math.round(form.interest * 100) + Math.round(form.treasuryInterest * 100), 0);
-    const ordinaryDividends = form1099Divs.reduce((sum, form) => sum + Math.round(form.ordinaryDividends * 100), 0);
-    const hasCapitalIncome = form1099Bs.some(({ lots }) => lots.length > 0) || otherSales.length > 0 ||
-      form1099Divs.some(({ capitalGainDistributions }) => capitalGainDistributions > 0);
-    if (hasCapitalIncome || taxableInterest + ordinaryDividends > 0 ||
-        retirementDistributions.length > 0 || form1099Qs.length > 0) {
-      graph ??= inputGraph();
-      let unearnedIncomeCents = taxableInterest + ordinaryDividends;
-      for (const path of ['/netCapitalGainOrLossBeforeRounding', '/retirementDistributionsTaxable', '/form1099QTaxableEarnings']) {
-        const income = readFact(graph, path);
-        if (!income.complete) throw new Error(`Incomplete income for Form 8615 check: ${path}`);
-        unearnedIncomeCents += Math.max(0, Math.round(Number(income.value) * 100));
-      }
-      const threshold = readFact(graph, '/form8615UnearnedIncomeThreshold');
-      if (!threshold.complete) throw new Error(`Missing Form 8615 unearned income threshold for ${taxYear}`);
-      if (unearnedIncomeCents > Math.round(Number(threshold.value) * 100)) {
-        throw new Error('Form 8615 (tax for certain children with unearned income) not supported');
-      }
-    }
-  }
-
   return result;
 }

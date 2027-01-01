@@ -8,6 +8,7 @@ import type { FactDictionary } from '../src/dictionary.js';
 import { buildGraph, concretePaths, evaluateKnockouts, readFact } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
 import { toPersister } from '../src/input/toPersister.js';
+import { graphFor } from './helpers.js';
 
 const fixture = readFileSync(new URL('../fixtures/synthetic/single-w2-60k-ty2026.yaml', import.meta.url), 'utf8');
 
@@ -178,15 +179,15 @@ form1099Divs:
     const adult = fixture + 'form1099Ints: [{ payer: Example Bank, interest: 20000 }]\n';
     const minor = adult.replace('1990-01-01', '2009-06-01');
     const message = 'Form 8615 (tax for certain children with unearned income) not supported';
-    expect(() => parseReturn(minor)).toThrow(message);
-    expect(() => parseReturn(adult)).not.toThrow();
-    expect(() => parseReturn(minor.replace('2009-06-01', '2002-12-31'))).not.toThrow();
+    expect(() => graphFor(minor)).toThrow(message);
+    expect(() => graphFor(adult)).not.toThrow();
+    expect(() => graphFor(minor.replace('2009-06-01', '2002-12-31'))).not.toThrow();
 
     const combined = minor.replace('interest: 20000', 'interest: 1000, treasuryInterest: 500, taxExemptInterest: 2000') +
       'form1099Divs: [{ payer: Example Fund, ordinaryDividends: 700, qualifiedDividends: 300, capitalGainDistributions: 500 }]\n';
-    expect(() => parseReturn(combined)).not.toThrow();
-    expect(() => parseReturn(combined.replace('Distributions: 500', 'Distributions: 500.01'))).toThrow(message);
-    expect(() => parseReturn(combined.replace('taxYear: 2026', 'taxYear: 2024'))).toThrow(message);
+    expect(() => graphFor(combined)).not.toThrow();
+    expect(() => graphFor(combined.replace('Distributions: 500', 'Distributions: 500.01'))).toThrow(message);
+    expect(() => graphFor(combined.replace('taxYear: 2026', 'taxYear: 2024'))).toThrow(message);
   });
 
   it.each([
@@ -212,12 +213,12 @@ form1099Divs:
   - { payer: Example Fund A, foreignTaxPaid: 150 }
   - { payer: Example Fund B, foreignTaxPaid: 100.01 }
 `;
-    expect(() => parseReturn(inputs)).toThrow(/box 7.*Form 1116 not supported/i);
+    expect(() => graphFor(inputs)).toThrow(/Form 1116 not supported/i);
     const graph = buildGraph(dictionary, toPersister(parseReturn(inputs.replace('100.01', '100.00'))));
     expect(readFact(graph, '/sched3Line1')).toEqual({ complete: true, value: '300.00' });
     expect(readFact(graph, '/flowKnockoutHasForeignTaxPaid')).toEqual({ complete: true, value: 'false' });
-    expect(() => parseReturn(fixture + 'form1099Ints: [{ payer: Example Bank, foreignTaxPaid: 301 }]\n'))
-      .toThrow(/box 6.*Form 1116 not supported/i);
+    expect(() => graphFor(fixture + 'form1099Ints: [{ payer: Example Bank, foreignTaxPaid: 301 }]\n'))
+      .toThrow(/Form 1116 not supported/i);
   });
 
   it.each([
@@ -284,9 +285,9 @@ form1099Divs:
     ['ordinaryDividends: 1000, qualifiedDividends: 1001', /box 1b.*box 1a/i],
     ['collectiblesGain: 1', /boxes 2b and 2d.*box 2a/i],
     ['capitalGainDistributions: 1, unrecapturedSection1250Gain: 0.75, collectiblesGain: 0.26', /boxes 2b and 2d.*box 2a/i],
-    ['foreignTaxPaid: 301', /box 7.*Form 1116 not supported/i],
+    ['foreignTaxPaid: 301', /Form 1116 not supported/i],
     ['unknownBox: 1', /Unknown field 'form1099Divs\[0\].unknownBox'/],
   ])('rejects invalid or unsupported dividends with %s', (boxes, message) => {
-    expect(() => parseReturn(fixture + `form1099Divs: [{ payer: Example Fund, ${boxes} }]\n`)).toThrow(message);
+    expect(() => graphFor(fixture + `form1099Divs: [{ payer: Example Fund, ${boxes} }]\n`)).toThrow(message);
   });
 });

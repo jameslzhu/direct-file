@@ -1,13 +1,13 @@
 # TY2024 and TY2026 single-filer YAML mapping
 
-`persist` writes a JSON object with a `facts` map. The CLI accepts that
-object or the original YAML in `eval` and `explain`. Each `#id` below
+`persist` writes a JSON object with a `facts` map, for debugging. `eval`,
+`explain` and `carryover` take only the YAML. Each `#id` below
 represents a UUIDv5 derived from a fixed namespace, the Direct File
 collection path and the zero-based item index.
 
 | YAML field | Direct File fact | Form location |
 | --- | --- | --- |
-| `taxYear` | `/taxYear` comes from the selected year dictionary. The parser accepts `2024` and `2026`. | Form 1040 tax year |
+| `taxYear` | `/taxYear` comes from the selected year dictionary. The graph year must match the YAML year. The parser accepts `2024` and `2026`. | Form 1040 tax year |
 | `filingStatus` | `/filingStatus` | Form 1040 filing status |
 | `electToItemize` | `/electToItemize` | Schedule A election checkbox. Set to `true` to itemize regardless of the standard deduction comparison. Form 1040 line 12f is then zero in TY2026. |
 | `filer.dateOfBirth` | `/filers/#id/dateOfBirth` | Date of birth for age-based calculations, with no separate Form 1040 line |
@@ -57,8 +57,7 @@ to two decimal places and the FATCA checkbox as a boolean.
 | `form1099Divs[].privateActivityBondInterestDividends` | `/form1099Divs/#id/writablePrivateActivityBondInterestDividends` | Box 13, at most box 12 on each statement, carried to Form 6251 line 2g |
 
 Each interest item is linked to the primary filer and marked as a 1099.
-`/hasInterestReports` is derived from the list. An older YAML file may still
-include `answers.hasInterestReports` if its value agrees with the list.
+`/hasInterestReports` is derived from the list. YAML rejects `answers.hasInterestReports`.
 YAML rejects box 1b or box 5 above box 1a, and boxes 2b and 2d
 together above box 2a. The engine treats reported box 5 dividends as
 meeting the holding-period requirement. YAML rejects potential Form 8615
@@ -139,8 +138,7 @@ year and expire after their fifth eligible year. The engine rejects eligible
 charitable carryovers in 0.5%-floor years (T13) and in years that use the
 standard deduction. [IRS Publication 526](https://www.irs.gov/publications/p526)
 
-The engine reports and skips expired entries in YAML and rejects them in
-persister JSON.
+The engine reports and skips expired entries in YAML.
 
 The file covers federal carryovers in scope. State carryovers and the
 Form 8801 AMT credit are outside scope. The modeled AMT preference items
@@ -184,7 +182,7 @@ statements, holding-period requirements are met, the taxes were legally
 owed, and the filer does not file Form 4563.
 
 The engine checks only the election's dollar limit across Form 1099-INT
-box 6 and Form 1099-DIV box 7. The limit is $300 for single filers and $600
+box 6 and Form 1099-DIV box 7 (`checkScope` reads `/foreignTaxCreditRequiresForm1116`). The limit is $300 for single filers and $600
 for joint filers in the graph. Above the limit, Form 1116 is required.
 Schedule 3 line 1 then caps the eligible credit at Form 1040 line 16.
 Schedule 2 line 1a is zero in scope.
@@ -305,14 +303,20 @@ The engine discovers Direct File submission checks by their submission
 markers and knockout names, and includes the terms of `/flowIsKnockedOut`.
 A discovered check reachable from `/flowIsKnockedOut` is classified as
 `tax-scope`. Other discovered checks are classified as `ui`, including
-flow completeness and missing display fields. The scope audit shows both.
+flow completeness and missing display fields. `eval --verbose` lists the unresolved tax-scope checks.
 
-`eval` warns when a tax-scope check fires and includes the aggregate
-`/flowIsKnockedOut` when it fires. It prints a count of unresolved tax-scope
-checks and lists their paths with `--verbose`. `eval` separately warns whenever `/totalTax` is
+`eval` and `carryover` stop with an error naming each tax-scope check that
+fires (exit status 1, no values or carryover YAML), and the aggregate
+`/flowIsKnockedOut` appears in the list. `explain` prints the same names as a
+warning and continues. `eval` prints a count of unresolved tax-scope checks
+and lists their paths with `--verbose`. It also warns whenever `/totalTax` is
 incomplete and names `/totalTaxIsIncomplete` when the submission check fires.
-`carryover` runs the same scope checks and warnings. If a tax-scope check
-fires, it exits with status 1 and emits no carryover YAML.
+
+After the graph is built, `checkScope` rejects returns the engine cannot
+compute: the Schedule A mortgage limit, charitable carryovers in a
+standard-deduction year, a line 9b override without itemizing, unsupported
+Form 1099-R cases, excess HSA contributions, foreign tax above the election
+limit, and Form 8615.
 
 Schedule A scope checks raise errors for the following facts.
 

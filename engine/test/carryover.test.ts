@@ -197,26 +197,6 @@ describe('carryover files', () => {
     ]);
   });
 
-  it('rejects expired charitable carryover in hand-edited persister JSON', () => {
-    const directory = mkdtempSync(join(tmpdir(), 'engine-carryover-json-'));
-    const path = join(directory, 'return.json');
-    try {
-      const document = JSON.parse(run('persist', charityReturn([gift(7000, 2019)])).stdout.join('\n'));
-      const [id] = document.facts['/charitableCarryovers'].item.items;
-      const year = document.facts[`/charitableCarryovers/#${id}/contributionYear`];
-      writeFileSync(path, JSON.stringify(document));
-      const stdout: string[] = [];
-      runCli(['eval', path, '/scheduleALine14'], (line) => stdout.push(line), () => {});
-      expect(stdout).toEqual(['/scheduleALine14\t6000.00']);
-      year.item = 2018;
-      writeFileSync(path, JSON.stringify(document));
-      expect(() => runCli(['eval', path, '/scheduleALine14'], () => {}, () => {}))
-        .toThrow('expired charitable carryover from 2018 for tax year 2024');
-    } finally {
-      rmSync(directory, { recursive: true });
-    }
-  });
-
   it('completes TY2024 total tax for an adult making $24,000 with no Saver’s Credit inputs', () => {
     const input = withWages(2024, 24000);
     const { stdout, stderr } = run('eval', input, '/totalTax');
@@ -232,20 +212,24 @@ describe('carryover files', () => {
       .toThrow("Saver's Credit student rules not supported");
   });
 
-  it('reports the same scope warnings as eval and refuses YAML export when a tax-scope knockout fires', () => {
+  it('refuses eval and YAML export, naming the knockout, when a tax-scope knockout fires', () => {
     const directory = mkdtempSync(join(tmpdir(), 'engine-carryover-knockout-'));
     const path = join(directory, 'return.yaml');
     try {
       const input = { ...base, answers: { hasForeignAccounts: true } };
       writeFileSync(path, stringify(input));
-      const { stderr } = run('eval', input, '/agi');
-      expect(stderr).toContainEqual(expect.stringMatching(/^Warning: DF tax-scope knockouts fired:/));
+      const message = /^DF tax-scope knockouts fired: .*\/hasForeignAccountsOrTrusts/;
+      const evalOutput: string[] = [];
+      expect(() => runCli(['eval', path, '/agi'], (line) => evalOutput.push(line), () => {})).toThrow(message);
+      expect(evalOutput).toEqual([]);
       const exportOutput: string[] = [];
-      const exportWarnings: string[] = [];
-      expect(() => runCli(['carryover', path], (line) => exportOutput.push(line), (line) => exportWarnings.push(line)))
-        .toThrow('Cannot export carryover when DF tax-scope knockouts fire');
+      expect(() => runCli(['carryover', path], (line) => exportOutput.push(line), () => {})).toThrow(message);
       expect(exportOutput).toEqual([]);
-      expect(exportWarnings).toEqual(stderr);
+      const explainOutput: string[] = [];
+      const explainWarnings: string[] = [];
+      runCli(['explain', path, '/agi', '--depth', '0'], (line) => explainOutput.push(line), (line) => explainWarnings.push(line));
+      expect(explainOutput).toEqual(['/agi\t60000.00']);
+      expect(explainWarnings).toContainEqual(expect.stringMatching(/^Warning: DF tax-scope knockouts fired:/));
     } finally {
       rmSync(directory, { recursive: true });
     }

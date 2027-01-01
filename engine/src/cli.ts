@@ -1,28 +1,23 @@
 import { readFileSync } from 'node:fs';
-import { extname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stringify } from 'yaml';
 import {
   charitableCarryoverFloorWarning, createCarryoverFile, describeExpiredCharity, expiredCharitableCarryovers,
   standardDeductionCarryoverWarning,
 } from './carryover.js';
-import { loadDictionary } from './dictionary.js';
-import { explain, maxExplainDepth } from './explain.js';
+import { explain } from './explain.js';
 import type { ExplainNode } from './explain.js';
-import { buildGraph, concretePaths, evaluateKnockouts, readFact, validateHsaScope, validateScheduleAScope } from './graph.js';
+import { concretePaths, evaluateKnockouts, readFact } from './graph.js';
 import type { FactGraph } from './graph.js';
-import { answerDefaults, missingForm2210Inputs, missingPriorYearResidency, missingPriorYearReturn, parseReturn } from './input/schema.js';
+import { answerDefaults, missingPriorYearReturn, parseReturn } from './input/schema.js';
+import type { ReturnInput } from './input/schema.js';
 import type { AnswerName } from './input/schema.js';
-import { estimatedPaymentsAssumedAnswers, headlessScopeFacts, hsaAssumedAnswers, toPersisterReturn } from './input/toPersister.js';
-import type { PersisterReturn } from './input/toPersister.js';
-import { DEFAULT_TAX_YEAR, requireSupportedTaxYear, schedule1ASeniorBirthDateCutoffs } from './taxYear.js';
+import { estimatedPaymentsAssumedAnswers, hsaAssumedAnswers, toPersisterReturn } from './input/toPersister.js';
+import { loadReturn } from './load.js';
+import { DEFAULT_TAX_YEAR } from './taxYear.js';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function loadYamlInput(text: string, writeError: (line: string) => void) {
-  const input = parseReturn(text);
+function reportAssumptions(input: ReturnInput, writeError: (line: string) => void): void {
   const assumed = (Object.keys(answerDefaults) as AnswerName[]).filter((name) =>
     !Object.hasOwn(input.answers ?? {}, name)
   );
@@ -39,54 +34,20 @@ function loadYamlInput(text: string, writeError: (line: string) => void) {
   }
   for (const note of input.carryoverIn?.notes ?? []) writeError(`Prior-year carryover note: ${note}`);
   for (const entry of expiredCharitableCarryovers(input)) writeError(describeExpiredCharity(entry));
-  return input;
 }
 
-function loadPersisterReturn(file: string, writeError: (line: string) => void): PersisterReturn {
-  const text = readFileSync(file, 'utf8');
-  const extension = extname(file).toLowerCase();
-  if (extension === '.yaml' || extension === '.yml') {
-    return toPersisterReturn(loadYamlInput(text, writeError));
-  }
-  const input: unknown = JSON.parse(text);
-  const envelope = isRecord(input) && Object.hasOwn(input, 'facts') ? input : undefined;
-  const facts = envelope ? envelope.facts : input;
-  if (!isRecord(facts)) {
-    throw new Error(`Expected a persister facts object in '${file}'`);
-  }
-  const taxYear = envelope && Object.hasOwn(envelope, 'taxYear')
-    ? requireSupportedTaxYear(envelope.taxYear)
-    : DEFAULT_TAX_YEAR;
-  return { taxYear, facts };
+// Parses, builds and scope-checks a return file, then reports what the engine assumed.
+function loadYamlReturn(file: string, writeError: (line: string) => void) {
+  const { input, graph } = loadReturn(readFileSync(file, 'utf8'));
+  reportAssumptions(input, writeError);
+  return { input, graph, taxYear: input.taxYear };
 }
 
-function graphForReturn({ taxYear, facts }: PersisterReturn) {
-  const graph = buildGraph(loadDictionary({ taxYear }), { ...facts, ...headlessScopeFacts });
-  if (schedule1ASeniorBirthDateCutoffs[taxYear]) {
-    const senior = readFact(graph, '/primaryFiler/age65OrOlder');
-    if (senior.complete && senior.value === 'true') {
-      throw new Error('Schedule 1-A (OBBBA senior deduction) not supported yet');
-    }
-  }
-  validateScheduleAScope(graph);
-  validateHsaScope(graph);
-  return { graph, taxYear };
-}
-
+// Prior-year facts are optional unless the request reaches Form 2210. YAML parsing already
+// requires tax and AGI for a filed return, and residency when the tax is zero.
 function requireForm2210Inputs(graph: FactGraph, paths: string[]): void {
-  if (!paths.some((path) => /^\/form2210/.test(path))) return;
-  const filedFullYear = readFact(graph, '/priorYearReturnFiledFullYear');
-  if (!filedFullYear.complete) throw new Error(missingPriorYearReturn);
-  const priorYearTax = readFact(graph, '/priorYearTax');
-  if (filedFullYear.value === 'true' && (!priorYearTax.complete || !readFact(graph, '/priorYearAgi').complete)) {
-    throw new Error(missingForm2210Inputs);
-  }
-  if (priorYearTax.complete && Number(priorYearTax.value) === 0 && !readFact(graph, '/citizenOrResidentAllPriorYear').complete) {
-    throw new Error(missingPriorYearResidency);
-  }
-  const estimates = readFact(graph, '/estimatedAndFromLastYear');
-  if (!readFact(graph, '/federalEstimatedPayments').complete && estimates.complete && Number(estimates.value) > 0) {
-    throw new Error('dated federal estimated payments required for Form 2210');
+  if (paths.some((path) => /^\/form2210/.test(path)) && !readFact(graph, '/priorYearReturnFiledFullYear').complete) {
+    throw new Error(missingPriorYearReturn);
   }
 }
 
@@ -180,35 +141,41 @@ function reportScopeWarnings(graph: FactGraph, taxYear: number, writeError: (lin
       writeError("low-income AMT case needs saver's credit/CTC answers not supported by the headless input");
     }
   }
-  const firedScope = fired.filter(({ category }) => category === 'tax-scope');
   const unresolvedScope = unresolved.filter(({ category }) => category === 'tax-scope');
-  if (firedScope.length > 0) {
-    writeError(`Warning: DF tax-scope knockouts fired: ${firedScope.map(({ instancePath }) => instancePath).join(', ')}`);
-  }
   if (unresolvedScope.length > 0) {
     writeError(`${unresolvedScope.length} tax-scope knockout checks unresolved`);
     if (verbose) {
       writeError(`Unresolved tax-scope checks: ${unresolvedScope.map(({ instancePath }) => instancePath).join(', ')}`);
     }
   }
-  return firedScope.length > 0;
+}
+
+function firedScopeKnockouts(graph: FactGraph): string[] {
+  return evaluateKnockouts(graph).fired.filter(({ category }) => category === 'tax-scope')
+    .map(({ instancePath }) => instancePath);
+}
+
+// A fired Direct File tax-scope knockout means the engine's answer is not valid for this return.
+function requireNoScopeKnockouts(graph: FactGraph): void {
+  const fired = firedScopeKnockouts(graph);
+  if (fired.length > 0) throw new Error(`DF tax-scope knockouts fired: ${fired.join(', ')}`);
 }
 
 export function runCli([command, file, ...paths]: string[], writeLine = console.log, writeError = console.error): void {
   if (command === 'carryover') {
     if (!file || paths.length !== 0) throw new Error('Usage: tsx src/cli.ts carryover <return.yaml>');
-    const input = loadYamlInput(readFileSync(file, 'utf8'), writeError);
-    const { graph, taxYear } = graphForReturn(toPersisterReturn(input));
-    if (reportScopeWarnings(graph, taxYear, writeError)) {
-      throw new Error('Cannot export carryover when DF tax-scope knockouts fire');
-    }
+    const { input, graph, taxYear } = loadYamlReturn(file, writeError);
+    reportScopeWarnings(graph, taxYear, writeError);
+    requireNoScopeKnockouts(graph);
     writeLine(stringify(createCarryoverFile(input, graph)).trimEnd());
     return;
   }
 
   if (command === 'persist') {
     if (!file || paths.length !== 0) throw new Error('Usage: tsx src/cli.ts persist <return.yaml>');
-    const input = toPersisterReturn(loadYamlInput(readFileSync(file, 'utf8'), writeError));
+    const parsed = parseReturn(readFileSync(file, 'utf8'));
+    reportAssumptions(parsed, writeError);
+    const input = toPersisterReturn(parsed);
     const document = input.taxYear === DEFAULT_TAX_YEAR ? { facts: input.facts } : input;
     writeLine(JSON.stringify(document, null, 2));
     return;
@@ -218,15 +185,14 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
     const [path, option, depthText] = paths;
     if (!file || !path || (paths.length !== 1 &&
         (paths.length !== 3 || option !== '--depth' || !/^\d+$/.test(depthText)))) {
-      throw new Error('Usage: tsx src/cli.ts explain <persister.json|return.yaml> <factPath> [--depth N]');
+      throw new Error('Usage: tsx src/cli.ts explain <return.yaml> <factPath> [--depth N]');
     }
     const depth = depthText === undefined ? undefined : Number(depthText);
-    if (depth !== undefined && depth > maxExplainDepth) {
-      throw new Error(`Maximum explain depth is ${maxExplainDepth}`);
-    }
     writeError('Note: shows all static dependencies, including formula branches not taken.');
-    const { graph } = graphForReturn(loadPersisterReturn(file, writeError));
+    const { graph } = loadYamlReturn(file, writeError);
     requireForm2210Inputs(graph, [path]);
+    const fired = firedScopeKnockouts(graph);
+    if (fired.length > 0) writeError(`Warning: DF tax-scope knockouts fired: ${fired.join(', ')}`);
     function print(node: ExplainNode, indent: string): void {
       const value = node.complete ? node.value : 'incomplete';
       writeLine(`${indent}${node.path}\t${value}${node.repeated ? ' (see above)' : ''}`);
@@ -238,12 +204,13 @@ export function runCli([command, file, ...paths]: string[], writeLine = console.
 
   const factPaths = paths.filter((path) => path !== '--verbose');
   if (command !== 'eval' || !file || factPaths.length === 0 || factPaths.some((path) => path.startsWith('--'))) {
-    throw new Error('Usage: tsx src/cli.ts eval <persister.json|return.yaml> <factPath>... [--verbose]');
+    throw new Error('Usage: tsx src/cli.ts eval <return.yaml> <factPath>... [--verbose]');
   }
 
-  const { graph, taxYear } = graphForReturn(loadPersisterReturn(file, writeError));
+  const { graph, taxYear } = loadYamlReturn(file, writeError);
   requireForm2210Inputs(graph, factPaths);
   reportScopeWarnings(graph, taxYear, writeError, paths.includes('--verbose'));
+  requireNoScopeKnockouts(graph);
   for (const path of factPaths) {
     const result = readFact(graph, path);
     writeLine(`${path}\t${result.complete ? result.value : 'incomplete'}`);

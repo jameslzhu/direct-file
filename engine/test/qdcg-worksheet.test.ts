@@ -4,12 +4,16 @@ import { XMLParser } from 'fast-xml-parser';
 import { beforeAll, expect, it } from 'vitest';
 import { defaultXmlDir, loadDictionary } from '../src/dictionary.js';
 import type { FactDictionary } from '../src/dictionary.js';
-import { buildGraph, evaluateKnockouts, readFact } from '../src/graph.js';
+import { buildGraph, evaluateKnockouts } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
 import { toPersister } from '../src/input/toPersister.js';
+import { expectFacts } from './helpers.js';
 
 const fixture = readFileSync(new URL('../fixtures/synthetic/single-w2-60k-ty2026.yaml', import.meta.url), 'utf8');
 let dictionary: FactDictionary;
+
+const qdcgLines = (lines: object) =>
+  Object.fromEntries(Object.entries(lines).map(([line, value]: [string, number]) => [`qdcgLine${line}`, value]));
 
 beforeAll(() => {
   dictionary = loadDictionary({ taxYear: 2026 });
@@ -69,11 +73,7 @@ it.each([
   const input = parseReturn(fixture.replace('wages: 60000', `wages: ${wages}`) +
     `form1099Divs: [{ payer: Example Fund, ${dividends} }]\n`);
   const graph = buildGraph(dictionary, toPersister(input));
-  expect(readFact(graph, '/tentativeTaxFromTaxableIncome')).toEqual({ complete: true, value: tax.toFixed(2) });
-  for (const [line, value] of Object.entries(lines)) {
-    const path = `/qdcgLine${line}`;
-    expect(readFact(graph, path), path).toEqual({ complete: true, value: value.toFixed(2) });
-  }
+  expectFacts(graph, { tentativeTaxFromTaxableIncome: tax, ...qdcgLines(lines) });
 });
 
 it.each([
@@ -83,11 +83,7 @@ it.each([
   const input = parseReturn(fixture.replace('taxYear: 2026', `taxYear: ${taxYear}`).replaceAll('60000', '150000') +
     'form1099Divs: [{ payer: Example Fund, ordinaryDividends: 20000, qualifiedDividends: 20000 }]\n');
   const graph = buildGraph(taxYear === 2026 ? dictionary : loadDictionary({ taxYear }), toPersister(input));
-  expect(readFact(graph, '/tentativeTaxFromTaxableIncome')).toEqual({ complete: true, value: tax.toFixed(2) });
-  for (const [line, value] of Object.entries(lines)) {
-    const path = `/qdcgLine${line}`;
-    expect(readFact(graph, path), path).toEqual({ complete: true, value: value.toFixed(2) });
-  }
+  expectFacts(graph, { tentativeTaxFromTaxableIncome: tax, ...qdcgLines(lines) });
   expect(evaluateKnockouts(graph).fired.filter(({ category }) => category === 'tax-scope')).toEqual([]);
 });
 

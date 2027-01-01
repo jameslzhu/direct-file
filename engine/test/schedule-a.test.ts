@@ -7,6 +7,7 @@ import { loadDictionary } from '../src/dictionary.js';
 import { buildGraph, concretePaths, readFact } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
 import { toPersister } from '../src/input/toPersister.js';
+import { expectFacts, graphFor } from './helpers.js';
 
 function returnWithWages(wages: number, taxYear = 2026) {
   return `taxYear: ${taxYear}
@@ -20,22 +21,6 @@ w2s:
     medicareWages: ${wages}
     medicareWithheld: ${(wages * 0.0145).toFixed(2)}
 `;
-}
-
-function graphFor(yaml: string) {
-  const input = parseReturn(yaml);
-  return buildGraph(loadDictionary({ taxYear: input.taxYear }), toPersister(input));
-}
-
-function expectFacts(yaml: string, expected: Record<string, number | boolean>) {
-  const graph = graphFor(yaml);
-  for (const [name, value] of Object.entries(expected)) {
-    expect(readFact(graph, `/${name}`), name).toEqual({
-      complete: true,
-      value: typeof value === 'number' ? value.toFixed(2) : String(value),
-    });
-  }
-  return graph;
 }
 
 function mortgage(interest: number, principal = 600_000, date = '2020-06-01') {
@@ -172,9 +157,9 @@ personalPropertyTaxes: 100.49
 
   it('enforces the aggregate acquisition debt limits and accepts pre-cutoff loans', () => {
     const yaml = returnWithWages(300_000);
-    expect(() => parseReturn(yaml + mortgage(20_000, 800_000))).toThrow('Publication 936 worksheet');
-    expect(() => parseReturn(yaml + mortgage(20_000, 800_000, '2017-12-16'))).toThrow('not supported');
-    expect(() => parseReturn(yaml + mortgage(20_000, 510_000) +
+    expect(() => graphFor(yaml + mortgage(20_000, 800_000))).toThrow('Publication 936 worksheet');
+    expect(() => graphFor(yaml + mortgage(20_000, 800_000, '2017-12-16'))).toThrow('not supported');
+    expect(() => graphFor(yaml + mortgage(20_000, 510_000) +
       '  - { interest: 1200, outstandingPrincipal: 250000, originationDate: 2024-01-15 }\n'))
       .toThrow('Publication 936 worksheet');
     expectFacts(yaml + mortgage(20_000, 900_000, '2016-06-01') +
@@ -187,7 +172,7 @@ personalPropertyTaxes: 100.49
     const yaml = returnWithWages(300_000);
     expectFacts(yaml + mortgage(20_000, 750_000), { scheduleALine8a: 20_000 });
     expectFacts(yaml + mortgage(20_000, 1_000_000, '2017-12-15'), { scheduleALine8a: 20_000 });
-    expect(() => parseReturn(yaml + mortgage(20_000, 1_000_000.01, '2017-12-15')))
+    expect(() => graphFor(yaml + mortgage(20_000, 1_000_000.01, '2017-12-15')))
       .toThrow('Publication 936 worksheet');
   });
 
@@ -418,7 +403,7 @@ describe('Schedule A charitable contribution limits', () => {
     expect(() => parseReturn(base + gifts.replace('type: daf', 'type: private'))).toThrow('type must be public or daf');
     expect(() => parseReturn(base + gifts + '    electBasis: true\n')).toThrow('Unknown field');
     expect(() => parseReturn(base + 'charitableCarryoverIn: { cash60: 500 }\n'))
-      .toThrow('Use carryoverIn.charitable instead of charitableCarryoverIn');
+      .toThrow("Unknown field 'charitableCarryoverIn'");
     expect(() => parseReturn(base + gifts.replace('2026-11-15', '2025-11-15'))).toThrow('dateGiven must be in the tax year');
     expect(() => parseReturn(base + gifts.replace('2023-11-15', '2026-12-01'))).toThrow('dateAcquired must be on or before');
   });

@@ -10,6 +10,7 @@ import { buildGraph, readFact } from '../src/graph.js';
 import type { FactGraph } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
 import { toPersister } from '../src/input/toPersister.js';
+import { graphFor } from './helpers.js';
 
 const fixture = new URL('../fixtures/synthetic/single-w2-400k-ty2026.yaml', import.meta.url);
 const wages = readFileSync(fixture, 'utf8');
@@ -20,10 +21,6 @@ let dictionary: FactDictionary;
 beforeAll(() => {
   dictionary = loadDictionary({ taxYear: 2026 });
 });
-
-function graphFor(yaml: string) {
-  return buildGraph(dictionary, toPersister(parseReturn(yaml)));
-}
 
 function value(graph: FactGraph, path: string) {
   const result = readFact(graph, path);
@@ -233,22 +230,6 @@ federalEstimatedPayments:
       .toThrow('prior-year tax and AGI required for Form 2210');
     expect(() => parseReturn(wages + 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { tax: 0, agi: 0, returnStatus: filedFullYear } }\n'))
       .toThrow('carryoverIn.priorYear.citizenOrResidentAllPriorYear is required when tax is zero');
-  });
-
-  it('requires installment dates when a persister return has legacy estimates', () => {
-    const directory = mkdtempSync(join(tmpdir(), 'm9-form2210-'));
-    try {
-      const file = join(directory, 'return.json');
-      const facts = toPersister(parseReturn(baseline));
-      facts['/paidEstimatedTaxesOrFromLastYear'] = { $type: 'gov.irs.factgraph.persisters.BooleanWrapper', item: true };
-      facts['/estimatedTaxPaymentWritable'] = { $type: 'gov.irs.factgraph.persisters.DollarWrapper', item: '250.00' };
-      writeFileSync(file, JSON.stringify({ taxYear: 2026, facts }));
-      const discard = () => {};
-      expect(() => runCli(['eval', file, '/form2210PenaltyApplies'], discard, discard))
-        .toThrow('dated federal estimated payments required for Form 2210');
-    } finally {
-      rmSync(directory, { recursive: true });
-    }
   });
 
   it('records and reports the same-name assumption for dated federal estimates', () => {

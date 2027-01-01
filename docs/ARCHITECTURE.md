@@ -371,7 +371,7 @@ $100,000 on AGI over $150,000. The requirement is the smaller of
 $94,440.60 and $110,000, so $23,610.15 per quarter. Withholding covers
 $22,950 per quarter. A single $3,000 estimate in April closes every
 quarter's gap. Inputs: `federalEstimatedPayments[]` and
-`carryoverIn.priorYearTax` / `priorYearAgi`.
+`carryoverIn.priorYear.tax` / `priorYear.agi`.
 
 The penalty's dollar amount needs the IRS's 2026 quarterly interest
 rates and isn't computed yet. The engine reports whether a penalty
@@ -433,7 +433,8 @@ matching the return's `taxYear`. Rules that start in 2026, such as the
 0.5% charitable floor and the 5.4% itemized limit, are switched off in
 earlier years by their constants (a rate of 0), not by year checks in
 the rules.
-In `docs/audits/m2-constants-inventory.md`, `STALE` marks overlay facts
+In `docs/audits/m2-constants-inventory.md` (historical; regenerate with
+`npx tsx scripts/constants-inventory.ts`), `STALE` marks overlay facts
 without a TY2026 source, while year-dependent literals outside
 `yearConstants` (the $300 educator expense limit, student-loan phaseouts,
 the $2,000 child tax credit, and saver's credit thresholds) still use
@@ -454,10 +455,9 @@ From `engine/` (built in M1):
 
 | Command | What it does |
 |---|---|
-| `npx tsx src/cli.ts eval <return.yaml or .json> /agi /totalTax` | Prints each fact's value, or `incomplete` |
+| `npx tsx src/cli.ts eval <return.yaml> /agi /totalTax` | Prints each fact's value, or `incomplete` |
 | `npx tsx src/cli.ts explain <return> /taxableIncome --depth 2` | Prints the fact and its dependencies as an indented tree |
-| `npx tsx src/cli.ts persist <return.yaml>` | Prints the persister JSON the YAML maps to |
-| `npx tsx scripts/scope-audit.ts <return.yaml>` | Reports knockouts, stubs, incomplete facts and out-of-scope rules on a return's path to `/totalTax` |
+| `npx tsx src/cli.ts persist <return.yaml>` | Prints the persister JSON the YAML maps to (a debug aid; no command reads it back) |
 | `npm test` | Runs the engine's vitest suite |
 
 Code map:
@@ -471,8 +471,10 @@ Code map:
   taken.
 - `src/input/`: YAML schema and mapping to facts. See
   `engine/input-mapping.md` for each field's fact path and form line.
-- `scripts/scope-audit.ts`: the audit; its first report is
-  `docs/audits/m1-scope-audit.md`.
+- `scripts/constants-inventory.ts`: lists literals in the XML and the
+  stale facts in each year overlay. The one-time reports
+  `docs/audits/m1-scope-audit.md` and `m2-constants-inventory.md` came from
+  scripts like it and are historical; nothing keeps them in sync.
 
 A DF quirk: every return carries two filer items, primary and secondary
 (DECISIONS.md J8), because some rules read the secondary filer's wages

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { loadDictionary, SUPPORTED_TAX_YEARS } from '../src/dictionary.js';
 import { buildGraph, readFact } from '../src/graph.js';
+import { loadReturn } from '../src/load.js';
 import { parseReturn } from '../src/input/schema.js';
 import { toPersisterReturn } from '../src/input/toPersister.js';
 
@@ -17,6 +18,12 @@ describe('tax-year dictionary overlays', () => {
     const dictionary = loadDictionary({ xmlDir });
     expect(String(dictionary.getMeta())).toBe('Meta(2024)');
     expect(readFact(buildGraph(dictionary, {}), '/syntheticLimit')).toEqual({ complete: true, value: '100.00' });
+  });
+
+  it('reuses the default dictionary of a year and loads custom directories afresh', () => {
+    expect(loadDictionary({ taxYear: 2026 })).toBe(loadDictionary({ taxYear: 2026 }));
+    expect(loadDictionary({ taxYear: 2026 })).not.toBe(loadDictionary({ taxYear: 2025 }));
+    expect(loadDictionary({ xmlDir })).not.toBe(loadDictionary({ xmlDir }));
   });
 
   it('replaces facts with the TY2026 overlay and uses TY2026 metadata', () => {
@@ -43,6 +50,11 @@ describe('tax-year dictionary overlays', () => {
     expect(SUPPORTED_TAX_YEARS).toEqual([2024, 2025, 2026]);
     expect(() => parseReturn(yamlForYear(2027))).toThrow(/2024.*2025.*2026/);
     expect(() => loadDictionary({ xmlDir, taxYear: 2027 })).toThrow(/2024.*2025.*2026/);
+  });
+
+  it('rejects a TY2026 return with a TY2024 dictionary', () => {
+    expect(() => loadReturn(yamlForYear(2026), loadDictionary()))
+      .toThrow(/Tax dictionary \/taxYear is 2024.*requires TY2026/);
   });
 
   it('preserves TY2026 alongside the graph facts in the persister document', () => {

@@ -4,7 +4,7 @@ import type { FactGraph } from './graph.js';
 import { sfg } from './scalajs.js';
 import type { ConcretePath } from './scalajs.js';
 
-export const maxExplainDepth = 30;
+const maxExplainDepth = 30;
 
 export interface ExplainNode {
   path: string;

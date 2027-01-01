@@ -9,6 +9,7 @@ import { buildGraph, evaluateKnockouts, readFact } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
 import type { ReturnInput } from '../src/input/schema.js';
 import { toPersister } from '../src/input/toPersister.js';
+import { expectFacts, graphFor } from './helpers.js';
 
 const fixture = readFileSync(new URL('../fixtures/synthetic/single-w2-60k-ty2026.yaml', import.meta.url), 'utf8');
 const bondDividends = (amount: number, otherBoxes = '') =>
@@ -21,12 +22,6 @@ beforeAll(() => {
 
 function returnWithWages(wages: number, statements = '') {
   return fixture.replace('wages: 60000', `wages: ${wages}`) + statements;
-}
-
-function expectAmounts(graph: ReturnType<typeof buildGraph>, amounts: Record<string, number>) {
-  for (const [path, value] of Object.entries(amounts)) {
-    expect(readFact(graph, `/${path}`), path).toEqual({ complete: true, value: value.toFixed(2) });
-  }
 }
 
 it.each([
@@ -61,9 +56,9 @@ it.each([
     total: 34_174,
   },
 ])('$name', ({ yaml, lines, total }) => {
-  const graph = buildGraph(dictionary, toPersister(parseReturn(yaml)));
-  expectAmounts(graph, Object.fromEntries(Object.entries(lines).map(([line, value]) => [`form6251Line${line}`, value])));
-  expectAmounts(graph, { schedule2Line2: lines[11], totalAdditionalTaxesOwed: lines[11], totalTax: total });
+  const graph = graphFor(yaml);
+  expectFacts(graph, Object.fromEntries(Object.entries(lines).map(([line, value]) => [`form6251Line${line}`, value])));
+  expectFacts(graph, { schedule2Line2: lines[11], totalAdditionalTaxesOwed: lines[11], totalTax: total });
   expect(readFact(graph, '/requiresSchedule2')).toEqual({ complete: true, value: String(lines[11] > 0) });
 });
 
@@ -75,15 +70,15 @@ it('keeps filingStatus single-only while form6251.xml line 4 omits the MFS add-b
 
 it('adds back Schedule A taxes for a TY2026 itemizer who owes AMT', () => {
   const yaml = returnWithWages(300_000, '    stateWithholding: 30000\n' + bondDividends(80_000));
-  const graph = buildGraph(dictionary, toPersister(parseReturn(yaml)));
-  expectAmounts(graph, { form6251Line2a: 30_000, form6251Line7: 76_282, form6251Line11: 13_013 });
+  const graph = graphFor(yaml);
+  expectFacts(graph, { form6251Line2a: 30_000, form6251Line7: 76_282, form6251Line11: 13_013 });
 });
 
 it('uses TY2024 rates and thresholds in Part III', () => {
   const yaml = returnWithWages(150_000, bondDividends(60_000, ', ordinaryDividends: 20000, qualifiedDividends: 20000'))
     .replace('taxYear: 2026', 'taxYear: 2024');
   const graph = buildGraph(loadDictionary({ taxYear: 2024 }), toPersister(parseReturn(yaml)));
-  expectAmounts(graph, { form6251Line11: 6_779 });
+  expectFacts(graph, { form6251Line11: 6_779 });
 });
 
 const itemizingProbe = returnWithWages(150_000,
@@ -189,14 +184,14 @@ it.each([
 ])('preserves total tax with zero AMT for %s', (file, totalTax) => {
   const input = parseReturn(readFileSync(new URL(`../fixtures/synthetic/${file}`, import.meta.url), 'utf8'));
   const graph = buildGraph(loadDictionary({ taxYear: input.taxYear }), toPersister(input));
-  expectAmounts(graph, { form6251Line11: 0, totalTax });
+  expectFacts(graph, { form6251Line11: 0, totalTax });
 });
 
 it('adds both private activity bond boxes with cents and rounds only their combined total', () => {
   const yaml = fixture + 'form1099Ints: [{ payer: Example Bank, taxExemptInterest: 150, privateActivityBondInterest: 100.25 }]\n' +
     bondDividends(100.25);
-  const graph = buildGraph(dictionary, toPersister(parseReturn(yaml)));
-  expectAmounts(graph, { taxExemptInterest: 250, form6251Line2g: 201 });
+  const graph = graphFor(yaml);
+  expectFacts(graph, { taxExemptInterest: 250, form6251Line2g: 201 });
   expect(evaluateKnockouts(graph).fired.filter(({ category }) => category === 'tax-scope')).toEqual([]);
 });
 
@@ -211,7 +206,7 @@ it('accounts for the elected foreign tax credit on both sides of the AMT compari
   const graph = buildGraph(dictionary, toPersister(parseReturn(
     returnWithWages(150_000, bondDividends(50_000, ', foreignTaxPaid: 250')),
   )));
-  expectAmounts(graph, {
+  expectFacts(graph, {
     sched3Line1: 250, form6251Line7: 28_574, form6251Line8: 250, form6251Line9: 28_324,
     form6251Line10: 24_484, form6251Line11: 3_840, totalTax: 28_324,
   });
@@ -222,7 +217,7 @@ it('uses the Schedule D Tax Worksheet amounts for qualified dividends and specia
     bondDividends(60_000, ', ordinaryDividends: 20000, qualifiedDividends: 20000, capitalGainDistributions: 30000, ' +
       'unrecapturedSection1250Gain: 10000, collectiblesGain: 5000'),
   ))));
-  expectAmounts(graph, {
+  expectFacts(graph, {
     form6251Line12: 169_900, form6251Line13: 35_000, form6251Line14: 10_000, form6251Line15: 45_000,
     form6251Line17: 124_900, form6251Line18: 32_474, form6251Line20: 148_900, form6251Line27: 148_900,
     form6251Line31: 5_250, form6251Line37: 2_500, form6251Line40: 40_224,
@@ -233,7 +228,7 @@ it('preserves the section 1250 rate when only AMT has taxable income', () => {
   const graph = buildGraph(dictionary, toPersister(parseReturn(returnWithWages(5_000,
     bondDividends(100_000, ', capitalGainDistributions: 10000, unrecapturedSection1250Gain: 10000'),
   ))));
-  expectAmounts(graph, {
+  expectFacts(graph, {
     taxableIncome: 0, form6251Line12: 24_900, form6251Line13: 0, form6251Line14: 10_000,
     form6251Line15: 10_000, form6251Line18: 3_874, form6251Line20: 0, form6251Line27: 0,
     form6251Line37: 2_500, form6251Line11: 6_374, schedule2Line2: 6_374,
@@ -244,8 +239,8 @@ it('adds the surtaxes after computing AMT', () => {
   const yaml = returnWithWages(230_000, bondDividends(125_000, ', ordinaryDividends: 10000'))
     .replace('medicareWages: 60000', 'medicareWages: 230000')
     .replace('medicareWithheld: 870', 'medicareWithheld: 3605');
-  const graph = buildGraph(dictionary, toPersister(parseReturn(yaml)));
-  expectAmounts(graph, {
+  const graph = graphFor(yaml);
+  expectFacts(graph, {
     form6251Line7: 72_082, form6251Line10: 48_104, form6251Line11: 23_978,
     form8959Line12: 270, form8960Line17: 380, totalTax: 72_732,
   });
@@ -256,7 +251,7 @@ it.each([
   [2026, 15_100],
 ] as const)('uses the TY%s exemption phaseout rate', (year, exemption) => {
   const input = parseReturn(returnWithWages(650_000).replace('taxYear: 2026', `taxYear: ${year}`));
-  expectAmounts(buildGraph(loadDictionary({ taxYear: year }), toPersister(input)), {
+  expectFacts(buildGraph(loadDictionary({ taxYear: year }), toPersister(input)), {
     form6251Line4: 650_000, form6251Line5: exemption,
   });
 });

@@ -3,18 +3,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loadDictionary } from '../src/dictionary.js';
 import type { FactDictionary } from '../src/dictionary.js';
 import { buildGraph, evaluateKnockouts, readFact } from '../src/graph.js';
-import type { FactGraph } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
 import { toPersister } from '../src/input/toPersister.js';
+import { expectFacts } from './helpers.js';
 import { literalsInFile } from '../scripts/constants-inventory.js';
 import bracketTables from './fixtures/rp-25-32-tables.json';
 
 function fixture(name: string) {
   return parseReturn(readFileSync(new URL(`../fixtures/synthetic/${name}.yaml`, import.meta.url), 'utf8'));
-}
-
-function expectDollars(graph: FactGraph, path: string, dollars: number) {
-  expect(readFact(graph, path), path).toEqual({ complete: true, value: dollars.toFixed(2) });
 }
 
 describe('TY2026 single-filer ordinary tax', () => {
@@ -31,10 +27,10 @@ describe('TY2026 single-filer ordinary tax', () => {
     ['single-w2-400k-ty2026', 383_900, 383_900, 103_134, 104_934],
   ])('calculates tax for %s', (name, taxableIncome, scheduleIncome, ordinaryTax, totalTax) => {
     const graph = buildGraph(dictionary, toPersister(fixture(name)));
-    expectDollars(graph, '/taxableIncome', taxableIncome);
-    expectDollars(graph, '/roundedTaxableIncome', scheduleIncome);
-    expectDollars(graph, '/tentativeTaxFromTaxableIncome', ordinaryTax);
-    expectDollars(graph, '/totalTax', totalTax);
+    expectFacts(graph, {
+      '/taxableIncome': taxableIncome, '/roundedTaxableIncome': scheduleIncome,
+      '/tentativeTaxFromTaxableIncome': ordinaryTax, '/totalTax': totalTax,
+    });
   });
 
   it.each([
@@ -68,9 +64,7 @@ describe('TY2026 single-filer ordinary tax', () => {
       ...single,
       w2s: [{ ...single.w2s[0], wages }],
     }));
-    expectDollars(graph, '/taxableIncome', taxableIncome);
-    expectDollars(graph, '/roundedTaxableIncome', scheduleIncome);
-    expectDollars(graph, '/totalTax', tax);
+    expectFacts(graph, { '/taxableIncome': taxableIncome, '/roundedTaxableIncome': scheduleIncome, '/totalTax': tax });
   });
 });
 
@@ -95,8 +89,7 @@ describe('TY2026 HOH and QSS ordinary tax', () => {
       item: { enumOptionsPath: '/filingStatusOptions', value: [filingStatus] },
     };
     const graph = buildGraph(dictionary, facts);
-    expectDollars(graph, '/taxableIncome', taxableIncome);
-    expectDollars(graph, '/tentativeTaxFromTaxableIncome', tax);
+    expectFacts(graph, { '/taxableIncome': taxableIncome, '/tentativeTaxFromTaxableIncome': tax });
   });
 });
 
@@ -153,8 +146,7 @@ describe.each([
         ...single,
         w2s: [{ ...single.w2s[0], wages: income + deduction }],
       }));
-      expectDollars(graph, '/taxableIncome', income);
-      expectDollars(graph, '/tentativeTaxFromTaxableIncome', tax);
+      expectFacts(graph, { '/taxableIncome': income, '/tentativeTaxFromTaxableIncome': tax });
     }
   });
 });

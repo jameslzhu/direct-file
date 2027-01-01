@@ -3,18 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runCli } from '../src/cli.js';
-import { loadDictionary } from '../src/dictionary.js';
-import { buildGraph, readFact } from '../src/graph.js';
+import { readFact } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
-import { toPersister } from '../src/input/toPersister.js';
+import { graphFor } from './helpers.js';
 
 const example = readFileSync(new URL('../fixtures/synthetic/single-w2-400k-ty2026.yaml', import.meta.url), 'utf8');
 const base = example.replaceAll('400000', '200000').replace('7600', '2900');
-const dictionary = loadDictionary({ taxYear: 2026 });
-
-function graphFor(yaml: string) {
-  return buildGraph(dictionary, toPersister(parseReturn(yaml)));
-}
 
 function hsa({ box12W = 0, personal = 0, months = 12, dob = '1990-01-01', coverage = 'selfOnly' } = {}) {
   return base.replace('1990-01-01', dob) + `    box12W: ${box12W}

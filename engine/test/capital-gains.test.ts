@@ -1,23 +1,15 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeAll, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { runCli } from '../src/cli.js';
-import { loadDictionary } from '../src/dictionary.js';
-import type { FactDictionary } from '../src/dictionary.js';
-import { buildGraph, concretePaths, readFact } from '../src/graph.js';
+import { concretePaths, readFact } from '../src/graph.js';
 import type { FactGraph } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
-import { toPersister } from '../src/input/toPersister.js';
+import { expectFacts, graphFor } from './helpers.js';
 
 const fixture = readFileSync(new URL('../fixtures/synthetic/single-w2-60k-ty2026.yaml', import.meta.url), 'utf8');
 const baseLot = 'description: EXAMPLE FUND, dateAcquired: various, dateSold: 2026-10-01';
-let dictionary: FactDictionary;
-
-beforeAll(() => {
-  dictionary = loadDictionary({ taxYear: 2026 });
-});
-
 function brokerSales(...lots: string[]): string {
   return `form1099Bs: [{ broker: Example Brokerage, lots: [${lots.map((lot) => `{${baseLot}, ${lot}}`).join(', ')}] }]\n`;
 }
@@ -27,17 +19,7 @@ function returnWith(sales: string, wages = 100_000): string {
 }
 
 function graphWith(sales: string, wages?: number): FactGraph {
-  return buildGraph(dictionary, toPersister(parseReturn(returnWith(sales, wages))));
-}
-
-function expectFacts(graph: FactGraph, facts: Record<string, string | number>, prefix = '/'): void {
-  for (const [name, value] of Object.entries(facts)) {
-    const path = prefix + name;
-    expect(readFact(graph, path), path).toEqual({
-      complete: true,
-      value: typeof value === 'number' ? value.toFixed(2) : value,
-    });
-  }
+  return graphFor(returnWith(sales, wages));
 }
 
 function evalReturn(yaml: string, ...paths: string[]) {
@@ -248,7 +230,7 @@ it('reports an incorrect covered basis with a column (g) adjustment', () => {
 
 it('rejects net capital gains above the Form 8615 threshold for a young filer', () => {
   const yaml = returnWith(brokerSales(collectible)).replace(/dateOfBirth: .*$/m, 'dateOfBirth: 2006-01-01');
-  expect(() => parseReturn(yaml)).toThrow(/Form 8615/);
+  expect(() => graphFor(yaml)).toThrow(/Form 8615/);
 });
 
 it('reduces collectibles gains by short-term losses before taxing them at up to 28%', () => {

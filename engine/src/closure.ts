@@ -1,12 +1,8 @@
 import { posix } from 'node:path';
-import { getFactDependencies, loadDictionary } from './dictionary.js';
+import { getFactDependencies } from './dictionary.js';
 import type { FactDictionary } from './dictionary.js';
 import { buildGraph } from './graph.js';
 import type { ConcretePath } from './scalajs.js';
-
-export function dependencyClosure(xmlDir: string, roots: string[]): Set<string> {
-  return factDependencyClosure(loadDictionary({ xmlDir }), roots);
-}
 
 export function factDependencyClosure(dictionary: FactDictionary, roots: string[]): Set<string> {
   const graph = buildGraph(dictionary, {});

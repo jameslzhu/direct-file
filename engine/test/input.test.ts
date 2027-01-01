@@ -95,13 +95,13 @@ describe('YAML return input', () => {
         .toThrow(`answers.${name}: true is not supported yet`);
     }
     expect(() => parseReturn(yaml() + 'answers: { hasInterestReports: true }\n'))
-      .toThrow('answers.hasInterestReports must match');
+      .toThrow("Unknown field 'answers.hasInterestReports'");
     const directory = mkdtempSync(join(tmpdir(), 'engine-answers-'));
     try {
       const inputPath = join(directory, 'input.yaml');
-      writeFileSync(inputPath, yaml() + 'answers: { isBlind: true, hasInterestReports: false }\n');
+      writeFileSync(inputPath, yaml() + 'answers: { isBlind: true }\n');
       const assumed = ['Assumed answers:', ...Object.entries(answerDefaults)
-        .filter(([name]) => name !== 'isBlind' && name !== 'hasInterestReports')
+        .filter(([name]) => name !== 'isBlind')
         .map(([name, value]) => `  ${name}: ${value}`)];
       for (const args of [
         ['eval', inputPath, '/standardDeduction', '/totalTax'],

@@ -74,7 +74,7 @@
           <Divide>
             <Dividend><Dependency path="/form8960StateIncomeTaxProduct" /></Dividend>
             <Divisors>
-              <!-- This intermediate fact is also evaluated directly by the scope audit. -->
+              <!-- The $1 floor keeps this fact defined when it is read outside its guarding Switch. -->
               <GreaterOf>
                 <Dependency module="scheduleA" path="/scheduleALine5d" />
                 <Dollar>1</Dollar>
@@ -159,7 +159,7 @@
           <Divide>
             <Dividend><Dependency path="/form8960Line9bProduct" /></Dividend>
             <Divisors>
-              <!-- This intermediate fact is also evaluated directly by the scope audit. -->
+              <!-- The $1 floor keeps this fact defined when it is read outside its guarding Switch. -->
               <GreaterOf>
                 <Dependency path="/form8960Line13" />
                 <Dollar>1</Dollar>

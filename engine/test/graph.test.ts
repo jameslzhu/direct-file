@@ -9,6 +9,7 @@ import type { ConcretePath, FactGraph } from '../src/scalajs.js';
 
 const dictionary = loadDictionary();
 
+const fixturePath = fileURLToPath(new URL('../fixtures/synthetic/single-w2-60k-ty2026.yaml', import.meta.url));
 const scenarioPath = fileURLToPath(new URL(
   '../../direct-file/df-client/df-client-app/src/test/scenarioTests/jsonScenarios/ats-1.json',
   import.meta.url,
@@ -84,9 +85,14 @@ describe('ATS-1 scenario', () => {
 
   it('prints complete and incomplete facts on separate TSV lines', () => {
     const lines: string[] = [];
-    runCli(['eval', scenarioPath, '/agi', '/achPaymentDate'], (line) => lines.push(line), () => {});
+    runCli(['eval', fixturePath, '/agi', '/achPaymentDate'], (line) => lines.push(line), () => {});
 
-    expect(lines).toEqual(['/agi\t39674.00', '/achPaymentDate\tincomplete']);
+    expect(lines).toEqual(['/agi\t60000.00', '/achPaymentDate\tincomplete']);
+  });
+
+  it('rejects a persister JSON file as CLI input', () => {
+    expect(() => runCli(['eval', scenarioPath, '/agi'], () => {}, () => {}))
+      .toThrow("Unknown field 'facts'");
   });
   it('F5 buildGraph fails closed without writable types and rejects any asterisk', () => {
     const unregistered = sfg.FactDictionaryFactory.fromConfig(

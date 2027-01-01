@@ -6,9 +6,10 @@ import { runCli } from '../src/cli.js';
 import { loadDictionary } from '../src/dictionary.js';
 import type { FactDictionary } from '../src/dictionary.js';
 import { buildGraph, concretePaths, evaluateKnockouts, readFact } from '../src/graph.js';
-import type { FactGraph } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
 import { toPersister } from '../src/input/toPersister.js';
+import { checkScope } from '../src/scope.js';
+import { expectFacts, graphFor } from './helpers.js';
 
 const baseReturn = readFileSync(new URL('../fixtures/synthetic/single-w2-400k-ty2026.yaml', import.meta.url), 'utf8');
 let dictionary: FactDictionary;
@@ -16,16 +17,6 @@ let dictionary: FactDictionary;
 beforeAll(() => {
   dictionary = loadDictionary({ taxYear: 2026 });
 });
-
-function graphFor(yaml: string, yearDictionary = dictionary) {
-  return buildGraph(yearDictionary, toPersister(parseReturn(yaml)));
-}
-
-function expectDollars(graph: FactGraph, lines: Record<string, number>) {
-  for (const [path, amount] of Object.entries(lines)) {
-    expect(readFact(graph, path), path).toEqual({ complete: true, value: amount.toFixed(2) });
-  }
-}
 
 function splitRollover(destinations: string, fields = '') {
   return `
@@ -76,7 +67,7 @@ describe('Notice 2014-54 and Form 1040 lines 5a and 5b', () => {
     expect(basePayments.complete).toBe(true);
     if (!basePayments.complete) throw new Error('Expected complete payments without rollover withholding');
     const [item] = concretePaths(graph, '/retirementDistributions/*')!;
-    expectDollars(graph, {
+    expectFacts(graph, {
       '/pensionsAndAnnuities': 100000,
       '/taxablePensionsAndAnnuities': 0,
       '/taxablePensionsAndAnnuitiesDisplay': 0,
@@ -101,7 +92,7 @@ describe('Notice 2014-54 and Form 1040 lines 5a and 5b', () => {
     const graph = graphFor(baseReturn + splitRollover(`
       - { kind: direct, account: rothIra, amount: ${100000 - traditional} }
       - { kind: direct, account: traditionalIra, amount: ${traditional} }`));
-    expectDollars(graph, {
+    expectFacts(graph, {
       '/pensionsAndAnnuities': 100000,
       '/taxablePensionsAndAnnuities': taxable,
       '/agi': 400000 + taxable,
@@ -120,7 +111,7 @@ retirementDistributions:
     destinations:
       - { kind: direct, account: plan, roth: true, amount: 20000 }
 `);
-    expectDollars(graph, { '/pensionsAndAnnuities': 20000, '/taxablePensionsAndAnnuities': 500 });
+    expectFacts(graph, { '/pensionsAndAnnuities': 20000, '/taxablePensionsAndAnnuities': 500 });
   });
 
   const cashRollover = splitRollover(`
@@ -129,15 +120,15 @@ retirementDistributions:
   const olderFiler = baseReturn.replace('1990-01-01', '1962-01-02');
 
   it('R5 rejects pretax cash with code 7 before age 59½', () => {
-    expect(() => parseReturn(baseReturn + cashRollover)).toThrow(/Form 5329 Part I/);
+    expect(() => graphFor(baseReturn + cashRollover)).toThrow(/Form 5329 Part I/);
   });
 
   it.each([baseReturn, olderFiler])('rejects pretax cash with code 1 regardless of age (%#)', (filer) => {
-    expect(() => parseReturn(filer + cashRollover.replace('code: 7', 'code: 1'))).toThrow(/Form 5329 Part I/);
+    expect(() => graphFor(filer + cashRollover.replace('code: 7', 'code: 1'))).toThrow(/Form 5329 Part I/);
   });
 
   it('taxes $10,000 of code 7 pretax cash for the 64-year-old filer', () => {
-    expectDollars(graphFor(olderFiler + cashRollover), {
+    expectFacts(graphFor(olderFiler + cashRollover), {
       '/pensionsAndAnnuities': 100000,
       '/taxablePensionsAndAnnuities': 10000,
       '/form1099Withholding': 2000,
@@ -146,25 +137,25 @@ retirementDistributions:
 
   it('uses the distribution date for the exact 59½ threshold', () => {
     const filer = baseReturn.replace('1990-01-01', '1966-09-01');
-    expect(() => parseReturn(filer + cashRollover.replace('2026-03-01', '2026-02-28'))).toThrow(/Form 5329 Part I/);
-    expectDollars(graphFor(filer + cashRollover), { '/taxablePensionsAndAnnuities': 10000 });
+    expect(() => graphFor(filer + cashRollover.replace('2026-03-01', '2026-02-28'))).toThrow(/Form 5329 Part I/);
+    expectFacts(graphFor(filer + cashRollover), { '/taxablePensionsAndAnnuities': 10000 });
     const facts = toPersister(parseReturn(filer + cashRollover));
     const [datePath] = Object.keys(facts).filter((path) => /^\/retirementDistributions\/#[^/]+\/date$/.test(path));
     facts[datePath] = { $type: 'gov.irs.factgraph.persisters.DayWrapper', item: { date: '2026-02-28' } };
-    expect(() => buildGraph(dictionary, facts)).toThrow(/Form 5329 Part I/);
+    expect(() => checkScope(buildGraph(dictionary, facts))).toThrow(/Form 5329 Part I/);
   });
 
-  it('requires a calendar date and rejects the legacy age field', () => {
+  it('requires a calendar date and rejects an age field', () => {
     expect(() => parseReturn(olderFiler + cashRollover.replace('    date: 2026-03-01\n', '')))
       .toThrow(/date must be a date/);
     expect(() => parseReturn(olderFiler + cashRollover.replace('date: 2026-03-01', 'age: 64')))
-      .toThrow(/use filer.dateOfBirth and distribution date/);
+      .toThrow(/Unknown field 'retirementDistributions\[0\]\.age'/);
   });
 
   it('requires federal withholding to be supplied when pretax cash remains', () => {
     const yaml = olderFiler + cashRollover.replace('    federalWithholding: 2000\n', '');
-    expect(() => parseReturn(yaml)).toThrow(/federalWithholding .* is required when pretax cash remains/);
-    expect(() => parseReturn(yaml.replace('      - { account: cash, amount: 30000 }', '')))
+    expect(() => graphFor(yaml)).toThrow(/federalWithholding .* is required when pretax cash remains/);
+    expect(() => graphFor(yaml.replace('      - { account: cash, amount: 30000 }', '')))
       .toThrow(/federalWithholding .* is required when pretax cash remains/);
   });
 
@@ -173,7 +164,7 @@ retirementDistributions:
     [`      - { kind: direct, account: traditionalIra, amount: 100000 }`, 5000],
   ])('rejects inconsistent box 2a for %s', (destinations, box2a) => {
     const yaml = olderFiler + splitRollover(destinations, `taxableAmount: ${box2a}\n    federalWithholding: 1600`);
-    expect(() => parseReturn(yaml)).toThrow(/plan allocated pretax differently than traditional-first; not supported/);
+    expect(() => graphFor(yaml)).toThrow(/plan allocated pretax differently than traditional-first; not supported/);
   });
 
   it('Notice Example 2 puts $2,000 of direct after-tax rollover in the traditional IRA', () => {
@@ -184,15 +175,15 @@ retirementDistributions:
       - { account: cash, amount: 18000 }`, 'taxableAmount: 0');
     const graph = graphFor(yaml);
     const [item] = concretePaths(graph, '/retirementDistributions/*')!;
-    expectDollars(graph, { '/taxablePensionsAndAnnuities': 0, [`${item}/traditionalIraAfterTax`]: 2000 });
+    expectFacts(graph, { '/taxablePensionsAndAnnuities': 0, [`${item}/traditionalIraAfterTax`]: 2000 });
     expect(basisWarningFor(yaml)).toEqual([expect.stringContaining('track it for Form 8606 in later years ($2000.00)')]);
   });
 
   it('permits after-tax rollovers to an employer plan only when direct', () => {
     const yaml = splitRollover('      - { kind: direct, account: plan, amount: 100000 }');
-    expectDollars(graphFor(baseReturn + yaml), { '/taxablePensionsAndAnnuities': 0 });
+    expectFacts(graphFor(baseReturn + yaml), { '/taxablePensionsAndAnnuities': 0 });
     const indirect = yaml.replace('kind: direct', 'kind: sixtyDay').replace('code: G', 'code: 7');
-    expect(() => parseReturn(baseReturn + indirect)).toThrow(/60-day rollover of after-tax amounts into an employer plan/);
+    expect(() => graphFor(baseReturn + indirect)).toThrow(/60-day rollover of after-tax amounts into an employer plan/);
   });
 
   it('rejects kind on cash', () => {
@@ -212,7 +203,7 @@ retirementDistributions:
     const yaml = splitRollover('      - { kind: sixtyDay, account: rothIra, amount: 100000 }', 'taxableAmount: 80000');
     const graph = graphFor(baseReturn + yaml.replace('code: G', 'code: 7'));
     const [item] = concretePaths(graph, '/retirementDistributions/*')!;
-    expectDollars(graph, { '/taxablePensionsAndAnnuities': 80000, [`${item}/pretaxToSixtyDayRoth`]: 80000 });
+    expectFacts(graph, { '/taxablePensionsAndAnnuities': 80000, [`${item}/pretaxToSixtyDayRoth`]: 80000 });
     expect(readFact(graph, '/taxablePensionsAndAnnuitiesLiteralCode')).toEqual({ complete: true, value: 'ROLLOVER' });
   });
 
@@ -221,15 +212,21 @@ retirementDistributions:
       - { kind: sixtyDay, account: rothIra, amount: 15000 }
       - { kind: sixtyDay, account: traditionalIra, amount: 75000 }
       - { kind: direct, account: rothIra, amount: 10000 }`).replace('afterTaxBasis: 20000', 'pretax: 80000'));
-    expectDollars(graph, { '/taxablePensionsAndAnnuities': 10000 });
+    expectFacts(graph, { '/taxablePensionsAndAnnuities': 10000 });
   });
 
   it.each([
-    ['iraBasis: 100', /Form 8606/],
-    ['designatedRoth: true', /designated Roth/],
+    ['iraSepSimple: true', /IRA distributions/],
+    ['iraBasis: 100', /Unknown field/],
+    ['designatedRoth: true', /Unknown field/],
   ])('rejects unsupported retirement input %s', (field, error) => {
     const yaml = splitRollover('      - { kind: direct, account: traditionalIra, amount: 100000 }');
     expect(() => parseReturn(baseReturn + yaml.replace('code: G', `code: G\n    ${field}`))).toThrow(error);
+  });
+
+  it.each(['H', 'B', 'GB'])('rejects designated Roth distribution code %s', (code) => {
+    const yaml = splitRollover('      - { kind: direct, account: traditionalIra, amount: 100000 }');
+    expect(() => parseReturn(baseReturn + yaml.replace('code: G', `code: ${code}`))).toThrow(/code must be G, 1, or 7/);
   });
 });
 
@@ -241,7 +238,7 @@ describe('529 distributions and Form 5329 Part II', () => {
     ['expenses above gross', 11000, 4000, 0, 0],
   ])('%s flows through Schedule 1, Form 5329, and Schedule 2', (_, expenses, earnings, taxable, tax) => {
     const graph = graphFor(baseReturn + educationDistribution(expenses, earnings));
-    expectDollars(graph, {
+    expectFacts(graph, {
       '/schedule1Line8z': taxable,
       '/otherIncome': taxable,
       '/agi': 400000 + taxable,
@@ -260,7 +257,7 @@ describe('529 distributions and Form 5329 Part II', () => {
     // Proposed §1411 regulations preamble, 77 FR 72612, 72622–23 (Dec. 5, 2012),
     // “Income Inclusion From Tax-Exempt Trusts” excludes §529 distributions for the recipient.
     const graph = graphFor(baseReturn + educationDistribution(5000));
-    expectDollars(graph, { '/form8960Line17': 0, '/schedule2Line6': 0, '/schedule2Line21': 1800 + 200 });
+    expectFacts(graph, { '/form8960Line17': 0, '/schedule2Line6': 0, '/schedule2Line21': 1800 + 200 });
   });
 
   it('applies the same nonqualified fraction to earnings across the beneficiary’s statements', () => {
@@ -270,7 +267,7 @@ describe('529 distributions and Form 5329 Part II', () => {
     basis: 5000
 `);
     const [first, second] = concretePaths(graph, '/form1099Qs/*')!;
-    expectDollars(graph, {
+    expectFacts(graph, {
       '/form1099QTaxableEarnings': 2500,
       '/schedule1Line8z': 2500,
       [`${first}/taxableEarnings`]: 0,
@@ -278,16 +275,16 @@ describe('529 distributions and Form 5329 Part II', () => {
     });
   });
 
-  it('requires the top-level adjusted expenses and rejects legacy per-statement expenses', () => {
+  it('requires the top-level adjusted expenses and rejects per-statement expenses', () => {
     const yaml = baseReturn + educationDistribution(5000).replace('qualifiedEducationExpenses: 5000\n', '');
     expect(() => parseReturn(yaml)).toThrow(/qualifiedEducationExpenses must be/);
-    expect(() => parseReturn(yaml + '    qualifiedExpenses: 5000\n')).toThrow(/use top-level qualifiedEducationExpenses/);
+    expect(() => parseReturn(yaml + '    qualifiedExpenses: 5000\n')).toThrow(/Unknown field .*qualifiedExpenses/);
   });
 
   it('uses 2024 Schedule 2 line 8 with the same Part II calculation', () => {
     const graph = graphFor(baseReturn.replace('taxYear: 2026', 'taxYear: 2024') + educationDistribution(5000),
       loadDictionary({ taxYear: 2024 }));
-    expectDollars(graph, { '/form5329Line8': 200, '/schedule2Line5': 0, '/schedule2Line8': 200 });
+    expectFacts(graph, { '/form5329Line8': 200, '/schedule2Line5': 0, '/schedule2Line8': 200 });
   });
 
   it('keeps cents across distributions until reporting the Schedule 1 line', () => {
@@ -297,7 +294,7 @@ describe('529 distributions and Form 5329 Part II', () => {
     earnings: 1
     basis: 3`;
     const graph = graphFor(baseReturn + `\nqualifiedEducationExpenses: 6\nform1099Qs:${distribution}${distribution}\n`);
-    expectDollars(graph, { '/form1099QTaxableEarnings': 0.50, '/schedule1Line8z': 1 });
+    expectFacts(graph, { '/form1099QTaxableEarnings': 0.50, '/schedule1Line8z': 1 });
   });
 
   it.each(['exception', 'rollover'])('rejects a 529 %s', (field) => {
@@ -307,7 +304,7 @@ describe('529 distributions and Form 5329 Part II', () => {
 
   it('includes taxable 529 earnings in the existing Form 8615 scope check', () => {
     const youngFiler = baseReturn.replace(/dateOfBirth: .*/, 'dateOfBirth: 2004-01-01');
-    expect(() => parseReturn(youngFiler + educationDistribution(0))).toThrow(/Form 8615/);
+    expect(() => graphFor(youngFiler + educationDistribution(0))).toThrow(/Form 8615/);
   });
 
   it('defaults omitted statements to zero, including from older persisted returns', () => {
@@ -315,10 +312,10 @@ describe('529 distributions and Form 5329 Part II', () => {
       '/pensionsAndAnnuities': 0, '/taxablePensionsAndAnnuities': 0,
       '/schedule1Line8z': 0, '/form5329Line8': 0,
     };
-    expectDollars(graphFor(baseReturn), expected);
+    expectFacts(graphFor(baseReturn), expected);
     const facts = toPersister(parseReturn(baseReturn));
     delete facts['/retirementDistributions'];
     delete facts['/form1099Qs'];
-    expectDollars(buildGraph(dictionary, facts), expected);
+    expectFacts(buildGraph(dictionary, facts), expected);
   });
 });

@@ -83,12 +83,23 @@ function checkOverlayPaths(path: string, base: RawFact[], overlay: RawFact[]): v
   if (differences.length) throw new Error(`${path}: ${differences.join('. ')}`);
 }
 
-export function loadDictionary({
-  xmlDir = defaultXmlDir,
-  taxYear = DEFAULT_TAX_YEAR,
-  yearsDir = defaultYearsDir,
-}: DictionaryOptions = {}): FactDictionary {
+// The default dictionary of a tax year is read-only after loading, so one process can reuse it.
+// Callers with their own XML directories get a fresh load.
+const defaultDictionaries = new Map<TaxYear, FactDictionary>();
+
+export function loadDictionary(options: DictionaryOptions = {}): FactDictionary {
+  const { xmlDir = defaultXmlDir, taxYear = DEFAULT_TAX_YEAR, yearsDir = defaultYearsDir } = options;
   const year = requireSupportedTaxYear(taxYear);
+  if (xmlDir !== defaultXmlDir || yearsDir !== defaultYearsDir) return readDictionary(xmlDir, year, yearsDir);
+  let dictionary = defaultDictionaries.get(year);
+  if (!dictionary) {
+    dictionary = readDictionary(xmlDir, year, yearsDir);
+    defaultDictionaries.set(year, dictionary);
+  }
+  return dictionary;
+}
+
+function readDictionary(xmlDir: string, year: TaxYear, yearsDir: string): FactDictionary {
   const parser = new XMLParser({
     ignoreAttributes: false,
     attributeNamePrefix: '@',
