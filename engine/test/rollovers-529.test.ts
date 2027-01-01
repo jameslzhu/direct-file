@@ -54,7 +54,7 @@ describe('Notice 2014-54 and Form 1040 lines 5a and 5b', () => {
       - { kind: sixtyDay, account: traditionalIra, amount: 12000 }
       - { account: cash, amount: 18000 }`, 'federalWithholding: 2000');
     const graph = graphFor(yaml);
-    const unwithheld = graphFor(yaml.replace('    federalWithholding: 2000\n', ''));
+    const unwithheld = graphFor(yaml.replace('federalWithholding: 2000', 'federalWithholding: 0'));
     const basePayments = readFact(unwithheld, '/totalPayments');
     expect(basePayments.complete).toBe(true);
     if (!basePayments.complete) throw new Error('Expected complete payments without rollover withholding');
@@ -146,11 +146,18 @@ retirementDistributions:
       .toThrow(/Unknown field 'retirementDistributions\[0\]\.age'/);
   });
 
-  it('requires federal withholding to be supplied when pretax cash remains', () => {
+  it('requires federal withholding whenever any part is paid out, listed or not', () => {
     const yaml = olderFiler + cashRollover.replace('    federalWithholding: 2000\n', '');
-    expect(() => graphFor(yaml)).toThrow(/federalWithholding .* is required when pretax cash remains/);
-    expect(() => graphFor(yaml.replace('      - { account: cash, amount: 30000 }', '')))
-      .toThrow(/federalWithholding .* is required when pretax cash remains/);
+    const required = /federalWithholding .* is required when any part is paid in cash or rolled over within 60 days/;
+    expect(() => graphFor(yaml)).toThrow(required);
+    expect(() => graphFor(yaml.replace('      - { account: cash, amount: 30000 }', ''))).toThrow(required);
+  });
+
+  it('requires federal withholding when only after-tax cash is left unlisted', () => {
+    const yaml = baseReturn + splitRollover('      - { kind: direct, account: traditionalIra, amount: 80000 }');
+    expect(() => graphFor(yaml)).toThrow(/federalWithholding .* is required when any part is paid in cash/);
+    expectFacts(graphFor(yaml.replace('    date: 2026-03-01\n', '    date: 2026-03-01\n    federalWithholding: 2000\n')),
+      { totalPayments: '93800.00' });
   });
 
   it.each([
@@ -166,7 +173,7 @@ retirementDistributions:
     const yaml = baseReturn + splitRollover(`
       - { kind: direct, account: traditionalIra, amount: 32000 }
       - { kind: direct, account: plan, amount: 50000 }
-      - { account: cash, amount: 18000 }`, 'taxableAmount: 0');
+      - { account: cash, amount: 18000 }`, 'taxableAmount: 0\n    federalWithholding: 0');
     const graph = graphFor(yaml);
     const [item] = concretePaths(graph, '/retirementDistributions/*')!;
     expectFacts(graph, { '/taxablePensionsAndAnnuities': 0, [`${item}/traditionalIraAfterTax`]: 2000 });
@@ -176,7 +183,8 @@ retirementDistributions:
   it('permits after-tax rollovers to an employer plan only when direct', () => {
     const yaml = splitRollover('      - { kind: direct, account: plan, amount: 100000 }');
     expectFacts(graphFor(baseReturn + yaml), { '/taxablePensionsAndAnnuities': 0 });
-    const indirect = yaml.replace('kind: direct', 'kind: sixtyDay').replace('code: G', 'code: 7');
+    const indirect = yaml.replace('kind: direct', 'kind: sixtyDay')
+      .replace('code: G', 'code: 7\n    federalWithholding: 0');
     expect(() => graphFor(baseReturn + indirect)).toThrow(/60-day rollover of after-tax amounts into an employer plan/);
   });
 
@@ -193,8 +201,18 @@ retirementDistributions:
       .toThrow(/pretax and afterTaxBasis must reconcile with gross/);
   });
 
+  it('requires box 4 for a fully replaced 60-day rollover and credits it on line 25b', () => {
+    const yaml = baseReturn + splitRollover('      - { kind: sixtyDay, account: traditionalIra, amount: 100000 }')
+      .replace('code: G', 'code: 7');
+    expect(() => graphFor(yaml)).toThrow(/federalWithholding .* is required when any part is paid in cash or rolled over within 60 days/);
+    expectFacts(yaml.replace('code: 7', 'code: 7\n    federalWithholding: 2000'), {
+      taxablePensionsAndAnnuities: 0,
+      form1099Withholding: 2000,
+    });
+  });
+
   it('taxes pretax amounts reaching a 60-day Roth rollover and sets line 5c', () => {
-    const yaml = splitRollover('      - { kind: sixtyDay, account: rothIra, amount: 100000 }', 'taxableAmount: 80000');
+    const yaml = splitRollover('      - { kind: sixtyDay, account: rothIra, amount: 100000 }', 'taxableAmount: 80000\n    federalWithholding: 0');
     const graph = graphFor(baseReturn + yaml.replace('code: G', 'code: 7'));
     const [item] = concretePaths(graph, '/retirementDistributions/*')!;
     expectFacts(graph, { '/taxablePensionsAndAnnuities': 80000, [`${item}/pretaxToSixtyDayRoth`]: 80000 });
@@ -205,7 +223,7 @@ retirementDistributions:
     const graph = graphFor(baseReturn + splitRollover(`
       - { kind: sixtyDay, account: rothIra, amount: 15000 }
       - { kind: sixtyDay, account: traditionalIra, amount: 75000 }
-      - { kind: direct, account: rothIra, amount: 10000 }`).replace('afterTaxBasis: 20000', 'pretax: 80000'));
+      - { kind: direct, account: rothIra, amount: 10000 }`, 'federalWithholding: 0').replace('afterTaxBasis: 20000', 'pretax: 80000'));
     expectFacts(graph, { '/taxablePensionsAndAnnuities': 10000 });
   });
 

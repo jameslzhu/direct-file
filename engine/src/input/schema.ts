@@ -303,6 +303,12 @@ function parseRetirementDistribution(item: unknown, path: string, taxYear: TaxYe
     throw new Error(`${path}.code G requires a direct rollover destination`);
   }
 
+  // Any part not rolled over directly is paid out, explicitly or as the unlisted remainder.
+  const paidOut = rolledOver < gross || destinations.some(({ group }) => group === 'cash' || group.startsWith('sixtyDay'));
+  if (paidOut && !entry.has('federalWithholding')) {
+    throw new Error(`${path}: federalWithholding (Form 1099-R box 4) is required when any part is paid in cash or rolled over within 60 days`);
+  }
+
   const basis = entry.has('afterTaxBasis') ? cents('afterTaxBasis') : undefined;
   const box2a = entry.has('taxableAmount') ? cents('taxableAmount') : undefined;
   if ((basis !== undefined && basis > gross) || (box2a !== undefined && box2a > gross)) {

@@ -303,6 +303,7 @@ describe('carryover files', () => {
       hsa: { coverage: 'selfOnly', monthsCovered: 7, coveredOnDecember1: true, personalContributions: 3000 },
       retirementDistributions: [{
         payer: 'Example 401k Plan', gross: 100000, afterTaxBasis: 20000, code: 'G', date: '2026-03-01',
+        federalWithholding: 0,
         destinations: [
           { kind: 'direct', account: 'traditionalIra', amount: 32000 },
           { kind: 'direct', account: 'plan', amount: 50000 },

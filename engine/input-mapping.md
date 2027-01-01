@@ -124,7 +124,7 @@ Run this command from `engine/` to export a completed YAML return's carryovers.
 
 ```sh
 mkdir -p ../private
-npx tsx src/cli.ts carryover <return.yaml> > ../private/carryover-out.yaml
+npx tsx src/cli.ts carryover ../private/return.yaml > ../private/carryover-out.yaml
 ```
 
 Copy the generated mapping under `carryoverIn:` in the next year's YAML,
@@ -167,7 +167,7 @@ supply the pretax amount when pretax and basis are unavailable.
 | YAML field | Direct File fact or treatment |
 | --- | --- |
 | `retirementDistributions[].date` | Required distribution date in `YYYY-MM-DD` within the return year. The engine compares it with the 59-and-a-half birthday calculated from `filer.dateOfBirth`. |
-| `retirementDistributions[].federalWithholding` | Form 1099-R box 4, carried to Form 1040 line 25b. Enter the reported amount whenever pretax cash remains. |
+| `retirementDistributions[].federalWithholding` | Form 1099-R box 4, carried to Form 1040 line 25b. Enter the reported amount, including zero, for a 60-day rollover or cash destination, or whenever pretax cash remains. |
 | `retirementDistributions[].destinations[].account` | `traditionalIra`, `rothIra`, `plan`, or `cash`. For a direct in-plan Roth conversion, use `account: plan` with `roth: true`. |
 | `retirementDistributions[].destinations[].kind` | `direct` or `sixtyDay` for a rollover. Omit for cash. |
 | `form1099Qs[].gross`, `earnings`, `basis` | Form 1099-Q boxes 1, 2, and 3. |
