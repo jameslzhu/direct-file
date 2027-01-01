@@ -260,10 +260,10 @@ expenses, investment interest, and the sales-tax election.
 | --- | --- | --- |
 | `federalEstimatedPayments[].date` | `/federalEstimatedPayments/#id/date` | Actual payment date in `YYYY-MM-DD` format. YAML rejects dates before the return year. |
 | `federalEstimatedPayments[].amount` | `/federalEstimatedPayments/#id/amount` | Federal estimated tax payment designated for the return year, with up to two decimal places. |
-| `carryoverIn.priorYear.tax` | `/priorYearTax` | Prior-year tax calculated under the Form 2210 line 8 instructions. Required with `filedFullYear`. |
+| `carryoverIn.priorYear.tax` | `/priorYearTax` | Prior-year tax calculated under the Form 2210 line 8 instructions. Required with `filedFullYear`. With `notRequiredToFile`, omit it or enter zero. |
 | `carryoverIn.priorYear.agi` | `/priorYearAgi` | Adjusted gross income from the prior year's Form 1040 (line 11a for TY2025). Required with `filedFullYear`. |
-| `carryoverIn.priorYear.returnStatus` | `/priorYearReturnFiledFullYear` | Required to evaluate Form 2210 or supply prior-year tax. Use `filedFullYear` for a filed 12-month return or `notFiledOrShortYear` to skip line 8 and use line 5 on line 9. |
-| `carryoverIn.priorYear.citizenOrResidentAllPriorYear` | `/citizenOrResidentAllPriorYear` | Required boolean when prior-year tax is zero. The zero-liability exception requires a filed full-year return and U.S. citizenship or resident alien status for the entire prior year. |
+| `carryoverIn.priorYear.returnStatus` | `/priorYearReturnFiledFullYear`, `/priorYearFullYearWithNoFilingRequirement` | Required to evaluate Form 2210 or supply prior-year tax. Use `filedFullYear` for a filed 12-month return, `notRequiredToFile` for a full prior year with no filing requirement, or `notFiledOrShortYear` for a short year or an unfiled required return. The latter two statuses skip line 8. Line 9 uses line 5 unless the zero-liability exception applies. |
+| `carryoverIn.priorYear.citizenOrResidentAllPriorYear` | `/citizenOrResidentAllPriorYear` | Required boolean when prior-year tax is zero. The zero-liability exception requires a full 12-month prior year with status `filedFullYear` or `notRequiredToFile`, and U.S. citizenship or resident alien status for the entire prior year. |
 | `returnFiledAndPaidDate` | `/returnFiledAndPaidDate` | Optional date by which you both filed the return and paid the full balance. For TY2026, a date on or before February 1, 2027 waives the fourth-installment penalty. Line 17 still reports the shortfall. |
 
 Record a TY2025 overpayment applied to TY2026 as a federal estimated payment

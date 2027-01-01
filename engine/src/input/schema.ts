@@ -101,7 +101,7 @@ type CapitalLosses = { shortTermCapitalLoss: number; longTermCapitalLoss: number
 type PriorYearTax = {
   priorYearTax?: number;
   priorYearAgi?: number;
-  priorYearReturn: 'filedFullYear' | 'notFiledOrShortYear';
+  priorYearReturn: 'filedFullYear' | 'notFiledOrShortYear' | 'notRequiredToFile';
   citizenOrResidentAllPriorYear?: boolean;
 };
 export const charityCategories = ['cash60', 'other50', 'capitalGain30'] as const;
@@ -541,14 +541,20 @@ function parseCarryover(node: unknown, taxYear: TaxYear): CarryoverInput {
       'tax', 'agi', 'returnStatus', 'citizenOrResidentAllPriorYear',
     ]);
     const status = prior.get('returnStatus');
-    if (status !== 'filedFullYear' && status !== 'notFiledOrShortYear') {
-      throw new Error(`${path}.returnStatus must be filedFullYear or notFiledOrShortYear`);
+    if (status !== 'filedFullYear' && status !== 'notFiledOrShortYear' && status !== 'notRequiredToFile') {
+      throw new Error(`${path}.returnStatus must be filedFullYear, notFiledOrShortYear, or notRequiredToFile`);
     }
     result.priorYearReturn = status;
     if (status === 'filedFullYear' && (!prior.has('tax') || !prior.has('agi'))) {
       throw new Error(missingForm2210Inputs);
     }
     if (prior.has('tax')) result.priorYearTax = amount(prior.get('tax', true), `${path}.tax`);
+    if (status === 'notRequiredToFile') {
+      if (result.priorYearTax !== undefined && result.priorYearTax !== 0) {
+        throw new Error(`${path}.tax must be zero with notRequiredToFile`);
+      }
+      result.priorYearTax = 0;
+    }
     if (prior.has('agi')) result.priorYearAgi = amount(prior.get('agi', true), `${path}.agi`, true);
     if (prior.has('citizenOrResidentAllPriorYear')) {
       const residency = prior.get('citizenOrResidentAllPriorYear');

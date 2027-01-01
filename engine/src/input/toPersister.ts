@@ -283,6 +283,7 @@ export function toPersister(input: ReturnInput): Record<string, unknown> {
   const { priorYearReturn, citizenOrResidentAllPriorYear } = input.carryoverIn ?? {};
   if (priorYearReturn !== undefined) {
     facts['/priorYearReturnFiledFullYear'] = wrap('Boolean', priorYearReturn === 'filedFullYear');
+    facts['/priorYearFullYearWithNoFilingRequirement'] = wrap('Boolean', priorYearReturn === 'notRequiredToFile');
   }
   if (citizenOrResidentAllPriorYear !== undefined) {
     facts['/citizenOrResidentAllPriorYear'] = wrap('Boolean', citizenOrResidentAllPriorYear);

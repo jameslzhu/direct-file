@@ -20,6 +20,11 @@
       <Writable><Boolean /></Writable>
     </Fact>
 
+    <Fact path="/priorYearFullYearWithNoFilingRequirement">
+      <Description>Whether the prior year covered 12 months and the filer had no filing requirement.</Description>
+      <Writable><Boolean /></Writable>
+    </Fact>
+
     <Fact path="/citizenOrResidentAllPriorYear">
       <Description>Whether the filer was a U.S. citizen or resident alien throughout the prior tax year.</Description>
       <Writable><Boolean /></Writable>
@@ -241,7 +246,13 @@
       <Description>The filer meets the full-year return, citizenship or residency, and zero prior-year tax requirements for the exception.</Description>
       <Derived>
         <All>
-          <Dependency path="/priorYearReturnFiledFullYear" />
+          <Any>
+            <Dependency path="/priorYearReturnFiledFullYear" />
+            <All>
+              <IsComplete><Dependency path="/priorYearFullYearWithNoFilingRequirement" /></IsComplete>
+              <Dependency path="/priorYearFullYearWithNoFilingRequirement" />
+            </All>
+          </Any>
           <Dependency path="/form2210PriorYearTaxIsZero" />
           <Dependency path="/citizenOrResidentAllPriorYear" />
         </All>

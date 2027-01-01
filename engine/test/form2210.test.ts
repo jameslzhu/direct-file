@@ -99,6 +99,28 @@ describe('Form 2210 regular method', () => {
     expect(value(graph, '/form2210PenaltyApplies')).toBe('true');
   });
 
+  it.each([
+    [2026, true],
+    [2026, false],
+    [2025, true],
+    [2025, false],
+  ])('checks the no-filing-requirement exception for TY%s with residency %s', (year, residency) => {
+    const yaml = wages.replace('taxYear: 2026', `taxYear: ${year}`) +
+      `carryoverIn: { schemaVersion: 1, fromTaxYear: ${year - 1}, priorYear: { returnStatus: notRequiredToFile, citizenOrResidentAllPriorYear: ${residency} } }\n`;
+    const graph = graphFor(yaml);
+    expect(value(graph, '/form2210NoPriorYearTax')).toBe(String(residency));
+    expect(value(graph, '/form2210PenaltyApplies')).toBe(String(!residency));
+    expect(readFact(graph, '/form2210Line8').complete).toBe(false);
+    expect(annualLines(graph, 9)).toEqual(residency ? ['0.00'] : annualLines(graph, 5));
+  });
+
+  it('requires zero prior tax and explicit residency when no filing was required', () => {
+    const yaml = wages + 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { returnStatus: notRequiredToFile } }\n';
+    expect(() => parseReturn(yaml)).toThrow(/citizenOrResidentAllPriorYear is required/);
+    expect(() => parseReturn(yaml.replace('notRequiredToFile', 'notRequiredToFile, tax: 1000')))
+      .toThrow(/tax must be zero with notRequiredToFile/);
+  });
+
   it('requires full-year citizenship or residency for the zero-liability exception', () => {
     const graph = graphFor(wages + 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { tax: 0, agi: -1000, returnStatus: filedFullYear, citizenOrResidentAllPriorYear: false } }\n');
     expect(annualLines(graph, 8, 9)).toEqual(['0.00', '94440.60']);
@@ -225,7 +247,7 @@ federalEstimatedPayments:
     expect(() => runCli(['explain', file, '/form2210PriorYearAgiThreshold'], discard, discard))
       .toThrow('carryoverIn.priorYear is required for Form 2210');
     expect(() => parseReturn(wages + 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { tax: 0 } }\n'))
-      .toThrow('carryoverIn.priorYear.returnStatus must be filedFullYear or notFiledOrShortYear');
+      .toThrow('carryoverIn.priorYear.returnStatus must be filedFullYear, notFiledOrShortYear, or notRequiredToFile');
     expect(() => parseReturn(wages + 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { tax: 0, returnStatus: filedFullYear } }\n'))
       .toThrow('prior-year tax and AGI required for Form 2210');
     expect(() => parseReturn(wages + 'carryoverIn: { schemaVersion: 1, fromTaxYear: 2025, priorYear: { tax: 0, agi: 0, returnStatus: filedFullYear } }\n'))
