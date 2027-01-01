@@ -33,6 +33,17 @@ export function checkScope(graph: FactGraph): void {
   const filingStatus = readFact(graph, '/isFilingStatusSingle');
   if (!filingStatus.complete || filingStatus.value !== 'true') throw new Error('only filingStatus single is supported');
 
+  const estimatedPayments = concretePaths(graph, '/federalEstimatedPayments/*') ?? [];
+  if (estimatedPayments.length > 0) {
+    // A late fourth-quarter payment still counts on line 26; Form 2210 treats it as late.
+    const taxDay = complete(graph, '/defaultTaxDay');
+    for (const [index, path] of estimatedPayments.entries()) {
+      if (complete(graph, `${path}/date`) > taxDay) {
+        throw new Error(`federalEstimatedPayments[${index}].date must be on or before ${taxDay}. Report a later payment with an extension or the return, which this engine does not support.`);
+      }
+    }
+  }
+
   // Schedule A: acquisition debt above the limit needs the Publication 936 worksheet.
   const mortgageLimit = readFact(graph, '/scheduleAMortgageLimitExceeded');
   if (!mortgageLimit.complete) throw new Error('Incomplete Schedule A scope check: /scheduleAMortgageLimitExceeded');

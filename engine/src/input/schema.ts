@@ -803,7 +803,11 @@ export function parseReturn(yamlText: string): ReturnInput {
     result.afterTax401kBasisYearEnd = amount(input.get('afterTax401kBasisYearEnd', true), 'afterTax401kBasisYearEnd');
   }
   if (input.has('returnFiledAndPaidDate')) {
-    result.returnFiledAndPaidDate = calendarDate(input.get('returnFiledAndPaidDate'), 'returnFiledAndPaidDate');
+    const date = calendarDate(input.get('returnFiledAndPaidDate'), 'returnFiledAndPaidDate');
+    if (date <= `${taxYear}-12-31`) {
+      throw new Error(`returnFiledAndPaidDate must be after ${taxYear}-12-31`);
+    }
+    result.returnFiledAndPaidDate = date;
   }
   if (input.has('form8960Line9bOverride')) {
     result.form8960Line9bOverride = amount(input.get('form8960Line9bOverride', true), 'form8960Line9bOverride');

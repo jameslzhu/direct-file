@@ -220,6 +220,25 @@ federalEstimatedPayments:
     expect(value(graph, '/form2210PenaltyApplies')).toBe('true');
   });
 
+  it.each([
+    [2025, '2026-04-15', '2026-04-16'],
+    [2026, '2027-04-15', '2027-04-16'],
+  ])('enforces filing and estimated payment date bounds for TY%s', (year, due, late) => {
+    const yaml = wages.replace('taxYear: 2026', `taxYear: ${year}`);
+    const payments = (date: string) => `federalEstimatedPayments: [{ date: ${date}, amount: 250 }]\n`;
+    expect(() => graphFor(yaml + `returnFiledAndPaidDate: ${year}-12-31\n`))
+      .toThrow(`returnFiledAndPaidDate must be after ${year}-12-31`);
+    expect(() => graphFor(yaml + `returnFiledAndPaidDate: ${year + 1}-01-01\n`)).not.toThrow();
+    expect(() => graphFor(yaml + payments(`${year - 1}-12-31`)))
+      .toThrow(`date must be on or after ${year}-01-01`);
+    expect(() => graphFor(yaml + payments(`${year}-01-01`))).not.toThrow();
+    expect(() => graphFor(yaml + payments(due))).not.toThrow();
+    for (const date of [late, '2028-01-01']) {
+      expect(() => graphFor(yaml + payments(date)))
+        .toThrow(`date must be on or before ${due}. Report a later payment with an extension or the return`);
+    }
+  });
+
   it('rejects a prior-year payment date in YAML and excludes it from persisted facts', () => {
     const payments = 'federalEstimatedPayments: [{ date: 2026-01-01, amount: 250 }]\n';
     expect(() => parseReturn(baseline + payments.replace('2026-01-01', '2025-12-31')))

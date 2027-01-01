@@ -258,18 +258,18 @@ expenses, investment interest, and the sales-tax election.
 
 | YAML field | Direct File fact | Form location or treatment |
 | --- | --- | --- |
-| `federalEstimatedPayments[].date` | `/federalEstimatedPayments/#id/date` | Actual payment date in `YYYY-MM-DD` format. YAML rejects dates before the return year. |
+| `federalEstimatedPayments[].date` | `/federalEstimatedPayments/#id/date` | Actual payment date in `YYYY-MM-DD` format. Enter dates from January 1 of the return year through the return's due date (April 15 of the next year), inclusive. A payment after the fourth-installment due date still counts on line 26, and Form 2210 treats it as late. |
 | `federalEstimatedPayments[].amount` | `/federalEstimatedPayments/#id/amount` | Federal estimated tax payment designated for the return year, with up to two decimal places. |
 | `carryoverIn.priorYear.tax` | `/priorYearTax` | Prior-year tax calculated under the Form 2210 line 8 instructions. Required with `filedFullYear`. With `notRequiredToFile`, omit it or enter zero. |
 | `carryoverIn.priorYear.agi` | `/priorYearAgi` | Adjusted gross income from the prior year's Form 1040 (line 11a for TY2025). Required with `filedFullYear`. |
 | `carryoverIn.priorYear.returnStatus` | `/priorYearReturnFiledFullYear`, `/priorYearFullYearWithNoFilingRequirement` | Required to evaluate Form 2210 or supply prior-year tax. Use `filedFullYear` for a filed 12-month return, `notRequiredToFile` for a full prior year with no filing requirement, or `notFiledOrShortYear` for a short year or an unfiled required return. The latter two statuses skip line 8. Line 9 uses line 5 unless the zero-liability exception applies. |
 | `carryoverIn.priorYear.citizenOrResidentAllPriorYear` | `/citizenOrResidentAllPriorYear` | Required boolean when prior-year tax is zero. The zero-liability exception requires a full 12-month prior year with status `filedFullYear` or `notRequiredToFile`, and U.S. citizenship or resident alien status for the entire prior year. |
-| `returnFiledAndPaidDate` | `/returnFiledAndPaidDate` | Optional date by which you both filed the return and paid the full balance. For TY2026, a date on or before February 1, 2027 waives the fourth-installment penalty. Line 17 still reports the shortfall. |
+| `returnFiledAndPaidDate` | `/returnFiledAndPaidDate` | Optional date after December 31 of the return year by which you both filed the return and paid the full balance. For TY2026, a date on or before February 1, 2027 waives the fourth-installment penalty. Line 17 still reports the shortfall. |
 
 Record a TY2025 overpayment applied to TY2026 as a federal estimated payment
 dated April 15, 2026. If the payment that generated the overpayment was made
-after April 15, use its actual date. TY2026 payments dated after January 15,
-2027 count only on Form 1040 line 26.
+after April 15, use its actual date. Report a payment after the return's due date with an extension
+or the return. The engine does not support those payments.
 
 For manual entry, calculate `priorYear.tax` using the prior
 Form 1040 line 22 and add the applicable Schedule 2 amounts listed in the
