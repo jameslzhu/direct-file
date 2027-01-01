@@ -1,9 +1,8 @@
 # Architecture
 
 How this fork computes a tax return, and where each piece lives. This is a
-living document: each milestone updates it. Decisions and their rationale
-live in [DECISIONS.md](DECISIONS.md); the roadmap lives in
-[superpowers/specs/2026-12-10-tax-engine-design.md](superpowers/specs/2026-12-10-tax-engine-design.md).
+living document. Design choices and tax treatment choices are at the end;
+plans and the roadmap live in the project tracker.
 
 Paths below are relative to the repository root. `DF` means the upstream
 IRS Direct File code this fork starts from (TY2024, archived).
@@ -41,7 +40,7 @@ Scala source in `fact-graph-scala/shared/src/main/scala/gov/irs/factgraph/`.
 
 There is no node for sorting, joining two collections, or matching dates
 across items. That matters for wash-sale detection, which therefore stays
-outside the graph (see DECISIONS.md).
+outside the graph.
 
 Money is `Dollar` (`types/Dollar.scala`): 2 decimal places, HALF_EVEN on
 arithmetic; the `Round` node rounds to whole dollars HALF_UP.
@@ -54,9 +53,13 @@ stores the result to the cent, rounded half to even.
 - **Rates with more decimal places can double-round.** 0.9%, 1.45% and
   3.8% can produce, say, $9.495. That is first stored as $9.50, and
   `Round` then gives $10, while the IRS rule (drop amounts under 50
-  cents) gives $9. Form 8959 and 8960 therefore compute the whole-dollar
-  result exactly: take the whole dollars, then add 1 only if the exact
-  remainder is at least half a dollar. Found by the M4 review.
+  cents) gives $9. Forms 8959 and 8960 (and the Schedule A charity floor)
+  therefore use one pattern with three facts: the exact product, a
+  candidate (the cent-rounded quotient, then `Round`), and a result that
+  subtracts $1 from the candidate when the exact product is below
+  (candidate − $0.50) × divisor. Cent rounding can push the candidate up
+  by at most $1 and never down, so that one comparison is exact for
+  nonnegative amounts. Found by the M4 review.
 
 A separate implicit conversion from `Rational` to `Dollar` passes through
 a 32-bit float (`Dollar.scala:57`). Any new rule that relies on it needs a
@@ -126,274 +129,31 @@ returns outside DF's scope. Examples: `/qualifiedDividends` is `$0`
 (`taxCalculations.xml:192`), `/qualifiedBusinessIncomeDeduction` is a stub
 (`taxCalculations.xml:170`).
 
-### Worked example: how Form 1040 line 16 tax is computed
+### Where each form lives
 
-This is the first tax rule in the fork that you can trace end to end.
+Each form or worksheet is one module in `tax/`, built line by line from
+the IRS form and its instructions. The tests hold the hand-computed
+examples.
 
-1. **Taxable income** (line 15) is AGI minus deductions, floored at zero
-   (`/taxableIncome`, shown above).
-2. **Tax table or schedule.** Under $100,000, the IRS publishes a *tax
-   table*: rows $50 wide, each row taxed at its midpoint. `/roundedTaxableIncome`
-   reproduces that rule: round down to a multiple of $50, then add $25.
-   There are smaller rows below $3,000. At $100,000 and above, the exact
-   amount is used. So taxable income of $50,400 is taxed as $50,425, which
-   is in the 22% bracket even though $50,400 is the top of the 12%
-   bracket.
-3. **Rate schedule** (`/tentativeTaxFromTaxableIncome`). Each bracket reads
-   "base tax plus rate × the excess over the bracket floor". For a 2026
-   single filer, $383,900 of taxable income is in the 35% bracket:
-   $58,448 + 35% × ($383,900 − $256,225) = $103,134.25. The `Round` node
-   rounds that to $103,134 (HALF_UP).
-4. **Where the numbers live.** Bracket ceilings and base tax amounts are
-   named facts in the `yearConstants` module
-   (`/ordinaryRateSingleBracket5Ceiling` and so on). The rates themselves
-   are statutory and stay in the formula. TY2024 values are in
-   `tax/yearConstants.xml`; TY2026 values in `engine/years/2026/yearConstants.xml`,
-   each citing Rev. Proc. 2025-32 §4.01.
+| Form or worksheet | Module |
+|---|---|
+| Form 1040 line 16 (tax table and rate schedule) | `taxCalculations.xml` |
+| Qualified Dividends and Capital Gain Tax Worksheet | `qdcgWorksheet.xml` |
+| Form 8949 and Schedule D | `capitalGains.xml` |
+| Schedule D Tax Worksheet (25% and 28% rates) | `scheduleDTaxWorksheet.xml` |
+| Dividends (Schedule B Part II) | `dividends.xml` |
+| Form 8959 (Additional Medicare Tax) | `form8959.xml` |
+| Form 8960 (NIIT) | `form8960.xml` |
+| Form 8995 (QBI, REIT component) | `form8995.xml` |
+| Schedule A and Pub 526 Worksheet 2 | `scheduleA.xml` |
+| Form 8889 (HSA) | `hsa.xml` (DF's) |
+| Form 6251 (AMT) | `form6251.xml` |
+| Form 2210 (regular method) | `form2210.xml` |
+| 1099-R rollovers (Notice 2014-54) | `rollovers.xml` |
+| 1099-Q and Form 5329 Part II | `form1099Q.xml` |
 
-Try it: `npx tsx src/cli.ts explain fixtures/synthetic/single-w2-400k-ty2026.yaml /tentativeTaxFromTaxableIncome --depth 2`.
-
-### Worked example: qualified dividends and the 0/15/20% rates
-
-When a return has qualified dividends (line 3a) or capital gain
-distributions (line 7), line 16 no longer comes straight from the rate
-schedule. It comes from the Qualified Dividends and Capital Gain Tax
-Worksheet in the 1040 instructions, implemented line by line as
-`/qdcgLine1` … `/qdcgLine25` in `tax/qdcgWorksheet.xml`.
-
-The idea: split taxable income into two stacks. The **ordinary** stack
-(line 5) is taxed on the normal schedule. The **preferential** stack
-(qualified dividends plus net gain, line 4) sits on top of it and is
-taxed by how high it reaches:
-
-- **0%:** up to $49,450 of total taxable income (2026 single).
-- **15%:** up to $545,500.
-- **20%:** above that.
-
-Example, 2026 single, $200,000 wages and $20,000 qualified dividends.
-Taxable income is $203,900, and the ordinary stack is $183,900:
-
-- **Line 22:** ordinary tax on $183,900 = $36,734.
-- **0% portion:** none, because the ordinary stack alone is already past
-  $49,450.
-- **15% portion:** all $20,000, since the top of the stack ($203,900) is
-  under $545,500. 15% × $20,000 = $3,000.
-- **Line 23:** $39,734.
-- **Line 24:** ordinary tax on all $203,900 = $41,704.
-- **Line 25 (and line 16):** the smaller of lines 23 and 24, $39,734.
-
-The fact graph has no functions, so "tax on an amount" is written out
-twice: once for taxable income (`/ordinaryTaxOnTaxableIncome`) and once
-for worksheet line 5 (`/ordinaryTaxOnQdcgLine5`). A test fails if the two
-copies differ anywhere except their input (DECISIONS.md J11).
-
-### Worked example: from broker lots to Schedule D
-
-`tax/capitalGains.xml` turns each lot into a Form 8949 row:
-
-- **Box:** short or long term, crossed with whether basis was reported to
-  the IRS (A/D yes, B/E no) or there was no 1099-B (C/F).
-- **Gain:** column (h) = proceeds − basis + adjustment.
-- **Codes:**
-  - **W (wash sale):** adds back the loss the broker disallowed.
-  - **B (wrong basis):** typical for RSUs. A broker reports $0 basis for
-    shares whose value was already taxed on your W-2; the correct basis
-    is the fair market value at vest. For covered lots the fix is a
-    negative adjustment. For noncovered lots the correct basis goes
-    straight in column (e).
-  - **C (collectible):** marks gold and silver ETF lots for the 28% rate.
-
-Schedule D then nets the short-term rows (line 7) and the long-term rows
-plus fund capital gain distributions (line 15):
-
-- A net loss is deductible only up to $3,000. The rest carries to next
-  year, split into short-term and long-term.
-- Lines 18 and 19 pull out the gains taxed at higher capped rates:
-  collectibles at 28% and unrecaptured §1250 gain from REITs at 25%.
-
-When either is positive, line 16 comes from the 47-line Schedule D Tax
-Worksheet (`tax/scheduleDTaxWorksheet.xml`) instead of the shorter QDCG
-worksheet. It stacks the layers on top of ordinary income: 0/15/20%
-gains, then 25%, then 28%.
-
-Example: $300,000 wages plus a $20,000 long-term gain on a gold ETF.
-Ordinary tax on everything would be $75,134.25. Taxing the $20,000 at
-28% instead of the 35% bracket saves $1,400, so line 16 is $73,734.
-
-### Worked example: the two surtaxes (Forms 8959 and 8960)
-
-High earners owe two flat surtaxes on top of income tax. Both thresholds
-are set by statute and not indexed: $200,000 single, $250,000 MFJ.
-
-- **Additional Medicare Tax** (`tax/form8959.xml`): 0.9% of Medicare wages
-  (W-2 box 5) over the threshold, on Schedule 2 line 17b (2026). Employers
-  withhold the extra 0.9% only on what they themselves pay above $200,000.
-  So Form 8959 also works out how much of W-2 box 6 was extra (box 6 minus
-  1.45% of box 5) and credits it as a payment on Form 1040 line 25c. On a
-  $400,000 W-2 the tax is $1,800, and the withholding credit is $1,800.
-- **Net Investment Income Tax** (`tax/form8960.xml`): 3.8% of the smaller
-  of net investment income and the amount AGI exceeds the threshold.
-  Investment income is taxable interest, ordinary dividends and net capital
-  gain; a net loss counts only up to $3,000. The result goes on Schedule 2
-  line 6 (2026). With $180,000 of wages and a $50,000 stock gain, AGI is
-  $30,000 over the threshold, so NIIT is 3.8% × $30,000 = $1,140.
-
-Before M4, Direct File refused such returns with knockouts. Those facts
-remain but always evaluate to false (DECISIONS.md J14).
-
-### Worked example: the REIT dividend deduction (Form 8995)
-
-REIT dividends are mostly ordinary dividends (1099-DIV box 1a), taxed at
-ordinary rates. Section 199A gives back 20% of the qualified part (box 5)
-as a deduction from taxable income. It does not reduce AGI, so NIIT and
-Additional Medicare Tax are unchanged. The deduction is capped at 20% of
-taxable income before the deduction, minus net capital gain and qualified
-dividends (Form 8995 lines 11–14).
-
-`tax/form8995.xml` computes it once. Above the taxable-income threshold
-($201,750 single in 2026), the IRS requires Form 8995-A instead, but for
-REIT dividends alone the result is the same. The engine just flags which
-form to file. Example: $300,000 wages and $10,000 of REIT dividends gives
-a $2,000 deduction and Form 8995-A.
-
-### Worked example: itemizing under 2026 rules (Schedule A)
-
-`tax/scheduleA.xml` builds Schedule A and the engine takes whichever is
-larger: itemized deductions, or the standard deduction plus the
-non-itemizer charitable deduction (line 12f).
-
-- **SALT.** State income tax actually paid in 2026 (W-2 box 17, estimated
-  payments made in 2026, last year's balance paid in 2026), plus property
-  taxes. The total is capped at $40,400. Above $505,000 of income the cap
-  shrinks by 30% of the excess, but never below $10,000. At $600,000 the
-  cap is $40,400 − 30% × $95,000 = $11,900.
-- **Charity.** Gifts count only above 0.5% of AGI (new for 2026). A
-  $5,000 gift at $300,000 AGI deducts $3,500.
-- **The 37% bracket.** When income tops $640,600, itemized deductions are
-  cut by 5.4% of the smaller of the itemized total and the excess.
-- **Line 12f.** A non-itemizer can deduct up to $1,000 of cash gifts to
-  public charities, but not gifts to a DAF. The IRS says to count it
-  when deciding whether to itemize, so the engine compares itemized
-  deductions against the standard deduction plus line 12f.
-
-Example: $300,000 wages, $50,000 of state and property tax, $20,000
-mortgage interest and $5,000 to charity. Itemized deductions are
-$40,400 + $20,000 + $3,500 = $63,900, and total tax is $52,908.
-
-### Worked example: a donor-advised fund bunching year
-
-Giving appreciated stock you've held more than a year to a public charity
-or a DAF sponsor lets you deduct its full market value, and the gain is
-never taxed. `tax/scheduleA.xml` implements Pub 526 Worksheet 2 for these
-gifts:
-
-- **Limits.** Cash is limited to 60% of AGI. Noncash gifts are limited to
-  what is left of 50% of AGI after cash, and appreciated stock also to
-  30% of AGI.
-- **The 2026 floor.** What's left after the limits is reduced by 0.5% of
-  AGI, in the order the statute sets: appreciated stock first, then
-  other noncash gifts, then cash.
-- **Carryover.** Anything over a limit carries forward 5 years. A
-  floor-disallowed amount carries forward only within a category that
-  also hit its limit; otherwise it's gone (DECISIONS T10).
-
-Example (2026, single): $300,000 wages and $120,000 of stock (basis
-$20,000) given to a DAF:
-
-- The 30% limit allows $90,000, and the floor removes $1,500, so the
-  deduction is $88,500.
-- $31,500 carries to 2027.
-- Itemized deductions are $128,900 with SALT, and total tax is $34,562.
-- Form 8283 Section A lists the stock gift.
-
-### Worked example: the HSA (Form 8889)
-
-DF's `tax/hsa.xml` already models Form 8889. M7 feeds it TY2026 limits
-and a YAML input.
-
-- **Employer and payroll contributions** come from W-2 box 12 code W.
-  They are already left out of box 1 wages.
-- **Contributions you make yourself** are deducted, up to the limit:
-  $4,400 self-only or $8,750 family, plus $1,000 at 55+.
-- **Partial-year coverage** prorates the limit by months.
-- **Errors:** excess contributions and non-medical withdrawals error out
-  rather than being computed.
-
-Example: $3,000 through payroll plus $1,400 on your own gives a $1,400
-deduction and AGI $1,400 lower.
-
-**Form 8960 line 9b** (owner decision T8): when you itemize, NIIT is
-reduced by the share of state income tax attributable to investment
-income. That share is (investment income ÷ AGI) × state income tax
-deducted after the SALT cap. `eval` prints the computed value and the
-method, and `form8960Line9bOverride` replaces it.
-
-### Worked example: alternative minimum tax (Form 6251)
-
-AMT is a second tax calculation. It disallows some deductions and taxes
-some exempt income, then applies 26% and 28% rates above an exemption.
-You pay the larger of regular tax and this "tentative minimum tax".
-`tax/form6251.xml` implements the 2026 draft Form 6251.
-
-For this filer two items get added back:
-
-- **State and local taxes**, or the standard deduction if you don't
-  itemize.
-- **Private activity bond interest.** It is tax-free for regular tax but
-  not for AMT. Municipal bond funds report it in 1099-DIV box 13 (box 9
-  on a 1099-INT).
-
-Qualified dividends and long-term gains keep their 0/15/20% rates under
-AMT (Part III). The 2026 exemption is $90,100 single. It phases out at
-50% above $500,000 (OBBBA doubled the rate from 25%).
-
-Example: $150,000 wages and $50,000 of private activity bond interest
-from a muni fund. AMT income is $200,000, and 26% × ($200,000 − $90,100)
-= $28,574 against regular tax of $24,734, so AMT is $3,840. Without that
-bond interest, this filer's capped SALT rarely triggers AMT.
-
-### Worked example: the estimated-tax safe harbor (Form 2210)
-
-Tax has to be paid during the year, through withholding or quarterly
-estimates. You avoid an underpayment penalty if each quarter's payments
-reach a quarter of the smaller of:
-
-- 90% of this year's tax, or
-- 110% of last year's tax (100% if last year's AGI was $150,000 or less).
-
-`tax/form2210.xml` runs the Part III regular method across the four due
-dates (Apr 15, Jun 15, Sep 15, Jan 15). Withholding counts as paid
-evenly, and dated estimates count toward their quarter. A shortfall
-carries into the next quarter; so does an overpayment.
-
-Example: $104,934 of 2026 tax, $91,800 withheld, last year's tax
-$100,000 on AGI over $150,000. The requirement is the smaller of
-$94,440.60 and $110,000, so $23,610.15 per quarter. Withholding covers
-$22,950 per quarter. A single $3,000 estimate in April closes every
-quarter's gap. Inputs: `federalEstimatedPayments[]` and
-`carryoverIn.priorYear.tax` / `priorYear.agi`.
-
-The penalty's dollar amount needs the IRS's 2026 quarterly interest
-rates and isn't computed yet. The engine reports whether a penalty
-applies and each quarter's shortfall.
-
-### Worked example: after-tax 401(k) rollovers and 529 withdrawals (synthetic)
-
-These are groundwork for future years; nothing is expected for 2026.
-
-- **Split rollovers** (`tax/rollovers.xml`, Notice 2014-54). A 401(k)
-  distribution holds pretax and after-tax dollars. The Notice assigns
-  pretax dollars first to direct rollovers, then to 60-day rollovers.
-  Pretax that lands in a Roth, or isn't rolled over, is taxable. So
-  $80,000 pretax to a traditional IRA and $20,000 after-tax to a Roth IRA
-  gives $0 taxable. Sending $30,000 to the Roth instead makes $10,000 of
-  pretax a taxable conversion. An in-plan Roth rollover is taxable only
-  on its earnings (1099-R box 2a).
-- **529 withdrawals** (`tax/form1099Q.xml`). Earnings are taxable in
-  proportion to the part of the withdrawal not covered by adjusted
-  qualified expenses. That part also owes a 10% additional tax (Form
-  5329 Part II). Example: $10,000 withdrawn, $4,000 of it earnings, and
-  $5,000 of expenses gives $2,000 taxable and $200 additional tax.
+DF's knockout facts for Additional Medicare Tax and NIIT remain but
+always evaluate to false (J14).
 
 ### How the XML reaches the engine (DF's path)
 
@@ -428,14 +188,13 @@ for 163 examples.
 Since M2, the figures on this filer's path live in the `yearConstants`
 module: `tax/yearConstants.xml` for TY2024, and
 `engine/years/2025/yearConstants.xml` and `engine/years/2026/yearConstants.xml`
-for TY2025 and TY2026 (DECISIONS.md J9). The loader swaps in the overlay
+for TY2025 and TY2026 (J9). The loader swaps in the overlay
 matching the return's `taxYear`. Rules that start in 2026, such as the
 0.5% charitable floor and the 5.4% itemized limit, are switched off in
 earlier years by their constants (a rate of 0), not by year checks in
 the rules.
-In `docs/audits/m2-constants-inventory.md` (historical; regenerate with
-`npx tsx scripts/constants-inventory.ts`), `STALE` marks overlay facts
-without a TY2026 source, while year-dependent literals outside
+Running `npx tsx scripts/constants-inventory.ts` lists the `STALE` overlay
+facts (those without a TY2026 source), while year-dependent literals outside
 `yearConstants` (the $300 educator expense limit, student-loan phaseouts,
 the $2,000 child tax credit, and saver's credit thresholds) still use
 TY2024 figures and are safe in TY2026 YAML returns only because the
@@ -472,12 +231,10 @@ Code map:
 - `src/input/`: YAML schema and mapping to facts. See
   `engine/input-mapping.md` for each field's fact path and form line.
 - `scripts/constants-inventory.ts`: lists literals in the XML and the
-  stale facts in each year overlay. The one-time reports
-  `docs/audits/m1-scope-audit.md` and `m2-constants-inventory.md` came from
-  scripts like it and are historical; nothing keeps them in sync.
+  stale facts in each year overlay.
 
 A DF quirk: every return carries two filer items, primary and secondary
-(DECISIONS.md J8), because some rules read the secondary filer's wages
+(J8), because some rules read the secondary filer's wages
 even for single filers.
 
 - `engine/` is a standalone package at the repository root with its own
@@ -505,3 +262,318 @@ UI, flow and locales in `df-client`; the Java backend services; `submit`,
 inside the XML, `flow.xml`, `copy.xml`, `signing.xml`, `paymentMethod.xml`,
 `refundPrefs.xml`. These stay in the tree until a separate pruning change,
 because DF's dependency checks still load them.
+
+## Design choices
+
+Judgment calls about how the engine is built. Code comments cite these IDs.
+
+### D1. Headless Node with the committed engine build
+
+`engine/` runs the committed `js-factgraph-scala/src/main.js` under Node 20.
+Java 21 and sbt are needed only to rebuild `main.js` after an engine change.
+Rejected: JVM-first (large toolchain) and a custom evaluator (loses the graph).
+
+### D2. Monorepo with `engine/` at the root
+
+The tax XML stays in `direct-file/backend/src/main/resources/tax/` and is
+read in place, so diffs against upstream stay readable.
+
+### D3. Form-shaped YAML inputs
+
+Inputs look like the source documents (W-2s, 1099s, lots, payments). A
+mapping table converts them to writable facts.
+
+### D4. One cited constants module per tax year
+
+Every year-dependent value is a named fact with its source URL. Rule modules
+hold no bare numbers, and a lint test fails on stray literals. Statutory
+amounts that never index stay in their rule module, marked as statutory.
+
+### D5. Year-to-year state moves through explicit files
+
+`carryover-in.yaml` holds loss and charity carryforwards, after-tax 401(k)
+basis, prior-year tax and AGI, and CA equivalents. The engine writes
+`carryover-out.yaml`. Lot history stays as broker data outside the graph.
+
+### D6. California rules share the dictionary under `/ca/`
+
+CA modules read federal facts through module exports, so one trace can
+follow a number from federal into CA.
+
+### D7. Federal scope includes AMT, foreign tax credit, unrecaptured §1250 gain and the OBBBA itemized limit
+
+Filers with stock compensation, fund income and large gifts are likely to
+trigger them.
+
+### J4. `engine/` imports DF's XML parsing code
+
+`engine/` imports `readRawFacts` and `processFactsToDigestWrapper.ts` from
+`df-client-app` by relative path, so there is one parser. If the coupling
+becomes awkward, copy them (CC0).
+
+### J5. Reference projects are read-only
+
+UsTaxes, PolicyEngine-US and filedcom/opentax are AGPL-3.0; copying their
+code would put AGPL obligations on this fork, so they are read for ideas
+only. DF (CC0, verified in `LICENSE`) and PSL Tax-Calculator (CC0) may be
+reused.
+
+### J6. DF's lockfile is left as is
+
+`direct-file/df-client/package-lock.json` is out of sync with its
+`package.json` (picocolors 1.1.0 vs 1.1.1), so `npm ci` fails. Use
+`npm install`, then restore the lockfile. `engine/` has its own lockfile.
+
+### J7. Upstream HSA test failures are test data, not a tax rule
+
+Twenty upstream MFJ age-55 catch-up tests in `hsa.test.ts` build birth dates
+from the wall clock, so after 2024 the intended 56-year-olds evaluate as 54
+and lose the $1,000 catch-up. With the clock fixed to 2024 all 123 pass. An
+engine test pins the rule (born 1970-06-01, TY2026, self-only limit 5,400).
+
+### J8. Inputs always carry DF's two filer items
+
+DF creates a primary and a secondary filer for every return
+(`TaxReturnService.java:292`), and rules such as `/employerIncomeSubtotal`
+are incomplete without the secondary item, even for single filers. The YAML
+mapper mirrors DF (the second item only carries `isPrimaryFiler: false`).
+Rejected: rewriting those rules for one filer.
+
+### J9. Year overlays
+
+Rule modules read named facts in `tax/yearConstants.xml`, which holds TY2024
+values so DF's tests run unchanged. `engine/years/<year>/yearConstants.xml`
+replaces it for other years, and the loader refuses an overlay whose fact
+paths differ from the base, so a missing figure cannot fall back to TY2024
+silently. Facts with no source for the year keep the TY2024 value and say
+`STALE`. Rejected: per-year copies of rule modules (drift) and a YAML table
+generating XML (extra build step).
+
+### J11. "Tax on an amount" is copied per use
+
+The fact graph has no functions, so the tax-table-and-schedule computation
+cannot be called with different inputs. Each use gets its own copy: taxable
+income (copy 1, DF's original, switches on filing status), worksheet line 5
+and Schedule D Tax Worksheet line 21. Copies 2 and 3 are single-filer only,
+since `checkScope` rejects other statuses. A test asserts that each equals
+copy 1's single branch except for its input fact. Rejected: a new engine
+node (needs the JVM toolchain, D1) and generating XML from a template.
+
+### J14. DF's UI flow tests are not maintained
+
+DF's functional flow tests (`df-client-app/src/test/functionalFlowTests/`)
+check which screen is shown next. Retiring a knockout (Additional Medicare
+Tax, NIIT) changes that routing, so six cases in `income.test.ts` and five
+in `deductions.test.ts` fail. This engine has no UI, so they stay unedited;
+the tax-logic suites and DF's dictionary checks are the gates.
+
+### J15. The OpenTaxSolver cross-check lives in a separate private repository
+
+OpenTaxSolver is GPL-2.0-or-later and this fork is CC0, so the harness that
+compares the engine with it, its scenarios and its tests stay out of this
+repository. The harness imports `engine/` by relative path from a sibling
+checkout and builds OpenTaxSolver from source.
+
+## Tax treatment choices
+
+Each entry gives the rule the engine applies, its source, and a status.
+
+### T1. Schedule 1-A deductions are not modeled
+
+OBBBA added 2025-2028 deductions on Schedule 1-A: qualified tips, overtime,
+car loan interest, and an extra $6,000 for filers 65 or older. The engine
+errors "Schedule 1-A not supported yet" for a filer 65 or older or for any
+tip, overtime or car-loan input, rather than using $0. The phaseout
+thresholds ($150,000 MAGI; $100,000 for car loans) are from press coverage,
+not IRS text; verify against the Schedule 1-A instructions. Line 12f
+(IRC §170(p), non-itemizers, excludes DAF gifts) is modeled with Schedule A.
+Status: owner decision.
+
+### T2. Add amounts with cents and round once
+
+DF rounds each W-2's box 1 before summing (`formW2s.xml:1142-1149`). The
+Form 1040 instructions say to add with cents and round only the total. With
+two W-2s of $50,000.50, DF gives $100,002; the instructions give $100,001.
+The engine rounds once, for W-2 boxes 1 and 2. Status: settled.
+
+### T3. Schedule B totals add the rounded payer rows
+
+When Schedule B is required, DF adds each payer's interest rounded to whole
+dollars (`interest.xml`, citing its issue 8375); the instructions allow
+rounding every amount if all are rounded. Summing the printed rows keeps
+line 2 equal to Form 1040 line 2b. Ordinary and qualified dividends follow
+the same rule, so line 3a cannot exceed 3b by a rounding dollar. T2 applies
+where no schedule lists the amounts. Status: settled.
+
+### T4. Foreign tax credit by election
+
+Foreign tax up to $300 ($600 MFJ) from 1099s goes to Schedule 3 line 1,
+limited to line 16 tax, with no Form 1116 (IRC §904(j); 2026 draft 1040
+instructions, Schedule 3 line 1). The engine enforces only the dollar limit
+and assumes the other conditions: all foreign income is passive and on 1099
+payee statements, holding periods are met, the tax was legally owed, no Form
+4563. Above the limit it stops ("Form 1116 not supported"). Status: settled.
+
+### T5. Form 8615 (kiddie tax) is guarded, not modeled
+
+A filer under 24 at year end whose interest, dividends and capital gain
+distributions exceed the Form 8615 threshold ($2,700 for 2026 per the draft
+1040 instructions; $2,600 for 2024) gets an input error. The guard ignores
+the student and support tests, so it may refuse a return that needs no Form
+8615 but never silently computes one that does. Status: settled.
+
+### T6. Collectibles, term and noncovered basis on Form 8949
+
+- Each lot carries `collectible: true` from the input, because a 1099-B may
+  not mark collectibles such as gold or silver trust shares. Long-term
+  collectible gain goes to the 28% Rate Gain Worksheet (code C); short-term
+  collectible gain is ordinary short-term gain and never reaches it.
+- A lot needs an explicit term when the 1099-B leaves box 2 blank; the
+  engine never guesses.
+- Noncovered lots (boxes B and E) with wrong basis: enter the correct basis
+  in column (e) and $0 in column (g) with code B, per the Form 8949
+  instructions. Covered lots (A and D) use a negative column (g) adjustment.
+
+Not yet modeled: a grantor trust's monthly sales of metal for expenses.
+Status: settled.
+
+### T7. Schedule D totals are rounded once; worksheets read the rounded lines
+
+Lines 7 and 15 are each rounded after adding rows with cents; line 16 is
+their sum. Every worksheet reading lines 7, 15 or 16 uses the rounded
+values so it agrees with Form 1040 line 7 (2026 draft Schedule D
+instructions: add with cents, round only the total). Unrounded totals can
+shift the tax-table row: a $20,000.40 gain understated tax by about $6.
+Status: settled.
+
+### T8. Form 8960 line 9b uses the ratio method
+
+Line 9b lets an itemizer subtract state income tax allocable to investment
+income; the Form 8960 instructions allow "any reasonable method". The
+engine uses (net investment income / AGI) x state income tax deducted on
+Schedule A, using the capped amount's pro rata share where the SALT cap
+applies. Output shows the method and numbers, and `form8960Line9bOverride`
+replaces the result to match filing software. Without itemizing, line 9b is
+0, which can only overstate NIIT. Status: owner decision.
+
+### T9. REIT dividends in 1099-DIV box 5 are assumed to meet the holding period
+
+A REIT dividend qualifies for §199A only if shares were held more than 45
+days around the ex-dividend date. Brokers report box 5 without checking, and
+the engine takes it as reported, as it does box 1b. Short-term trading
+around ex-dividend dates needs box 5 reduced by hand. Status: settled.
+
+### T10. The 2026 0.5% charitable floor and the AGI limits
+
+The 2026 draft Schedule A instructions say floor-disallowed gifts "are
+permanently lost, unless your contributions for this year exceed other
+deduction limitation amounts. See Pub. 526." The 2026 Pub 526 is not
+published, so the engine follows the statute
+(https://www.law.cornell.edu/uscode/text/26/170):
+
+- **Ordering.** §170(b)(1)(I) applies the floor to gifts "otherwise
+  allowable" after the AGI limits, in the order (D), (C), (B), (E), (A),
+  (G): appreciated stock to a public charity or DAF, other noncash, cash.
+- **Per year, not per category.** §170(d)(1)(C)(i) applies "in the case of
+  any taxable year from which an excess is carried forward ... under any
+  carryover rule". If any category exceeds its AGI limit that year, each
+  category's floor-disallowed amount joins its own carryover; otherwise it
+  is lost.
+- **Standard-deduction years.** Floor amounts are treated as lost, with a
+  warning; Pub 526 defers these rules to a tax practitioner.
+
+Example (2026, single, $300,000 AGI): $120,000 of long-held stock given to a
+DAF. The 30% limit allows $90,000, the floor removes $1,500 from that
+category: deduction $88,500, carryover $31,500. Status: owner decision.
+
+### T11. Schedule A modeling choices
+
+- **Debt measure.** Mortgage debt uses Form 1098 box 2 (January 1 balance
+  or origination). Amortizing balances only fall, so it is a safe screen for
+  the limit; mid-year HELOC or construction draws are not modeled.
+- **Grandfathered loans.** Loans on or before December 15, 2017 get the
+  $1,000,000 limit. Binding-contract and refinance exceptions are not
+  modeled; such loans count as new debt, which errors rather than
+  misstates. Limits are statutory, in `scheduleA.xml`.
+- **SALT rounding.** Worksheet line 7 (30% of the excess) is rounded before
+  line 8, as every worksheet line is. At $505,005 of income this gives
+  $40,398, not $40,399 (at most $1 apart).
+- **Out of scope.** Local income tax, state tax withheld on 1099s, mortgage
+  insurance (line 8d; errors if entered), medical expenses, investment
+  interest, the sales-tax election.
+
+Status: settled.
+
+### T12. AMT scope choices
+
+- **Follow the draft form.** Where earlier notes differ from the 2026 draft
+  Form 6251, the draft wins: line 10 subtracts Schedule 3 line 1, and the
+  line 7a trigger is the capital-gain-distributions box.
+- **§68 and AMT.** The engine assumes AMT switches the 5.4% itemized cut
+  off (historical §56(b)(1)(F)): Form 6251 line 3 subtracts the Itemized
+  Deduction Worksheet reduction, and `eval` warns "unconfirmed behavior
+  (T12)" when it is nonzero. The 2026 draft form and instructions are
+  silent. It matters only above about $640,600 of taxable income, when AMT
+  binds.
+- **Elect to itemize.** When AMT is due, itemizing can lower total tax even
+  below the standard deduction (i6251 tip). `electToItemize: true` forces
+  it, and `eval` warns when it might help.
+- **Not modeled.** Regular-tax-$0 AMT cases stay incomplete (DF's saver's
+  credit and CTC limits need answers the headless input lacks); the MFS
+  line 4 add-back waits for non-single filers; the foreign tax credit stays
+  capped by regular tax, as the form directs.
+
+Status: provisional — revisit spring 2027 (§68 assumption; check the final
+2026 instructions).
+
+### T13. The 0.5% floor on charitable carryovers
+
+Carryovers are deducted in later years, oldest first, within each
+category's AGI limits (Pub 526). Whether a carryover deducted in 2027 counts
+toward that year's floor again is unsettled by the statute text and the
+unpublished 2026 Pub 526. The engine assumes it does, in the same category
+order, as the draft Charitable Contribution Limitation Worksheet (2026
+draft Schedule A instructions) does by adding Schedule A line 14
+(carryovers) into line 4 before subtracting the floor. `eval` warns
+"unconfirmed behavior (T13)" when this happens.
+
+- **What counts as an excess.** For floor carryover (T10), only
+  current-year gifts over their AGI limits; leftover carryovers come from
+  their own years (§170(d)(1)(C)(i): a year "from which an excess is
+  carried forward").
+- **Which year absorbs the floor.** The dollars deducted last (carryovers
+  after current gifts, youngest vintage). That favors the taxpayer, and no
+  amount outlasts its 5-year window.
+
+Status: provisional — revisit spring 2027 (when the 2026 Pub 526 is
+published).
+
+### T14. Taxable 529 earnings are not NIIT investment income
+
+The preamble to the proposed §1411 regulations, 77 FR 72612 (Dec. 5, 2012),
+at 72622-23, "Income Inclusion From Tax-Exempt Trusts", says that for
+distributions from "a qualified tuition program under section 529, a
+Coverdell education savings account, an Archer medical savings account ...
+or a health savings account", "a recipient of a distribution from a
+tax-exempt trust will not be subject to tax under section 1411 on the
+distribution". The Form 8960 line 7 instruction (Schedule 1 lines 8j and 8z)
+covers 8z items that are themselves investment income, not these. The
+engine keeps them off Form 8960; a test pins NIIT at 0 for the 529 example.
+Status: settled.
+
+### T15. Charitable carryovers across categories; Saver's Credit
+
+- **Cross-category order.** Pub 526 orders carryovers within a category but
+  not across. The engine lets allowed cash (60%) and other (50%) carryovers
+  use capacity before current-year capital-gain property (30%), following
+  §170(b)(1)(C)(i) ("taken into account after all other charitable
+  contributions"); §170(d)(1)(A)(ii) could be read differently. The total
+  deduction is the same; only which year's amount carries forward changes.
+  Treas. Reg. §1.170A-10 would settle it.
+- **Saver's Credit.** The input cannot express retirement deferrals (W-2
+  box 12 D/E/G) or IRA/ABLE contributions, so the credit is always $0. DF
+  also needs "not a full-time student", an assumed answer; without it every
+  adult under the credit's AGI limit (about $38k single, TY2024) would have
+  an incomplete total.
+
+Status: settled.

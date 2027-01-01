@@ -1,13 +1,15 @@
-# TY2024 and TY2026 single-filer YAML mapping
+# TY2024, TY2025, and TY2026 single-filer YAML mapping
 
-`persist` writes a JSON object with a `facts` map, for debugging. `eval`,
+`persist` writes a JSON object with a `facts` map, for debugging. It runs
+only the YAML checks, not `checkScope`, so it also prints returns the engine
+would refuse. `eval`,
 `explain` and `carryover` take only the YAML. Each `#id` below
 represents a UUIDv5 derived from a fixed namespace, the Direct File
 collection path and the zero-based item index.
 
 | YAML field | Direct File fact | Form location |
 | --- | --- | --- |
-| `taxYear` | `/taxYear` comes from the selected year dictionary. The graph year must match the YAML year. The parser accepts `2024` and `2026`. | Form 1040 tax year |
+| `taxYear` | `/taxYear` comes from the selected year dictionary. The graph year must match the YAML year. The parser accepts `2024`, `2025`, and `2026`. | Form 1040 tax year |
 | `filingStatus` | `/filingStatus` | Form 1040 filing status |
 | `electToItemize` | `/electToItemize` | Schedule A election checkbox. Set to `true` to itemize regardless of the standard deduction comparison. Form 1040 line 12f is then zero in TY2026. |
 | `filer.dateOfBirth` | `/filers/#id/dateOfBirth` | Date of birth for age-based calculations, with no separate Form 1040 line |
@@ -114,7 +116,8 @@ preferential income use ordinary tax.
 Run this command from `engine/` to export a completed YAML return's carryovers.
 
 ```sh
-npx tsx src/cli.ts carryover <return.yaml> > carryover-out.yaml
+mkdir -p ../private
+npx tsx src/cli.ts carryover <return.yaml> > ../private/carryover-out.yaml
 ```
 
 Copy the generated mapping under `carryoverIn:` in the next year's YAML,
@@ -134,9 +137,11 @@ engine. The earlier flat inputs (`shortTermCapitalLoss`, `priorYearTax` and so o
 In a year without the 0.5% floor, Schedule A uses current-year gifts first
 within each category and then applies the available deduction to eligible
 carryovers, oldest first. Unused balances keep their original contribution
-year and expire after their fifth eligible year. The engine rejects eligible
-charitable carryovers in 0.5%-floor years (T13) and in years that use the
-standard deduction. [IRS Publication 526](https://www.irs.gov/publications/p526)
+year and expire after their fifth eligible year. In 0.5%-floor years, the
+engine includes eligible carryovers in the floor calculation under T13 and
+warns when the floor reduces a carryover. The engine rejects eligible
+charitable carryovers in years that use the standard deduction.
+[IRS Publication 526](https://www.irs.gov/publications/p526)
 
 The engine reports and skips expired entries in YAML.
 
@@ -323,4 +328,6 @@ Schedule A scope checks raise errors for the following facts.
 | Fact | Error |
 | --- | --- |
 | `/scheduleAMortgageLimitExceeded` | Mortgage interest with acquisition debt above the limit requires the Publication 936 worksheet and is not supported |
-| `/scheduleACashCharityLimitExceeded` | Cash charitable contributions exceeding 60% of AGI are not supported |
+
+For cash gifts subject to the 60% limit, Schedule A limits the deduction
+and tracks the eligible excess as a charitable carryover.
