@@ -156,6 +156,11 @@ The file covers federal carryovers in scope. State carryovers and the
 Form 8801 AMT credit are outside scope. The modeled AMT preference items
 do not generate that credit.
 
+## HSA coverage
+
+When `hsa.monthsCovered` is 12, omit `hsa.coveredOnDecember1` or set it to
+`true`. With partial-year coverage, enter the actual December 1 status.
+
 ## Employer-plan rollovers and 529 distributions
 
 Each `retirementDistributions` item groups disbursements made as one distribution

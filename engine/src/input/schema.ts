@@ -483,6 +483,9 @@ function parseHsa(node: unknown): HsaInput {
   let coveredOnDecember1: boolean | undefined;
   if (entry.has('coveredOnDecember1')) {
     coveredOnDecember1 = optionalBool(entry, 'coveredOnDecember1', 'hsa.coveredOnDecember1');
+    if (monthsCovered === 12 && !coveredOnDecember1) {
+      throw new Error('hsa.coveredOnDecember1 must be true when hsa.monthsCovered is 12');
+    }
   } else if (monthsCovered < 12) {
     throw new Error('hsa.coveredOnDecember1 is required when hsa.monthsCovered is less than 12');
   }

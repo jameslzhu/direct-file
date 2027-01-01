@@ -85,6 +85,12 @@ hsa:`);
     }
   });
 
+  it('rejects twelve months of coverage with no December 1 coverage', () => {
+    expect(() => parseReturn(hsa() + '  coveredOnDecember1: false\n'))
+      .toThrow('hsa.coveredOnDecember1 must be true when hsa.monthsCovered is 12');
+    expect(parseReturn(hsa() + '  coveredOnDecember1: true\n').hsa?.coveredOnDecember1).toBe(true);
+  });
+
   it('allows the full-year family limit', () => {
     expect(readFact(graphFor(hsa({ box12W: 8750, coverage: 'family' })), limit)).toEqual(dollars(8750));
   });
