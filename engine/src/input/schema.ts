@@ -736,7 +736,7 @@ export function parseReturn(yamlText: string): ReturnInput {
     .filter((box) => box !== 'fatcaFilingRequired');
   const form1099Divs = parseStatements(
     input.get('form1099Divs', true), 'form1099Divs', dividendBoxes,
-    ['fatcaFilingRequired', ...Object.keys(unsupportedDividendBoxes)],
+    ['fatcaFilingRequired', 'nondividendDistributionsWithinBasis', ...Object.keys(unsupportedDividendBoxes)],
     (statement, path, entry) => {
       const ordinaryCents = Math.round(statement.ordinaryDividends * 100);
       const qualifiedCents = Math.round(statement.qualifiedDividends * 100);
@@ -761,6 +761,11 @@ export function parseReturn(yamlText: string): ReturnInput {
         if (entry.has(field) && amount(entry.get(field, true), `${path}.${field}`) > 0) {
           throw new Error(`${path} box ${box} not supported`);
         }
+      }
+      const withinBasis = optionalBool(entry, 'nondividendDistributionsWithinBasis',
+        `${path}.nondividendDistributionsWithinBasis`);
+      if (statement.nondividendDistributions > 0 && !withinBasis) {
+        throw new Error(`${path}: positive box 3 requires nondividendDistributionsWithinBasis: true. Report any excess as a Form 8949 lot.`);
       }
       const fatca = optionalBool(entry, 'fatcaFilingRequired', `${path}.fatcaFilingRequired`);
       if (fatca) throw new Error(`${path}: FATCA filing (Form 8938) not supported`);

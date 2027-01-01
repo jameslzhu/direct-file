@@ -48,7 +48,7 @@ to two decimal places and the FATCA checkbox as a boolean.
 | `form1099Divs[].unrecapturedSection1250Gain` | `/form1099Divs/#id/writableUnrecapturedSection1250Gain` | Box 2b, part of box 2a, feeds Schedule D line 19 |
 | `form1099Divs[].section1202Gain` | | Box 2c, positive values error |
 | `form1099Divs[].collectiblesGain` | `/form1099Divs/#id/writableCollectiblesGain` | Box 2d, part of box 2a, feeds Schedule D line 18 |
-| `form1099Divs[].nondividendDistributions` | `/form1099Divs/#id/writableNondividendDistributions` | Box 3, recorded for basis tracking |
+| `form1099Divs[].nondividendDistributions` | `/form1099Divs/#id/writableNondividendDistributions` | Box 3 portion within remaining basis. A positive amount requires `nondividendDistributionsWithinBasis: true` on the same item. |
 | `form1099Divs[].federalWithholding` | `/form1099Divs/#id/writableFederalWithholding` | Box 4, Form 1040 line 25b. Defaults to zero |
 | `form1099Divs[].section199ADividends` | `/form1099Divs/#id/writableSection199ADividends` | Box 5, part of box 1a, feeds Form 8995 or 8995-A and the Form 1040 QBI deduction |
 | `form1099Divs[].foreignTaxPaid` | `/form1099Divs/#id/writableForeignTaxPaid` | Box 7, included in the Schedule 3 line 1 credit under the election |
@@ -66,6 +66,13 @@ meeting the holding-period requirement. YAML rejects potential Form 8615
 cases when the filer is under 24 on December 31 and their taxable interest,
 ordinary dividends and net capital gains together exceed the tax
 year's threshold. The guard applies regardless of student status or support.
+
+Reduce the shares' basis by the nontaxable portion of box 3. Enter any
+excess over remaining basis in `otherSales`, using the excess as `proceeds`,
+`reportedBasis: null`, and `correctBasis: 0`. Use the actual acquisition
+date and holding `term` and the distribution date as `dateSold`. The
+engine assigns Form 8949 box C for short-term or box F for long-term lots
+without a broker statement. [IRS Publication 550](https://www.irs.gov/publications/p550)
 
 ## Capital sales and carryovers
 

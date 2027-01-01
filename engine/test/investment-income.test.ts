@@ -5,7 +5,7 @@ import type { FactDictionary } from '../src/dictionary.js';
 import { buildGraph, evaluateKnockouts, readFact } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
 import { toPersister } from '../src/input/toPersister.js';
-import { graphFor } from './helpers.js';
+import { expectFacts, graphFor } from './helpers.js';
 
 const fixture = readFileSync(new URL('../fixtures/synthetic/single-w2-60k-ty2026.yaml', import.meta.url), 'utf8');
 
@@ -61,6 +61,33 @@ form1099Divs:
     })) {
       expect(readFact(graph, path)).toEqual({ complete: true, value });
     }
+  });
+
+  it.each(['', ', nondividendDistributionsWithinBasis: false'])(
+    'requires confirmation for a positive box 3 (%j)', (confirmation) => {
+      const yaml = fixture + `\nform1099Divs: [{ payer: Example Fund, nondividendDistributions: 1000${confirmation} }]\n`;
+      expect(() => graphFor(yaml)).toThrow(/nondividendDistributionsWithinBasis: true.*Form 8949 lot/);
+    },
+  );
+
+  it('leaves the confirmed within-basis portion untaxed and reports the excess as a gain', () => {
+    const yaml = fixture + `
+form1099Divs:
+  - payer: Example Fund
+    nondividendDistributions: 1000
+    nondividendDistributionsWithinBasis: true
+`;
+    expectFacts(yaml, { totalIncome: 60000, ordinaryDividends: 0, capitalGainsOrLosses: 0 });
+    expectFacts(yaml + `
+otherSales:
+  - description: Example Fund nondividend distribution excess
+    dateAcquired: 2024-01-01
+    dateSold: 2026-03-01
+    term: long
+    proceeds: 1000
+    reportedBasis: null
+    correctBasis: 0
+`, { scheduleDLine15: 1000, capitalGainsOrLosses: 1000 });
   });
 
   it('adds exempt interest and withholding in cents before rounding their lines', () => {

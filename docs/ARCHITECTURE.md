@@ -577,3 +577,14 @@ Status: settled.
   an incomplete total.
 
 Status: settled.
+
+### T16. Confirm remaining basis for 1099-DIV box 3
+
+A nondividend distribution reduces remaining share basis. The filer
+confirms the portion entered in box 3 is entirely within that basis by
+setting `nondividendDistributionsWithinBasis: true` on the statement. The
+engine leaves that portion untaxed. Report any excess as a Form 8949 lot
+with zero basis and the actual holding period (IRS Pub. 550, Nondividend
+Distributions, and Form 1099-DIV instructions, box 3).
+Rejected: tracking basis per holding in the engine.
+Status: owner decision.
