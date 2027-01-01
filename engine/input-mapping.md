@@ -159,7 +159,7 @@ supply the pretax amount when pretax and basis are unavailable.
 
 | YAML field | Direct File fact or treatment |
 | --- | --- |
-| `retirementDistributions[].date` | Required distribution date in `YYYY-MM-DD`. The engine compares it with the 59½ birthday calculated from `filer.dateOfBirth`. |
+| `retirementDistributions[].date` | Required distribution date in `YYYY-MM-DD` within the return year. The engine compares it with the 59-and-a-half birthday calculated from `filer.dateOfBirth`. |
 | `retirementDistributions[].federalWithholding` | Form 1099-R box 4, carried to Form 1040 line 25b. Enter the reported amount whenever pretax cash remains. |
 | `retirementDistributions[].destinations[].account` | `traditionalIra`, `rothIra`, `plan`, or `cash`. For a direct in-plan Roth conversion, use `account: plan` with `roth: true`. |
 | `retirementDistributions[].destinations[].kind` | `direct` or `sixtyDay` for a rollover. Omit for cash. |

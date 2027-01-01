@@ -247,7 +247,7 @@ function sequence<T>(node: unknown, path: string, parseItem: (item: unknown, pat
   return node.items.map((item, index) => parseItem(item, `${path}[${index}]`));
 }
 
-function parseRetirementDistribution(item: unknown, path: string): RetirementDistribution {
+function parseRetirementDistribution(item: unknown, path: string, taxYear: TaxYear): RetirementDistribution {
   const entry = mapping(item, path, [
     'payer', 'gross', 'pretax', 'afterTaxBasis', 'taxableAmount', 'code', 'destinations', 'date', 'federalWithholding',
     'iraSepSimple',
@@ -261,6 +261,7 @@ function parseRetirementDistribution(item: unknown, path: string): RetirementDis
   const cents = (field: string) => Math.round(amount(entry.get(field, true), `${path}.${field}`) * 100);
   const gross = cents('gross');
   const date = calendarDate(entry.get('date'), `${path}.date`);
+  if (!date.startsWith(`${taxYear}-`)) throw new Error(`${path}.date must be in TY${taxYear}`);
   const destinations = sequence(entry.get('destinations', true), `${path}.destinations`, (item, destinationPath) => {
     const destination = mapping(item, destinationPath, ['kind', 'account', 'amount', 'roth']);
     const kind = destination.get('kind');
@@ -635,7 +636,8 @@ export function parseReturn(yamlText: string): ReturnInput {
 
   const hsa = input.has('hsa') ? parseHsa(input.get('hsa', true)) : undefined;
   const retirementDistributions = input.has('retirementDistributions')
-    ? sequence(input.get('retirementDistributions', true), 'retirementDistributions', parseRetirementDistribution)
+    ? sequence(input.get('retirementDistributions', true), 'retirementDistributions',
+      (item, path) => parseRetirementDistribution(item, path, taxYear))
     : [];
   const form1099Qs = input.has('form1099Qs')
     ? sequence(input.get('form1099Qs', true), 'form1099Qs', parse1099Q)

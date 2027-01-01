@@ -133,6 +133,12 @@ retirementDistributions:
     expectFacts(graphFor(filer + cashRollover), { '/taxablePensionsAndAnnuities': 10000 });
   });
 
+  it('rejects a distribution outside the return year', () => {
+    const yaml = splitRollover('      - { kind: direct, account: plan, amount: 100000 }');
+    expect(() => graphFor(baseReturn + yaml.replace('2026-03-01', '2025-03-01')))
+      .toThrow(/retirementDistributions\[0\]\.date must be in TY2026/);
+  });
+
   it('requires a calendar date and rejects an age field', () => {
     expect(() => parseReturn(olderFiler + cashRollover.replace('    date: 2026-03-01\n', '')))
       .toThrow(/date must be a date/);
