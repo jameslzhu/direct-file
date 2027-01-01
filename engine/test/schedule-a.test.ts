@@ -347,7 +347,7 @@ describe('Schedule A charitable contribution limits', () => {
     ['2025-03-01', 'true'],
   ])('classifies a leap-day acquisition donated on %s', (dateGiven, longTerm) => {
     const input = parseReturn(base + noncashGifts(donatedStock(10_000, 7000, '2024-02-29')));
-    // TY2025 is outside the YAML scope, so test the year-independent fact directly.
+    // The 2025 gift dates are outside this TY2026 return, so edit the parsed input and test the year-independent fact.
     const persister = toPersister({
       ...input,
       charitableNoncash: input.charitableNoncash?.map((gift) => ({ ...gift, dateGiven })),

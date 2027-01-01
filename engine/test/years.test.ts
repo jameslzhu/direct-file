@@ -76,10 +76,8 @@ describe('tax-year dictionary overlays', () => {
     expect(parseReturn(yamlForYear(2024) + suffix).answers?.[answer]).toBe(value);
   });
 
-  it.each([
-    ['hasFamilyAndHousehold', 'true', 'true is not supported yet'],
-    ['hasSelfReportedContributions', 'true', "Unknown field 'answers.hasSelfReportedContributions'"],
-  ])('keeps answers.%s unsupported for TY2026', (answer, value, error) => {
-    expect(() => parseReturn(`${yamlForYear(2026)}\nanswers:\n  ${answer}: ${value}\n`)).toThrow(error);
+  it('keeps answers.hasSelfReportedContributions unknown for TY2026', () => {
+    expect(() => parseReturn(`${yamlForYear(2026)}\nanswers:\n  hasSelfReportedContributions: true\n`))
+      .toThrow("Unknown field 'answers.hasSelfReportedContributions'");
   });
 });

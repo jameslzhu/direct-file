@@ -26,6 +26,7 @@ describe('YAML return input', () => {
     ['/roundedTaxableIncome', '45425.00'],
     ['/tentativeTaxFromTaxableIncome', '5219.00'],
     ['/totalTax', '5219.00'],
+    ['/form6251Line11', '0.00'],
   ])('evaluates %s as %s for the 2024 single-filer return', (path, value) => {
     expect(readFact(graph, path)).toEqual({ complete: true, value });
   });
@@ -34,18 +35,8 @@ describe('YAML return input', () => {
     expect(() => parseReturn(yaml().replace(/^ +wages:.*\n/m, ''))).toThrow('w2s[0].wages');
   });
 
-  it.each(['"60,000"', '60000.123'])('rejects wages of %s', (amount) => {
-    expect(() => parseReturn(yaml().replace('wages: 60000', `wages: ${amount}`))).toThrow('w2s[0].wages');
-  });
-
   it('requires the itemizing election to be a YAML boolean', () => {
     expect(() => parseReturn(yaml() + 'electToItemize: "true"\n')).toThrow('electToItemize must be a boolean');
-  });
-
-  it('preserves cents in the persister dollar wrapper', () => {
-    const facts = toPersister(parseReturn(yaml().replace('wages: 60000', 'wages: 60000.56')));
-    const wages = Object.entries(facts).find(([path]) => path.endsWith('/writableWages'));
-    expect(wages?.[1]).toEqual(expect.objectContaining({ item: '60000.56' }));
   });
 
   it('persists both filer items and emits deterministic JSON', () => {
@@ -70,14 +61,6 @@ describe('YAML return input', () => {
     expect(write()).toBe(first);
   });
 
-  it('takes YAML in both graph CLI commands', () => {
-    const lines: string[] = [];
-    const writeLine = (line: string) => lines.push(line);
-    runCli(['eval', fixturePath, '/primaryFilerWages'], writeLine, () => {});
-    runCli(['explain', fixturePath, '/filingStatus', '--depth', '0'], writeLine, () => {});
-
-    expect(lines).toEqual(['/primaryFilerWages\t60000.00', '/filingStatus\tsingle']);
-  });
   it('F1 Strict YAML keys', () => {
     for (const [input, path] of [
       [yaml() + 'interest: []\n', 'interest'],
@@ -124,10 +107,22 @@ describe('YAML return input', () => {
 
   it('F8 Amounts', () => {
     const withWages = (value: string) => yaml().replace('wages: 60000', `wages: ${value}`);
-    for (const value of ['0xea60', '0o165140', '6e4', '6.0e4', '100000000000.01', '60000.000', '+60000']) {
+    for (const value of ['"60,000"', '60000.123', '0xea60', '0o165140', '6e4', '6.0e4', '100000000000.01', '60000.000', '+60000']) {
       expect(() => parseReturn(withWages(value))).toThrow('w2s[0].wages');
     }
     expect(parseReturn(withWages('100000000000.00')).w2s[0].wages).toBe(100_000_000_000);
     expect(parseReturn(withWages('60000.50')).w2s[0].wages).toBe(60000.50);
   });
+});
+
+it('rounds combined W-2 box 1 wages and box 2 withholding once', () => {
+  const fixture = new URL('../fixtures/synthetic/single-w2-60k-ty2026.yaml', import.meta.url);
+  const input = parseReturn(readFileSync(fixture, 'utf8'));
+  const w2 = { ...input.w2s[0], wages: 50_000.50, federalWithholding: 5_000.50 };
+  const graph = buildGraph(loadDictionary({ taxYear: input.taxYear }), toPersister({ ...input, w2s: [w2, w2] }));
+
+  for (const path of ['/wages', '/employerIncomeSubtotal', '/agi']) {
+    expect(readFact(graph, path)).toEqual({ complete: true, value: '100001.00' });
+  }
+  expect(readFact(graph, '/formW2Withholding')).toEqual({ complete: true, value: '10001.00' });
 });

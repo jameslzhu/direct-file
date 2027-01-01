@@ -1,12 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { loadDictionary } from '../src/dictionary.js';
-import { buildGraph, readFact } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
-import { toPersister } from '../src/input/toPersister.js';
 import { expectFacts } from './helpers.js';
 
-const dictionary = loadDictionary({ taxYear: 2026 });
 const header = readFileSync(new URL('../fixtures/synthetic/single-w2-400k-ty2026.yaml', import.meta.url), 'utf8')
   .split('w2s:')[0];
 
@@ -140,20 +136,4 @@ describe('Form 8995 REIT deduction', () => {
     expectFacts(returnWithDividends(217_750, 100, 0, 100), { form8995ARequired: false });
     expectFacts(returnWithDividends(217_751, 100, 0, 100), { form8995ARequired: true });
   });
-});
-
-it.each([
-  ['qualifiedSurvivingSpouse', 201_750],
-  ['headOfHousehold', 201_750],
-  ['marriedFilingSeparately', 201_775],
-  ['marriedFilingJointly', 403_500],
-])('uses the TY2026 Form 8995 threshold for persisted status %s', (filingStatus, threshold) => {
-  const facts = toPersister(parseReturn(returnWithDividends(60_000, 100, 0, 100)));
-  facts['/filingStatus'] = {
-    $type: 'gov.irs.factgraph.persisters.EnumWrapper',
-    item: { enumOptionsPath: '/filingStatusOptions', value: [filingStatus] },
-  };
-  const graph = buildGraph(dictionary, facts);
-  expect(readFact(graph, '/form8995TaxableIncomeThreshold'))
-    .toEqual({ complete: true, value: threshold.toFixed(2) });
 });

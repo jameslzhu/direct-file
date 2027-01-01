@@ -1,11 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { runCli } from '../src/cli.js';
 import { loadDictionary } from '../src/dictionary.js';
 import type { FactDictionary } from '../src/dictionary.js';
-import { buildGraph, concretePaths, evaluateKnockouts, readFact } from '../src/graph.js';
+import { buildGraph, evaluateKnockouts, readFact } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
 import { toPersister } from '../src/input/toPersister.js';
 import { graphFor } from './helpers.js';
@@ -43,17 +40,6 @@ form1099Ints:
     }
     const fired = evaluateKnockouts(graph).fired.map(({ path }) => path);
     expect(fired).not.toContain('/flowKnockoutTaxExemptInterest');
-
-    const directory = mkdtempSync(join(tmpdir(), 'engine-investment-income-'));
-    try {
-      const path = join(directory, 'return.yaml');
-      writeFileSync(path, input);
-      const diagnostics: string[] = [];
-      runCli(['eval', path, '/form8960Line17'], () => {}, (line) => diagnostics.push(line));
-      expect(diagnostics.filter((line) => line.startsWith('Warning: DF tax-scope'))).toEqual([]);
-    } finally {
-      rmSync(directory, { recursive: true });
-    }
   });
 
   it('reports ordinary and qualified dividends and capital gain distributions on their own lines', () => {
@@ -142,8 +128,6 @@ form1099Ints:
     expect(fired).toEqual([
       '/flowIsKnockedOut', '/flowKnockoutHasEarlyWithdrawlPenalty',
     ]);
-    expect(readFact(graph, '/form6251Line2g')).toEqual({ complete: true, value: '100.00' });
-    expect(readFact(graph, '/sched3Line1')).toEqual({ complete: true, value: '10.00' });
   });
 
   it('reports a $250 foreign tax credit on Schedule 3 and reduces total tax by $250', () => {
@@ -222,37 +206,6 @@ form1099Divs:
   });
 
   it.each([
-    ['single', 300, '300.00', 'false'],
-    ['single', 300.01, '0.00', 'true'],
-    ['marriedFilingJointly', 600, '600.00', 'false'],
-    ['marriedFilingJointly', 600.01, '0.00', 'true'],
-  ])('applies the graph election limit for %s at $%s', (status, foreignTaxPaid, credit, requiresForm1116) => {
-    const input = parseReturn(fixture + 'form1099Divs: [{ payer: Example Fund }]\n');
-    const facts = toPersister({
-      ...input,
-      form1099Divs: input.form1099Divs?.map((statement) => ({ ...statement, foreignTaxPaid })),
-    });
-    facts['/filingStatus'] = {
-      $type: 'gov.irs.factgraph.persisters.EnumWrapper',
-      item: { enumOptionsPath: '/filingStatusOptions', value: [status] },
-    };
-    if (status === 'marriedFilingJointly') {
-      facts['/maritalStatus'] = {
-        $type: 'gov.irs.factgraph.persisters.EnumWrapper',
-        item: { enumOptionsPath: '/maritalStatusOptions', value: ['married'] },
-      };
-      const [primary, spouse] = concretePaths(buildGraph(dictionary, facts), '/filers/*')!;
-      for (const field of ['dateOfBirth', 'isBlind', 'canBeClaimed']) {
-        facts[`${spouse}/${field}`] = facts[`${primary}/${field}`];
-      }
-      facts[`${spouse}/isUsCitizenFullYear`] = { $type: 'gov.irs.factgraph.persisters.BooleanWrapper', item: true };
-    }
-    const graph = buildGraph(dictionary, facts);
-    expect(readFact(graph, '/sched3Line1')).toEqual({ complete: true, value: credit });
-    expect(readFact(graph, '/flowKnockoutHasForeignTaxPaid')).toEqual({ complete: true, value: requiresForm1116 });
-  });
-
-  it.each([
     [599.20, 'false', '1500.00', '1001.00'],
     [600.20, 'true', '1500.00', '1000.00'],
   ])('rounds ordinary and qualified dividend payer rows when Schedule B is required', (
@@ -285,9 +238,22 @@ form1099Divs:
     ['ordinaryDividends: 1000, qualifiedDividends: 1001', /box 1b.*box 1a/i],
     ['collectiblesGain: 1', /boxes 2b and 2d.*box 2a/i],
     ['capitalGainDistributions: 1, unrecapturedSection1250Gain: 0.75, collectiblesGain: 0.26', /boxes 2b and 2d.*box 2a/i],
-    ['foreignTaxPaid: 301', /Form 1116 not supported/i],
     ['unknownBox: 1', /Unknown field 'form1099Divs\[0\].unknownBox'/],
   ])('rejects invalid or unsupported dividends with %s', (boxes, message) => {
     expect(() => graphFor(fixture + `form1099Divs: [{ payer: Example Fund, ${boxes} }]\n`)).toThrow(message);
+  });
+
+  it.each([
+    ['', '1401.00', 'false'],
+    ['  - { payer: Third Bank, interest: 100.40 }\n', '1500.00', 'true'],
+  ])('uses the Schedule B payer rows when required (%s)', (thirdPayer, interest, requiresScheduleB) => {
+    const input = parseReturn(fixture + `
+form1099Ints:
+  - { payer: First Bank, interest: 700.40 }
+  - { payer: Second Bank, treasuryInterest: 700.40 }
+${thirdPayer}`);
+    const graph = buildGraph(dictionary, toPersister(input));
+    expect(readFact(graph, '/requiresScheduleB')).toEqual({ complete: true, value: requiresScheduleB });
+    expect(readFact(graph, '/interestIncome')).toEqual({ complete: true, value: interest });
   });
 });

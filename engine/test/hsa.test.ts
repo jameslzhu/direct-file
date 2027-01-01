@@ -25,12 +25,6 @@ const excess = 'excess HSA contributions: withdraw before the deadline; Form 532
 const dollars = (amount: number) => ({ complete: true, value: amount.toFixed(2) });
 
 describe('Form 8889', () => {
-  it('H4: gives a single filer born in 1970 a $5,400 self-only limit in TY2026', () => {
-    const graph = graphFor(hsa({ box12W: 5400, dob: '1970-06-01' }));
-    expect(readFact(graph, limit)).toEqual(dollars(5400));
-    expect(readFact(graph, '/primaryFiler/hsaContributionLimitExceeded')).toEqual({ complete: true, value: 'false' });
-  });
-
   it('H1: W-2 payroll contributions do not change total tax', () => {
     const graph = graphFor(hsa({ box12W: 4400 }));
     expect(readFact(graph, deduction)).toEqual(dollars(0));

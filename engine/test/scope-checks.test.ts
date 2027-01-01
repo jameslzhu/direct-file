@@ -42,10 +42,10 @@ describe('scope checks on the synthetic $400,000 return', () => {
 
   it('reports the hand-computed tax on the $400,000 return', () => {
     const output: string[] = [];
-    runCli(['eval', fileURLToPath(fixture('single-w2-400k.yaml')), '/tentativeTaxFromTaxableIncome', '/totalTax'],
+    runCli(['eval', fileURLToPath(fixture('single-w2-400k.yaml')), '/tentativeTaxFromTaxableIncome', '/totalTax', '/form6251Line11'],
       (line) => output.push(line), () => {});
     // Form 8959 line 7 is ($400,000 - $200,000) × 0.9% = $1,800, carried via Schedule 2 line 21 to Form 1040 line 23.
-    expect(output).toEqual(['/tentativeTaxFromTaxableIncome\t105265.00', '/totalTax\t107065.00']);
+    expect(output).toEqual(['/tentativeTaxFromTaxableIncome\t105265.00', '/totalTax\t107065.00', '/form6251Line11\t0.00']);
   });
 
   it('F3 warns that total tax is incomplete even when eval requests a different fact', () => {

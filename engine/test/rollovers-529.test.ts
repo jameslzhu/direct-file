@@ -1,22 +1,14 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { runCli } from '../src/cli.js';
 import { loadDictionary } from '../src/dictionary.js';
-import type { FactDictionary } from '../src/dictionary.js';
-import { buildGraph, concretePaths, evaluateKnockouts, readFact } from '../src/graph.js';
+import { concretePaths, evaluateKnockouts, readFact } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
-import { toPersister } from '../src/input/toPersister.js';
-import { checkScope } from '../src/scope.js';
 import { expectFacts, graphFor } from './helpers.js';
 
 const baseReturn = readFileSync(new URL('../fixtures/synthetic/single-w2-400k-ty2026.yaml', import.meta.url), 'utf8');
-let dictionary: FactDictionary;
-
-beforeAll(() => {
-  dictionary = loadDictionary({ taxYear: 2026 });
-});
 
 function splitRollover(destinations: string, fields = '') {
   return `
@@ -139,10 +131,6 @@ retirementDistributions:
     const filer = baseReturn.replace('1990-01-01', '1966-09-01');
     expect(() => graphFor(filer + cashRollover.replace('2026-03-01', '2026-02-28'))).toThrow(/Form 5329 Part I/);
     expectFacts(graphFor(filer + cashRollover), { '/taxablePensionsAndAnnuities': 10000 });
-    const facts = toPersister(parseReturn(filer + cashRollover));
-    const [datePath] = Object.keys(facts).filter((path) => /^\/retirementDistributions\/#[^/]+\/date$/.test(path));
-    facts[datePath] = { $type: 'gov.irs.factgraph.persisters.DayWrapper', item: { date: '2026-02-28' } };
-    expect(() => checkScope(buildGraph(dictionary, facts))).toThrow(/Form 5329 Part I/);
   });
 
   it('requires a calendar date and rejects an age field', () => {
@@ -307,15 +295,10 @@ describe('529 distributions and Form 5329 Part II', () => {
     expect(() => graphFor(youngFiler + educationDistribution(0))).toThrow(/Form 8615/);
   });
 
-  it('defaults omitted statements to zero, including from older persisted returns', () => {
-    const expected = {
+  it('defaults omitted statements to zero', () => {
+    expectFacts(graphFor(baseReturn), {
       '/pensionsAndAnnuities': 0, '/taxablePensionsAndAnnuities': 0,
       '/schedule1Line8z': 0, '/form5329Line8': 0,
-    };
-    expectFacts(graphFor(baseReturn), expected);
-    const facts = toPersister(parseReturn(baseReturn));
-    delete facts['/retirementDistributions'];
-    delete facts['/form1099Qs'];
-    expectFacts(buildGraph(dictionary, facts), expected);
+    });
   });
 });

@@ -176,17 +176,6 @@ it('T12 warns when exporting the itemizer’s carryover file', () => {
   expect(run('carryover', itemizedCutProbe).stderr).toContain(itemizedCutWarning);
 });
 
-it.each([
-  ['single-w2-400k-ty2026.yaml', 104_934],
-  ['single-w2-400k.yaml', 107_065],
-  ['single-w2-60k-ty2026.yaml', 5_023],
-  ['single-w2-60k.yaml', 5_219],
-])('preserves total tax with zero AMT for %s', (file, totalTax) => {
-  const input = parseReturn(readFileSync(new URL(`../fixtures/synthetic/${file}`, import.meta.url), 'utf8'));
-  const graph = buildGraph(loadDictionary({ taxYear: input.taxYear }), toPersister(input));
-  expectFacts(graph, { form6251Line11: 0, totalTax });
-});
-
 it('adds both private activity bond boxes with cents and rounds only their combined total', () => {
   const yaml = fixture + 'form1099Ints: [{ payer: Example Bank, taxExemptInterest: 150, privateActivityBondInterest: 100.25 }]\n' +
     bondDividends(100.25);

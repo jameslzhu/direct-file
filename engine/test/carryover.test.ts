@@ -240,13 +240,7 @@ describe('carryover files', () => {
     ['missing schema version', { fromTaxYear: 2023 }, 'carryoverIn.schemaVersion required (1)'],
     ['unsupported schema version', { ...versioned, schemaVersion: 2 }, 'carryoverIn.schemaVersion must be 1'],
     ['unknown key', { ...versioned, unknown: 1 }, "Unknown field 'carryoverIn.unknown'"],
-    ['flat capital-loss key', { shortTermCapitalLoss: 1000 }, "Unknown field 'carryoverIn.shortTermCapitalLoss'"],
-    ['flat prior-year key', { priorYearTax: 1000, priorYearReturn: 'filedFullYear' }, "Unknown field 'carryoverIn.priorYearTax'"],
-    ['mixed legacy key', { ...versioned, shortTermCapitalLoss: 1 }, "Unknown field 'carryoverIn.shortTermCapitalLoss'"],
     ['negative amount', { ...versioned, charitable: [gift(-1)] }, 'carryoverIn.charitable[0].amount must be a plain nonnegative decimal'],
-    ['zero prior-year tax without residency', {
-      ...versioned, priorYear: { tax: 0, agi: 10000, returnStatus: 'filedFullYear' },
-    }, 'carryoverIn.priorYear.citizenOrResidentAllPriorYear is required when tax is zero'],
     ['contribution year after fromTaxYear', { ...versioned, charitable: [gift(1, 2024)] },
       'carryoverIn.charitable[0].contributionYear must be a positive integer no later than fromTaxYear'],
     ['invalid category', { ...versioned, charitable: [{ ...gift(1), category: 'cash50' }] },

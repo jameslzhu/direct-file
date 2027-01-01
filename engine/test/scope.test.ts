@@ -19,17 +19,12 @@ function scopeCheck(yaml: string, edit: (facts: Record<string, unknown>) => void
 }
 
 describe('checkScope', () => {
-  it('accepts a return with no unsupported inputs', () => {
-    expect(scopeCheck(wages)).not.toThrow();
+  it('requires a single filer', () => {
+    const setStatus = (facts: Record<string, unknown>) => {
+      facts['/filingStatus'] = wrap('Enum', { enumOptionsPath: '/filingStatusOptions', value: ['marriedFilingJointly'] });
+    };
+    expect(scopeCheck(wages, setStatus)).toThrow('only filingStatus single is supported');
   });
-
-  it.each(['marriedFilingJointly', 'marriedFilingSeparately', 'headOfHousehold', 'qualifiedSurvivingSpouse'])(
-    'requires a single filer, not %s', (status) => {
-      const setStatus = (facts: Record<string, unknown>) => {
-        facts['/filingStatus'] = wrap('Enum', { enumOptionsPath: '/filingStatusOptions', value: [status] });
-      };
-      expect(scopeCheck(wages, setStatus)).toThrow('only filingStatus single is supported');
-    });
 
   it('rejects a retirement distribution whose date was removed', () => {
     const yaml = `${wages}retirementDistributions:

@@ -11,14 +11,6 @@ const fixturePath = fileURLToPath(new URL('../fixtures/synthetic/single-w2-60k.y
 const graph = buildGraph(loadDictionary(), scenario.facts);
 
 describe('explain', () => {
-  it('shows the immediate inputs to taxable income with their graph values', () => {
-    const tree = explain(graph, '/taxableIncome', 1);
-
-    for (const path of ['/agi', '/totalDeductions']) {
-      expect(tree.children).toContainEqual({ path, ...readFact(graph, path), children: [] });
-    }
-  });
-
   it('reports the completion and value of every node within the depth limit', () => {
     function check(node: ExplainNode, remainingDepth: number): void {
       expect({ complete: node.complete, ...(node.complete && { value: node.value }) })
@@ -27,7 +19,9 @@ describe('explain', () => {
       for (const child of node.children) check(child, remainingDepth - 1);
     }
 
-    check(explain(graph, '/taxableIncome', 3), 3);
+    const tree = explain(graph, '/taxableIncome', 3);
+    check(tree, 3);
+    expect(tree.children.map(({ path }) => path)).toEqual(expect.arrayContaining(['/agi', '/totalDeductions']));
     expect(explain(graph, '/achPaymentDate', 0)).toEqual({
       path: '/achPaymentDate', complete: false, children: [],
     });

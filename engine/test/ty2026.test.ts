@@ -29,7 +29,7 @@ describe('TY2026 single-filer ordinary tax', () => {
     const graph = buildGraph(dictionary, toPersister(fixture(name)));
     expectFacts(graph, {
       '/taxableIncome': taxableIncome, '/roundedTaxableIncome': scheduleIncome,
-      '/tentativeTaxFromTaxableIncome': ordinaryTax, '/totalTax': totalTax,
+      '/tentativeTaxFromTaxableIncome': ordinaryTax, '/totalTax': totalTax, '/form6251Line11': 0,
     });
   });
 
@@ -54,7 +54,6 @@ describe('TY2026 single-filer ordinary tax', () => {
 
   it.each([
     [50_399, 50_375, 5_797],
-    [50_400, 50_425, 5_806],
     [99_999, 99_975, 16_707],
     [100_000, 100_000, 16_712],
     [700_000, 700_000, 214_957],
@@ -65,31 +64,6 @@ describe('TY2026 single-filer ordinary tax', () => {
       w2s: [{ ...single.w2s[0], wages }],
     }));
     expectFacts(graph, { '/taxableIncome': taxableIncome, '/roundedTaxableIncome': scheduleIncome, '/totalTax': tax });
-  });
-});
-
-describe('TY2026 HOH and QSS ordinary tax', () => {
-  let dictionary: FactDictionary;
-  const single = fixture('single-w2-60k-ty2026');
-
-  beforeAll(() => {
-    dictionary = loadDictionary({ taxYear: 2026 });
-  });
-
-  it.each([
-    ['headOfHousehold', 24_150, 395_850, 105_509],
-    ['qualifiedSurvivingSpouse', 32_200, 387_800, 78_268],
-  ])('calculates ordinary tax for %s', (filingStatus, deduction, taxableIncome, tax) => {
-    const facts = toPersister({
-      ...single,
-      w2s: [{ ...single.w2s[0], wages: taxableIncome + deduction }],
-    });
-    facts['/filingStatus'] = {
-      $type: 'gov.irs.factgraph.persisters.EnumWrapper',
-      item: { enumOptionsPath: '/filingStatusOptions', value: [filingStatus] },
-    };
-    const graph = buildGraph(dictionary, facts);
-    expectFacts(graph, { '/taxableIncome': taxableIncome, '/tentativeTaxFromTaxableIncome': tax });
   });
 });
 

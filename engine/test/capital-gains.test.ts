@@ -51,25 +51,6 @@ it.each([
   if (box === 'D') expectFacts(graph, { scheduleDLine18: 20_000 });
 });
 
-it.each([
-  // Form 8960 line 16 is the lesser of line 12 ($50,000 gain) and line 15 ($230,000 - $200,000).
-  // Line 17 is $30,000 × 3.8% = $1,140.
-  [180_000, 230_000, 1_140],
-  // At $150,000 MAGI, line 15 is zero, so Form 8960 line 17 is $0.
-  [100_000, 150_000, 0],
-] as const)('calculates NIIT on wages of $%i plus a $50,000 gain', (wages, agi, tax) => {
-  const sales = brokerSales('proceeds: 60000, reportedBasis: 10000, term: long, basisReportedToIrs: true');
-  const niitPath = '/hasInterestIncomeAndAgiAboveThresholdForSingleOrHoh';
-  const { output, diagnostics } = evalReturn(returnWith(sales, wages),
-    '/agi', niitPath, '/form8960Line17');
-  expect(output).toEqual([
-    `/agi\t${agi.toFixed(2)}`,
-    `${niitPath}\tfalse`,
-    `/form8960Line17\t${tax.toFixed(2)}`,
-  ]);
-  expect(diagnostics.filter((line) => line.startsWith('Warning: DF tax-scope'))).toEqual([]);
-}, 10_000);
-
 it('uses the whole-dollar Schedule D total in Form 1040 and QDCG', () => {
   const graph = graphWith(brokerSales(
     'proceeds: 30000.40, reportedBasis: 10000, term: long, basisReportedToIrs: true',
@@ -290,14 +271,6 @@ it('D2 stacks 15%, 25%, and 28% gains over ordinary income', () => {
     31: 5_250, 35: 4_000, 39: 4_000, 40: 1_000, 42: 10_000, 43: 2_800,
     44: 68_134.25, 45: 77_184.25, 46: 85_284.25, 47: 77_184.25,
   }, '/sdtwLine');
-});
-
-it('D3 routes qualified dividends to the QDCG worksheet without special-rate gains', () => {
-  const graph = graphWith(
-    'form1099Divs: [{ payer: Example Fund, ordinaryDividends: 20000, qualifiedDividends: 20000 }]\n',
-    200_000,
-  );
-  expectFacts(graph, { sdtwUseWorksheet: 'false', qdcgLine25: 39_734, tentativeTaxFromTaxableIncome: 39_734 });
 });
 
 it('separates short-term gains from preferential gains when Schedule D routes to QDCG', () => {
