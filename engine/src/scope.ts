@@ -116,6 +116,11 @@ export function checkScope(graph: FactGraph): void {
     throw new Error('Foreign tax paid on Forms 1099 exceeds the election limit ($300 for a single filer). Form 1116 not supported');
   }
 
+  const eitcLimit = cents(complete(graph, '/eitcNoChildrenNonJointCompletedPhaseout'));
+  if (cents(complete(graph, '/employerIncomeSubtotal')) < eitcLimit && cents(complete(graph, '/agi')) < eitcLimit) {
+    throw new Error('Earned Income Tax Credit (EITC) may apply and is not supported');
+  }
+
   // Form 8615: a filer under 24 at year end with unearned income above the threshold needs the child tax.
   const taxYear = Number(complete(graph, '/taxYear'));
   if (dateOfBirth.complete && taxYear - new Date(dateOfBirth.value).getUTCFullYear() < 24) {

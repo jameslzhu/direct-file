@@ -9,7 +9,7 @@ import { buildGraph, evaluateKnockouts, readFact } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
 import type { ReturnInput } from '../src/input/schema.js';
 import { toPersister } from '../src/input/toPersister.js';
-import { expectFacts, graphFor } from './helpers.js';
+import { expectFacts, graphFor, graphForFormulas } from './helpers.js';
 
 const fixture = readFileSync(new URL('../fixtures/synthetic/single-w2-60k-ty2026.yaml', import.meta.url), 'utf8');
 const bondDividends = (amount: number, otherBoxes = '') =>
@@ -157,12 +157,6 @@ it.each([
     outputs: { wantsStandardDeduction: 'false', form6251Line3: '0.00' },
     warnings: [],
   },
-  {
-    name: 'completes total tax with AMT when the Saver’s Credit is zero',
-    yaml: returnWithWages(5_000, bondDividends(100_000)),
-    outputs: { form6251Line11: '3874.00', totalTax: '3874.00' },
-    warnings: [],
-  },
 ])('eval $name', ({ yaml, outputs, warnings }) => {
   const facts = Object.entries(outputs).map(([fact, value]) => [`/${fact}`, value]);
   const { stdout, stderr } = run('eval', yaml, ...facts.map(([fact]) => fact));
@@ -170,6 +164,12 @@ it.each([
   expect(stderr.filter((line) => line === electionWarning || line.includes('unconfirmed behavior (T12)') ||
     line.startsWith('Warning: /totalTax is incomplete')))
     .toEqual(warnings);
+});
+
+it('completes the AMT formula with zero Saver\'s Credit while eval refuses possible EITC', () => {
+  const yaml = returnWithWages(5_000, bondDividends(100_000));
+  expectFacts(graphForFormulas(yaml), { form6251Line11: '3874.00', totalTax: '3874.00' });
+  expect(() => run('eval', yaml, '/totalTax')).toThrow(/EITC.*may apply and is not supported/);
 });
 
 it('T12 warns when exporting the itemizer’s carryover file', () => {

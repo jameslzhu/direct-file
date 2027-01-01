@@ -328,7 +328,9 @@ After the graph is built, `checkScope` rejects returns the engine cannot
 compute: the Schedule A mortgage limit, charitable carryovers in a
 standard-deduction year, a line 9b override without itemizing, unsupported
 Form 1099-R cases, excess HSA contributions, foreign tax above the election
-limit, and Form 8615.
+limit, Form 8615, and potential Earned Income Tax Credit (EITC) returns.
+The EITC check rejects returns whose AGI and earned income are both below
+the year's completed phaseout for a nonjoint filer with no qualifying children.
 
 Schedule A scope checks raise errors for the following facts.
 

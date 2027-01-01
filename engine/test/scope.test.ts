@@ -4,6 +4,7 @@ import { loadDictionary } from '../src/dictionary.js';
 import { buildGraph } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
 import { toPersister } from '../src/input/toPersister.js';
+import { loadReturn } from '../src/load.js';
 import { checkScope } from '../src/scope.js';
 
 // Guards in checkScope that a YAML return cannot reach are tested here by editing the facts
@@ -19,6 +20,13 @@ function scopeCheck(yaml: string, edit: (facts: Record<string, unknown>) => void
 }
 
 describe('checkScope', () => {
+  it('rejects TY2026 wages and AGI of 19000 and accepts the 60000 fixture', () => {
+    const yaml = readFileSync(new URL('../fixtures/synthetic/single-w2-60k-ty2026.yaml', import.meta.url), 'utf8');
+    expect(() => loadReturn(yaml.replace('wages: 60000', 'wages: 19000')))
+      .toThrow(/EITC.*may apply and is not supported/);
+    expect(() => loadReturn(yaml)).not.toThrow();
+  });
+
   it('requires a single filer', () => {
     const setStatus = (facts: Record<string, unknown>) => {
       facts['/filingStatus'] = wrap('Enum', { enumOptionsPath: '/filingStatusOptions', value: ['marriedFilingJointly'] });

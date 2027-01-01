@@ -897,6 +897,13 @@
       </Derived>
     </Fact>
 
+    <Fact path="/eitcNoChildrenNonJointCompletedPhaseout">
+      <Description>EITC completed phaseout for filers with no qualifying children, other than joint filers. Rev. Proc. 2024-40 sec. 3.06. https://www.irs.gov/pub/irs-drop/rp-24-40.pdf</Description>
+      <Derived>
+        <Dollar>19104</Dollar>
+      </Derived>
+    </Fact>
+
     <Fact path="/form8615UnearnedIncomeThreshold">
       <Description>Unearned income threshold for Form 8615.
         2025 Instructions for Form 1040, Line 16, Form 8615. https://www.irs.gov/pub/irs-pdf/i1040gi.pdf

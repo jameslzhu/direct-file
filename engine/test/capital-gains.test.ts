@@ -6,7 +6,7 @@ import { runCli } from '../src/cli.js';
 import { concretePaths, readFact } from '../src/graph.js';
 import type { FactGraph } from '../src/graph.js';
 import { parseReturn } from '../src/input/schema.js';
-import { expectFacts, graphFor } from './helpers.js';
+import { expectFacts, graphFor, graphForFormulas } from './helpers.js';
 
 const fixture = readFileSync(new URL('../fixtures/synthetic/single-w2-60k-ty2026.yaml', import.meta.url), 'utf8');
 const baseLot = 'description: EXAMPLE FUND, dateAcquired: various, dateSold: 2026-10-01';
@@ -85,10 +85,10 @@ it.each([
   [100_000, 3_000],
   [18_100, 4_000],
 ] as const)('splits carryovers with short- and long-term losses on wages of $%i', (wages, longCarryover) => {
-  const graph = graphWith(brokerSales(
+  const graph = graphForFormulas(returnWith(brokerSales(
     'proceeds: 0, reportedBasis: 1000, term: short, basisReportedToIrs: true',
     'proceeds: 0, reportedBasis: 5000, term: long, basisReportedToIrs: true',
-  ), wages);
+  ), wages));
   expectFacts(graph, {
     scheduleDLine21: -3_000, shortTermCapitalLossCarryover: 0, longTermCapitalLossCarryover: longCarryover,
   });
@@ -179,7 +179,7 @@ it('applies input carryovers and calculates the split of the remaining loss', ()
 });
 
 it('preserves the loss carryover when income before the loss is less than deductions', () => {
-  const graph = graphWith(brokerSales(shortLoss), 10_000);
+  const graph = graphForFormulas(returnWith(brokerSales(shortLoss), 10_000));
   expectFacts(graph, { scheduleDLine21: -3_000, taxableIncome: 0, shortTermCapitalLossCarryover: 10_000 });
 });
 

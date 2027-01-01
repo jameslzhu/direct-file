@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseReturn } from '../src/input/schema.js';
-import { expectFacts } from './helpers.js';
+import { expectFacts, graphForFormulas } from './helpers.js';
 
 const header = readFileSync(new URL('../fixtures/synthetic/single-w2-400k-ty2026.yaml', import.meta.url), 'utf8')
   .split('w2s:')[0];
@@ -120,7 +120,7 @@ describe('Form 8995 REIT deduction', () => {
 
   it('allows no deduction when Form 8995 line 11 is negative', () => {
     // Line 11 = $1,000 + $5,000 - $16,100 = -$10,100. Line 13 floors the result at zero.
-    expectFacts(returnWithDividends(1_000, 5_000, 0, 5_000), {
+    expectFacts(graphForFormulas(returnWithDividends(1_000, 5_000, 0, 5_000)), {
       form8995Line10: 1_000, form8995Line11: -10_100, form8995Line13: 0, form8995Line14: 0,
       qualifiedBusinessIncomeDeduction: 0, totalTax: 0,
     });

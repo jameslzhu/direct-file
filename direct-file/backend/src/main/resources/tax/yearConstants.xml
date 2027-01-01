@@ -888,6 +888,13 @@
       </Derived>
     </Fact>
 
+    <Fact path="/eitcNoChildrenNonJointCompletedPhaseout">
+      <Description>EITC completed phaseout for filers with no qualifying children, other than joint filers. Direct File TY2024 eitc.xml, /eitcSelfLimitWithZeroChildren.</Description>
+      <Derived>
+        <Dollar>18591</Dollar>
+      </Derived>
+    </Fact>
+
     <Fact path="/form8615UnearnedIncomeThreshold">
       <Description>Unearned income threshold for Form 8615. 2024 Form 1040 instructions, line 16, Form 8615 (https://www.irs.gov/pub/irs-prior/i1040gi--2024.pdf#page=33).</Description>
       <TaxYear>2024</TaxYear>
