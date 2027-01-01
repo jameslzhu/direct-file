@@ -862,7 +862,7 @@
     <Fact path="/schedule1Line8z">
       <Description>Schedule 1 line 8z, taxable earnings from 529 distributions.</Description>
       <Derived>
-        <Round><Dependency module="form1099Q" path="/form1099QTaxableEarnings" /></Round>
+        <Dependency module="form1099Q" path="/form1099QTaxableEarningsRounded" />
       </Derived>
     </Fact>
 

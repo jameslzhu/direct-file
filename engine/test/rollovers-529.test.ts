@@ -299,6 +299,16 @@ describe('529 distributions and Form 5329 Part II', () => {
     expectFacts(graph, { '/form5329Line8': 200, '/schedule2Line5': 0, '/schedule2Line8': 200 });
   });
 
+  it('rounds aggregate taxable earnings directly to whole dollars', () => {
+    expectFacts(baseReturn + educationDistribution(5000.01, 4989), {
+      schedule1Line8z: 2494,
+      form5329Line5: 2494,
+      form5329Line7: 2494,
+      form5329Line8: 249,
+      schedule2Line5: 249,
+    });
+  });
+
   it('keeps cents across distributions until reporting the Schedule 1 line', () => {
     const distribution = `
   - payer: Example 529

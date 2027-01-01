@@ -105,6 +105,45 @@
       </Derived>
     </Fact>
 
+    <Fact path="/form1099QTaxableEarningsScaledProduct">
+      <Description>Total earnings multiplied by nonqualified gross in cents, preserving the exact product.</Description>
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <GreaterThan>
+                <Left><Dependency path="/form1099QGross" /></Left>
+                <Right><Dollar>0</Dollar></Right>
+              </GreaterThan>
+            </When>
+            <Then>
+              <Multiply>
+                <CollectionSum><Dependency path="/form1099Qs/*/earnings" /></CollectionSum>
+                <Multiply>
+                  <Dependency path="/form1099QNonqualifiedGross" />
+                  <Int>100</Int>
+                </Multiply>
+              </Multiply>
+            </Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dollar>0</Dollar></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099QGrossInCents">
+      <Description>Total gross in cents, the divisor for the scaled earnings product.</Description>
+      <Derived>
+        <Multiply>
+          <Dependency path="/form1099QGross" />
+          <Int>100</Int>
+        </Multiply>
+      </Derived>
+    </Fact>
+
     <Fact path="/form1099QTaxableEarnings">
       <Description>Total taxable 529 earnings under Publication 970 chapter 8, with cents before reporting.</Description>
       <Export downstreamFacts="true" />
@@ -119,13 +158,8 @@
             </When>
             <Then>
               <Divide>
-                <Dividend>
-                  <Multiply>
-                    <CollectionSum><Dependency path="/form1099Qs/*/earnings" /></CollectionSum>
-                    <Dependency path="/form1099QNonqualifiedGross" />
-                  </Multiply>
-                </Dividend>
-                <Divisors><Dependency path="/form1099QGross" /></Divisors>
+                <Dividend><Dependency path="/form1099QTaxableEarningsScaledProduct" /></Dividend>
+                <Divisors><Dependency path="/form1099QGrossInCents" /></Divisors>
               </Divide>
             </Then>
           </Case>
@@ -137,10 +171,52 @@
       </Derived>
     </Fact>
 
+    <Fact path="/form1099QTaxableEarningsWholeDollarCandidate">
+      <Description>Whole-dollar candidate after the graph rounds the quotient to cents.</Description>
+      <Derived>
+        <Round><Dependency path="/form1099QTaxableEarnings" /></Round>
+      </Derived>
+    </Fact>
+
+    <Fact path="/form1099QTaxableEarningsRounded">
+      <Description>Aggregate taxable 529 earnings rounded directly to whole dollars.</Description>
+      <Export downstreamFacts="true" />
+      <Derived>
+        <Switch>
+          <Case>
+            <When>
+              <LessThan>
+                <Left><Dependency path="/form1099QTaxableEarningsScaledProduct" /></Left>
+                <Right>
+                  <Multiply>
+                    <Subtract>
+                      <Minuend><Dependency path="/form1099QTaxableEarningsWholeDollarCandidate" /></Minuend>
+                      <Subtrahends><Dollar>0.50</Dollar></Subtrahends>
+                    </Subtract>
+                    <Dependency path="/form1099QGrossInCents" />
+                  </Multiply>
+                </Right>
+              </LessThan>
+            </When>
+            <Then>
+              <Subtract>
+                <Minuend><Dependency path="/form1099QTaxableEarningsWholeDollarCandidate" /></Minuend>
+                <Subtrahends><Dollar>1</Dollar></Subtrahends>
+              </Subtract>
+            </Then>
+          </Case>
+          <Case>
+            <When><True /></When>
+            <Then><Dependency path="/form1099QTaxableEarningsWholeDollarCandidate" /></Then>
+          </Case>
+        </Switch>
+      </Derived>
+    </Fact>
+
     <Fact path="/form5329Line5">
       <Description>Taxable 529 earnings included on Schedule 1 line 8z.</Description>
       <Derived>
-        <Round><Dependency path="/form1099QTaxableEarnings" /></Round>
+        <Dependency path="/form1099QTaxableEarningsRounded" />
       </Derived>
     </Fact>
 

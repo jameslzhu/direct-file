@@ -189,7 +189,8 @@ traditional IRA rollover creates basis to track for later Form 8606 reporting.
 For the 529 calculation, the graph compares the beneficiary's annual adjusted
 expenses with total gross distributions, applies the resulting nonqualified
 fraction to total earnings, and uses the same fraction for each statement's
-display. Taxable earnings flow to Schedule 1 and Form 5329 Part II.
+display. The engine rounds aggregate taxable earnings directly to whole
+dollars for Schedule 1 and Form 5329 Part II.
 
 ## Assumptions
 
