@@ -1,48 +1,6 @@
 <?xml-model href="./FactDictionaryModule.rng"?>
 <FactDictionaryModule>
   <Facts>
-    <Fact path="/defaultTaxDay">
-      <Name>Tax Day</Name>
-      <Description>The due date for refunds and payments in the tax year for any state that doesn't have an exception
-        due to holiday or disaster.</Description>
-      <Export downstreamFacts="true" />
-      <TaxYear>2024</TaxYear>
-
-      <Derived>
-        <Day>2025-04-15</Day>
-      </Derived>
-    </Fact>
-
-
-    <Fact path="/resubmissionDeadline">
-      <Description>The last day that DF will accept resubmissions</Description>
-      <TaxYear>2024</TaxYear>
-
-      <Derived>
-        <Day>2025-04-20</Day>
-      </Derived>
-    </Fact>
-
-    <Fact path="/massachusettsAndMaineDeadline">
-      <Description>Deadline for filing taxes in MA or ME, sometimes varies due to state holiday</Description>
-      <Export downstreamFacts="true" />
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Day>2025-04-15</Day>
-      </Derived>
-    </Fact>
-
-    <Fact path="/taxYear">
-      <Name>Tax year</Name>
-      <Description>The tax year of the return.</Description>
-      <Export downstreamFacts="true" mef="true" />
-      <TaxYear>2024</TaxYear>
-
-      <Derived>
-        <Int>2024</Int>
-      </Derived>
-    </Fact>
-
     <Fact path="/isTaxYearLeapYear">
       <Description>Whether the tax year is a leap year</Description>
       <Derived>
@@ -53,7 +11,7 @@
               <Any>
                 <Equal>
                   <Left>
-                    <Dependency path="/taxYear" />
+                    <Dependency module="yearConstants" path="/taxYear" />
                   </Left>
                   <Right>
                     <Int>2024</Int>
@@ -61,7 +19,7 @@
                 </Equal>
                 <Equal>
                   <Left>
-                    <Dependency path="/taxYear" />
+                    <Dependency module="yearConstants" path="/taxYear" />
                   </Left>
                   <Right>
                     <Int>2028</Int>
@@ -92,7 +50,7 @@
       <Derived>
         <Subtract>
           <Minuend>
-            <Dependency path="/taxYear" />
+            <Dependency module="yearConstants" path="/taxYear" />
           </Minuend>
           <Subtrahends>
             <Int>1</Int>
@@ -108,7 +66,7 @@
       <Derived>
         <Subtract>
           <Minuend>
-            <Dependency path="/taxYear" />
+            <Dependency module="yearConstants" path="/taxYear" />
           </Minuend>
           <Subtrahends>
             <Int>2</Int>
@@ -124,7 +82,7 @@
       <Derived>
         <Subtract>
           <Minuend>
-            <Dependency path="/taxYear" />
+            <Dependency module="yearConstants" path="/taxYear" />
           </Minuend>
           <Subtrahends>
             <Int>3</Int>
@@ -139,7 +97,7 @@
 
       <Derived>
         <Add>
-          <Dependency path="/taxYear" />
+          <Dependency module="yearConstants" path="/taxYear" />
           <Int>2</Int>
         </Add>
       </Derived>
@@ -150,7 +108,7 @@
       <Description>The next tax year.</Description>
       <Derived>
         <Add>
-          <Dependency path="/taxYear" />
+          <Dependency module="yearConstants" path="/taxYear" />
           <Int>1</Int>
         </Add>
       </Derived>
@@ -193,15 +151,6 @@
             <Int>1</Int>
           </Subtrahends>
         </Subtract>
-      </Derived>
-    </Fact>
-
-    <Fact path="/saversCreditOctDateForSameYearContribution">
-      <Name>Saver's Credit October Date</Name>
-      <Description>The day in October after which a distribution no longer affects the Saver's Credit.</Description>
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Int>16</Int>
       </Derived>
     </Fact>
 
@@ -916,120 +865,5 @@
       </Derived>
     </Fact>
 
-    <Fact path="/hsaExcessContributionsPenalty">
-      <Description>Penalty for excess HSA contributions.</Description>
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <String>6%</String>
-      </Derived>
-    </Fact>
-
-    <Fact path="/hsaSelfOnlyCoverageLimit">
-      <Description>Self-only coverage limit for HSA contributions. Changes
-        each year, amount can be found in Form 8889
-        and instructions.
-        Rev Proc .01 HSA Inflation Adjusted Items §223(b)(2)(A)
-      </Description>
-      <Export downstreamFacts="true" />
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Dollar>4150</Dollar>
-      </Derived>
-    </Fact>
-
-    <Fact path="/hsaFamilyCoverageLimit">
-      <Description>Family coverage limit for HSA contributions. Changes
-        each year, amount can be found in Form 8889 and
-        instructions.
-        Rev Proc .01 HSA Inflation Adjusted Items §223(b)(2)(B)
-      </Description>
-      <Export downstreamFacts="true" />
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Dollar>8300</Dollar>
-      </Derived>
-    </Fact>
-
-    <Fact path="/hsaOver55AdditionalCoverageLimit">
-      <Description>Additional coverage limit for HSA contributions when TP is over 55. See instructions for form 8889
-        for details.</Description>
-      <Export downstreamFacts="true" />
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Dollar>1000</Dollar>
-      </Derived>
-    </Fact>
-
-    <Fact path="/alaskaPfdAmount">
-      <Description>Total value of the Alaska Permanent Fund</Description>
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Add>
-          <Dependency path="/alaskaPfdAmountDividendPortion" />
-          <Dependency path="/alaskaPfdAmountEnergyReliefPaymentPortion" />
-        </Add>
-      </Derived>
-    </Fact>
-
-    <Fact path="/alaskaPfdAmountDividendPortion">
-      <Description>Portion of the Alaska Permanent Fund that was the normal dividend distribution</Description>
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Dollar>1403.83</Dollar>
-      </Derived>
-    </Fact>
-
-    <Fact path="/alaskaPfdAmountEnergyReliefPaymentPortion">
-      <Description>Portion of the Alaska Permanent Fund that was a one-time engergy relief payment</Description>
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Dollar>298.17</Dollar>
-      </Derived>
-    </Fact>
-
-    <Fact path="/hdhpMinAnnualDeductibleSelf">
-      <Description>High Deductible Health Plan (HDHP) minimum annual deductible for self-only coverage (source
-        https://www.irs.gov/pub/irs-drop/rp-23-23.pdf)</Description>
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Dollar>1600</Dollar>
-      </Derived>
-    </Fact>
-
-    <Fact path="/hdhpMinAnnualDeductibleFamily">
-      <Description>High Deductible Health Plan (HDHP) minimum annual deductible for family coverage (source
-        https://www.irs.gov/pub/irs-drop/rp-23-23.pdf)</Description>
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Dollar>3200</Dollar>
-      </Derived>
-    </Fact>
-
-    <Fact path="/hdhpMaxOOPExpensesSelf">
-      <Description>High Deductible Health Plan (HDHP) maximum out-of-pocket expenses for self-only coverage (source
-        https://www.irs.gov/pub/irs-drop/rp-23-23.pdf)</Description>
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Dollar>8050</Dollar>
-      </Derived>
-    </Fact>
-
-    <Fact path="/hdhpMaxOOPExpensesFamily">
-      <Description>High Deductible Health Plan (HDHP) maximum out-of-pocket expenses for family coverage (source
-        https://www.irs.gov/pub/irs-drop/rp-23-23.pdf)</Description>
-      <TaxYear>2024</TaxYear>
-      <Derived>
-        <Dollar>16100</Dollar>
-      </Derived>
-    </Fact>
-
-    <Fact path="/hsaForm5498DueDate">
-      <Description>The last day that form 5498s can be sent to the TP</Description>
-      <TaxYear>2024</TaxYear>
-
-      <Derived>
-        <Day>2025-06-02</Day>
-      </Derived>
-    </Fact>
   </Facts>
 </FactDictionaryModule>
